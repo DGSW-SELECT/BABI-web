@@ -66,10 +66,10 @@ function readUserId(token: string): number | null {
   }
 }
 
-type RequestOptions = RequestInit & { auth?: boolean; retryAuth?: boolean }
+type RequestOptions = RequestInit & { auth?: boolean; retryAuth?: boolean; responseFormat?: 'envelope' | 'raw' }
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { auth = true, retryAuth = true, ...init } = options
+  const { auth = true, retryAuth = true, responseFormat = 'envelope', ...init } = options
   const requestToken = accessToken
   const requestEpoch = sessionEpoch
   const headers = new Headers(init.headers)
@@ -99,7 +99,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     // 직접 전달한 이전 Bearer도 새 토큰으로 교체한다.
     const retryHeaders = new Headers(init.headers)
     retryHeaders.delete('Authorization')
-    return request<T>(path, { ...init, headers: retryHeaders, auth, retryAuth: false })
+    return request<T>(path, { ...init, headers: retryHeaders, auth, retryAuth: false, responseFormat })
   }
   if (response.status === 401 && auth && !retryAuth && requestToken === accessToken) clearAccessToken()
   if (response.status === 204) return undefined as T
@@ -124,6 +124,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
       body.error?.details,
     )
   }
+  if (responseFormat === 'raw') return body as T
   if (body.success !== true || !('data' in body)) {
     throw new ApiError('API 공통 응답 형식을 확인해주세요.', response.status, 'INVALID_RESPONSE')
   }
