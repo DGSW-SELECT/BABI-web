@@ -53,14 +53,6 @@
   padding-top: 32px;
 }
 
-[data-header-preview] .record-main:not(.record-add) {
-  padding-top: 32px;
-}
-
-[data-header-preview] .record-filters {
-  margin-top: 0;
-}
-
 [data-header-preview]:has(.record-add) > [data-app-header] {
   display: none;
 }

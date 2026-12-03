@@ -19,7 +19,7 @@ export type HeaderNotification = {
 }
 
 function BabyIcon() {
-  return <svg width="26" height="26" viewBox="0 0 28 28" fill="white" aria-hidden="true">
+  return <svg width="26" height="26" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
     <path d="M14 5c-1-2 1-4 3-4-1 2-1 3 0 4a8 8 0 0 1 4 9c2 0 2 4 0 4-1 3-4 5-7 5s-6-2-7-5c-2 0-2-4 0-4a8 8 0 0 1 7-9Zm-7 18h14l2 4H5Z" />
   </svg>
 }
@@ -28,7 +28,7 @@ function HeaderAction({ label, children, onClick, unread = false }: {
   label: string; children: ReactNode; onClick?: () => void; unread?: boolean
 }) {
   return <button type="button" disabled={!onClick} onClick={onClick} aria-label={label} aria-haspopup="dialog"
-    className="relative flex size-9 shrink-0 items-center justify-center rounded-full bg-[#a5b2b7] text-white enabled:cursor-pointer enabled:hover:bg-[#8c9fa7] focus:outline-none focus-visible:bg-[#718e9b]">
+    className="babi-header-action relative flex size-9 shrink-0 items-center justify-center rounded-full bg-[#a5b2b7] text-white enabled:cursor-pointer enabled:hover:bg-[#8c9fa7] focus:outline-none focus-visible:bg-[#718e9b]">
     {children}{unread && <span aria-hidden="true" className="absolute top-0 right-0 size-2 rounded-full border border-[#f7f8f9] bg-[#399fff]" />}
   </button>
 }
@@ -39,9 +39,10 @@ type HeaderProps = {
   notifications?: HeaderNotification[]
   onBabyChange?: (babyId: number) => void
   onHandoff?: () => void
+  home?: boolean
 }
 
-export default function Header({ baby, babies = [baby], notifications = [], onBabyChange, onHandoff }: HeaderProps) {
+export default function Header({ baby, babies = [baby], notifications = [], onBabyChange, onHandoff, home = false }: HeaderProps) {
   const [panel, setPanel] = useState<'notifications' | 'baby' | null>(null)
   const [readIds, setReadIds] = useState<Set<string>>(() => new Set())
   const hasUnread = notifications.some((item) => !item.isRead && !readIds.has(item.id))
@@ -52,13 +53,22 @@ export default function Header({ baby, babies = [baby], notifications = [], onBa
         <BabySwitcher baby={baby} babies={babies} onBabyChange={onBabyChange} avatar={baby.photoUrl ? <img src={baby.photoUrl} alt="" className="size-9 rounded-full object-cover" /> : <BabyIcon />} />
         <div className="flex shrink-0 gap-[7px] max-[360px]:gap-1">
           <HeaderAction label="인수인계" onClick={onHandoff}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M15 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3M14 3h1a2 2 0 0 1 2 2v3" />
-              <rect x="8" y="1.5" width="6" height="4" rx="1" /><path d="M7 9h5M7 13h2M12 15h10m-4-4 4 4-4 4" />
-            </svg>
+            {home ? (
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 3c5.5 0 10 3.6 10 8s-4.5 8-10 8a13 13 0 0 1-2.4-.22L5 21l.98-3.79C3.52 15.75 2 13.52 2 11c0-4.4 4.5-8 10-8Z" />
+                <path d="M8 11h.01M12 11h.01M16 11h.01" stroke="white" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+            ) : (
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M15 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3M14 3h1a2 2 0 0 1 2 2v3" />
+                <rect x="8" y="1.5" width="6" height="4" rx="1" /><path d="M7 9h5M7 13h2M12 15h10m-4-4 4 4-4 4" />
+              </svg>
+            )}
           </HeaderAction>
-          <HeaderAction label="알림" unread={hasUnread} onClick={() => setPanel('notifications')}><svg width="24" height="24" viewBox="0 0 24 24" fill="white" aria-hidden="true"><path d="M5 16V9a7 7 0 0 1 14 0v7l2 3H3ZM9 20h6a3 3 0 0 1-6 0Z" /></svg></HeaderAction>
-          <HeaderAction label="아기 정보" onClick={() => setPanel('baby')}><BabyIcon /></HeaderAction>
+          <HeaderAction label="알림" unread={hasUnread} onClick={() => setPanel('notifications')}><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 16V9a7 7 0 0 1 14 0v7l2 3H3ZM9 20h6a3 3 0 0 1-6 0Z" /></svg></HeaderAction>
+          <HeaderAction label="아기 정보" onClick={() => setPanel('baby')}>{home ? (
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7.5" r="4" /><path d="M4 21a8 8 0 0 1 16 0H4Z" /></svg>
+          ) : <BabyIcon />}</HeaderAction>
         </div>
       </header>
       {panel === 'notifications' && <NotificationsPanel notifications={notifications} readIds={readIds}
@@ -151,8 +161,8 @@ function BabySwitcher({ baby, babies, avatar, onBabyChange }: BabySwitcherProps)
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); open(event.key === 'ArrowUp') }
           if (event.key === 'Escape') close()
         }}
-        className="flex h-12 w-full cursor-pointer items-center gap-2 rounded-[16px] border-0 bg-white pr-3 pl-[10px] text-left outline-none transition-colors hover:bg-[#fbfcfd] focus:outline-none focus-visible:bg-[#f0f4f6] [-webkit-tap-highlight-color:transparent]">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#a5b2b7]">{avatar}</span>
+        className="babi-baby-trigger flex h-12 w-full cursor-pointer items-center gap-2 rounded-[16px] border-0 bg-white pr-3 pl-[10px] text-left outline-none transition-colors hover:bg-[#fbfcfd] focus:outline-none focus-visible:bg-[#f0f4f6] [-webkit-tap-highlight-color:transparent]">
+        <span className="babi-baby-avatar flex size-9 shrink-0 items-center justify-center rounded-full bg-[#a5b2b7]">{avatar}</span>
         <span className="min-w-0 flex-1 truncate text-sm text-[#514949]">{baby.name}</span>
         <svg className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${isOpen ? 'rotate-180' : ''}`} width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#222" strokeWidth="1.8" aria-hidden="true"><path d="m3 7 7 7 7-7" /></svg>
       </button>

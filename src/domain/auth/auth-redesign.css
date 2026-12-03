@@ -1,0 +1,73 @@
+@font-face {
+  font-family: "ONE Mobile";
+  src: url("/redesign/one-mobile-regular.otf") format("opentype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "ONE Mobile";
+  src: url("/redesign/one-mobile-bold.otf") format("opentype");
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "ONE Mobile Title";
+  src: url("/redesign/one-mobile-title.otf") format("opentype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+.auth-redesign {
+  position: relative;
+  width: 100%;
+  max-width: 402px;
+  height: 100dvh;
+  margin-inline: auto;
+  overflow-y: auto;
+  color: #1b1c21;
+  font-family: "ONE Mobile", sans-serif;
+  background: #f4f1f8 url('/redesign/auth-background.png') center / 100% 100% no-repeat;
+}
+.auth-redesign-brand { margin-inline: auto; text-align: center; }
+.auth-redesign-brand img { display: block; width: 100%; height: auto; }
+.auth-redesign-brand p { margin-top: 6px; color: #4c79ce; font: 400 clamp(21px, 7.4vw, 29px)/1.15 "ONE Mobile Title", sans-serif; letter-spacing: -1px; }
+.auth-redesign--splash { display: grid; place-items: center; }
+.auth-redesign--splash .auth-redesign-brand { width: 82%; }
+.auth-redesign--welcome .auth-redesign-brand { width: 68%; padding-top: clamp(105px, 24.5dvh, 214px); }
+.auth-redesign-links { width: 80%; margin: clamp(64px, 18dvh, 156px) auto 44px; position: relative; display: grid; gap: 10px; }
+.auth-redesign-peek { position: absolute; pointer-events: none; width: 43%; bottom: calc(100% - 6px); left: 50%; transform: translateX(-50%); }
+.auth-redesign-button { min-height: 54px; display: flex; align-items: center; justify-content: center; text-align: center; background: #007bf9; border: 1px solid transparent; border-radius: 10px; color: white; }
+.auth-redesign-button:disabled { background: #a9c1ed; cursor: default; }
+.auth-redesign-links .auth-redesign-button { min-height: 63px; border-radius: 20px; }
+.auth-redesign-button--secondary { border-color: #cfe1ff; color: #161821; background: white; }
+.auth-redesign--form { padding: clamp(72px, 17dvh, 150px) 0 max(46px, env(safe-area-inset-bottom, 0px)); }
+.auth-redesign--form .auth-redesign-brand { width: 71%; }
+.auth-redesign-form { width: 76%; margin: clamp(20px, 4.4dvh, 38px) auto 0; }
+.auth-redesign-fields { display: grid; gap: 14px; min-width: 0; }
+.auth-redesign-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(92px, 36%); gap: 12px; align-items: stretch; }
+.auth-redesign-row .auth-redesign-button { font-size: clamp(11px, 3.4vw, 14px); }
+.auth-redesign-input { width: 100%; min-width: 0; height: 56px; padding: 0 11px; background: #fff; border: 1px solid #d1dbef; border-radius: 10px; font-size: 16px; }
+.auth-redesign-input::placeholder { color: #737987; font-size: 14px; }
+.auth-redesign :focus-visible { outline: 2px solid #365faf; outline-offset: 3px; }
+.auth-redesign .auth-redesign-input:focus {
+  outline: 1px solid #91a9d6;
+  outline-offset: -1px;
+  border-color: #91a9d6;
+}
+.auth-redesign-submit { width: 100%; margin-top: clamp(17px, 3.55dvh, 31px); min-height: 56px; font-size: 17px; }
+.auth-redesign-note, .auth-redesign-meta { margin: 3px 5px 0; color: #585f70; font-size: 11px; }
+.auth-redesign-note--error { color: #a72b43; }
+.auth-redesign-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.auth-redesign-meta span { margin-right: auto; }
+.auth-redesign-meta button, .auth-redesign-switch button { text-decoration: underline; text-underline-offset: 3px; color: #232738; }
+.auth-redesign-switch { margin-top: 13px; color: #5e6270; text-align: center; font-size: 14px; }
+.auth-redesign-switch button { margin-left: 9px; }
+@media (max-height: 720px) { .auth-redesign--form { padding-top: clamp(45px, 10dvh, 72px); } }
+.auth-redesign-password { position: relative; }
+.auth-redesign-input--password { padding-right: 44px; }
+/* ONE Mobile's bullet glyph is blank. Use the system font for native password masking. */
+.auth-redesign-input--password[type="password"] { font-family: system-ui, sans-serif; }
+.auth-redesign-input--password::placeholder { font-family: "ONE Mobile", sans-serif; }
+.auth-redesign-password button { position: absolute; inset: 3px 3px 3px auto; display: grid; place-items: center; width: 38px; border-radius: 8px; }

@@ -315,28 +315,14 @@ export default function CareRecordPage({
             >
               {(["전체", "수유", "수면", "체온", "울음"] as const).map(
                 (item) => {
-                  const categoryStyle = categories.find(
-                    ({ name }) => name === item,
-                  );
                   return (
-                    <button
-                      key={item}
-                      type="button"
-                      aria-pressed={filter === item}
+                    <button key={item} type="button" aria-pressed={filter === item}
                       className={filter === item ? "selected" : ""}
-                      style={
-                        {
-                          "--category-color": categoryStyle?.color ?? "#52677d",
-                        } as CSSProperties
-                      }
                       onClick={() => {
                         setFilter(item);
                         scrollRef.current?.scrollTo({ top: 0 });
                       }}
                     >
-                      {categoryStyle && (
-                        <img src={asset(categoryStyle.icon)} alt="" />
-                      )}
                       <span>{item}</span>
                     </button>
                   );
@@ -366,22 +352,11 @@ export default function CareRecordPage({
                         <ul>
                           {group.map((record) => (
                             <li className="record-entry" key={record.id}>
-                              <div
-                                className={`record-marker record-marker-${record.icon}`}
-                              >
-                                {record.icon !== "sleep" && (
-                                  <img
-                                    className="record-marker-circle"
-                                    src={asset(`${record.icon}-circle`)}
-                                    alt=""
-                                  />
-                                )}
-                                <img
-                                  className="record-marker-icon"
-                                  src={asset(`timeline-${record.icon}`)}
-                                  alt=""
-                                />
-                              </div>
+                              <img
+                                className="record-marker"
+                                src={`/record-assets/timeline-${record.icon}-pastel.png`}
+                                alt=""
+                              />
                               <article
                                 className={`record-card record-card-${record.icon}`}
                                 aria-label={record.title}
@@ -392,7 +367,6 @@ export default function CareRecordPage({
                                 </div>
                                 <p>{record.value}</p>
                                 <p className="record-card-author">
-                                  작성자 ·{" "}
                                   {record.authorName || "보호자"}
                                 </p>
                                 {record.note && (

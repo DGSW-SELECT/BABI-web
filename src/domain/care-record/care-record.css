@@ -118,37 +118,12 @@
   margin-bottom: 4px;
 }
 .record-marker {
-  position: relative;
-  width: 40px;
-  height: 40px;
-  margin-left: calc(var(--timeline-axis) - 20px);
+  display: block;
+  width: 38px;
+  height: 38px;
+  margin-left: calc(var(--timeline-axis) - 19px);
   margin-top: 1px;
-  display: grid;
-  place-items: center;
-}
-.record-marker-circle {
-  position: absolute;
-  width: 40px;
-  height: 40px;
-}
-.record-marker-icon {
-  position: relative;
-}
-.record-marker-feed .record-marker-icon {
-  width: 22px;
-  height: 22px;
-}
-.record-marker-sleep .record-marker-icon {
-  width: 40px;
-  height: 40px;
-}
-.record-marker-temperature .record-marker-icon {
-  width: 16px;
-  height: 26px;
-}
-.record-marker-cry .record-marker-icon {
-  width: 20px;
-  height: 20px;
+  border-radius: 50%;
 }
 .record-card {
   overflow-wrap: anywhere;
@@ -370,3 +345,18 @@
   font-size: 12px;
   line-height: 18px;
 }
+
+[data-redesign-home] .record-app:not(:has(.record-add)) { background: transparent; color: #233150; font-family: "ONE Mobile", sans-serif; }
+[data-redesign-home] .record-main:not(.record-add) { padding: 42px 24px 0; }
+.record-category-tabs.record-filters {
+  gap: 7px;
+  margin: 6px 0 22px;
+  height: auto;
+  border: 0;
+  background: transparent;
+}
+.record-category-tabs.record-filters button { min-height: 36px; padding: 3px; background: #fff; border: 0; color: #4d5f80; border-radius: 22px; box-shadow: 0 3px 7px #41548c1b; }
+.record-category-tabs.record-filters button.selected, .record-app .record-add-button { background: #405caa; color: #fff; }
+.record-entry .record-card { background: #fff; color: #233150; border: 0; border-radius: 17px; box-shadow: 0 4px 11px #41548c16; }
+.record-card .record-card-author::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #7aa6d5; }
+.record-day h2 { color: #475978; }

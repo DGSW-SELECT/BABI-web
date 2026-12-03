@@ -1,19 +1,31 @@
-import Mascot from "../../shared/components/Mascot";
 import MicIcon from "../../shared/components/MicIcon";
-import { useState, useCallback } from "react";
-import { useNavigate } from "react-router";
+import "./voice-home.css";
+import { useState, useCallback, useEffect } from "react";
+import { useLocation } from "react-router";
 import useRecorder from "../../shared/utils/useRecorder";
 import { parseVoiceRecord, saveVoiceRecord } from "./api";
+import CareSkeleton from "../../shared/components/CareSkeleton";
 import type { ParsedVoiceRecord } from "./types";
 
-type Step = "idle" | "recording" | "analyzing" | "confirm" | "done";
+type Step = "idle" | "recording" | "analyzing" | "confirm";
 
-interface Props {
-  onGoRecords?: () => void;
-}
+const itemLabels = {
+  sleep: ["수면", "sleep"],
+  feeding: ["수유", "feed"],
+  temperature: ["체온", "temperature"],
+  cry: ["울음", "cry"],
+} as const;
 
-export default function VoiceRecordView({ onGoRecords }: Props) {
-  const navigate = useNavigate();
+export default function VoiceRecordView() {
+  const location = useLocation();
+  const [toast, setToast] = useState<string | null>(() => location.state?.careToast ?? null);
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (!toast) return;
+    const timeout = window.setTimeout(() => setToast(null), 3500);
+    return () => window.clearTimeout(timeout);
+  }, [toast]);
   const [step, setStep] = useState<Step>("idle");
   const [parsed, setParsed] = useState<ParsedVoiceRecord | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -42,85 +54,64 @@ export default function VoiceRecordView({ onGoRecords }: Props) {
 
   const onMic = async () => {
     setApiError(null);
+    setToast(null);
 
     if (step === "recording") return stop();
     if (await start()) setStep("recording");
   };
 
   const onSave = async () => {
-    if (!parsed) return;
+    if (!parsed || saving) return;
+    setSaving(true);
+    setApiError(null);
 
     try {
-      await saveVoiceRecord(parsed);
-      setStep("done");
+      const response = await saveVoiceRecord(parsed);
+      if (!response.ok) throw new Error("기록을 저장하지 못했어요.");
+      setToast(parsed.items.length === 1
+        ? `${itemLabels[parsed.items[0].type][0]} 기록이 저장되었어요!`
+        : "육아 기록이 저장되었어요!");
+      setEditing(false);
+      setStep("idle");
     } catch (e) {
       setApiError(
         e instanceof Error
           ? e.message
           : "문제가 생겼어요. 다시 시도해주세요."
       );
+    } finally {
+      setSaving(false);
     }
   };
 
   const showMic = step === "idle" || step === "recording";
 
   if (!showMic) {
-    return (
-      <main className="babi-voice-shell flex h-full min-h-0 flex-col overflow-hidden bg-[#f7f8f9] text-[#101010]">
-        <section
-          aria-label="음성 육아 기록"
-          aria-busy={step === "analyzing"}
-          className={`babi-screen babi-screen--voice babi-screen--voice-${step}`}
-        >
-          {step === "analyzing" && (
-            <div className="flex w-full flex-col items-center gap-10 pt-[60px]">
-              <img
-                src="/ai-report-mascot.svg"
-                alt="BABI 코끼리 캐릭터"
-                className="h-auto w-[180px] shrink-0"
-              />
-
-              <h2 className="babi-voice-title">
-                <span>기록을 정리하고 있어요...</span>
-              </h2>
-            </div>
-          )}
-
-          {step === "confirm" && parsed && (
-            <>
-              <div className="babi-voice-confirm-content">
-                <div className="babi-note">
-                  <svg className="babi-note__clip" width="28" height="80" viewBox="0 0 32 80" fill="none" stroke="#285b9a" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-                    <path d="M26 30V12a10 10 0 0 0-20 0v50a8 8 0 0 0 16 0V25a5 5 0 0 0-10 0v31" />
-                  </svg>
-                  <p className="babi-note__text">“{parsed.transcript}”</p>
-                  <Mascot size={56} className="babi-note__mascot" />
-                </div>
-                <h2>이 내용이 맞나요?</h2>
-              </div>
-              <div className="babi-voice-actions">
-                {apiError && <p className="babi-error" role="alert">{apiError}</p>}
-                <button type="button" className="babi-btn babi-btn--dark" onClick={onSave}>저장하기</button>
-                <button type="button" className="babi-btn babi-btn--grey" onClick={() => setStep("idle")}>다시 녹음하기</button>
-              </div>
-            </>
-          )}
-
-          {step === "done" && (
-            <>
-              <div className="babi-voice-result-content">
-                <div className="babi-voice-result-mascot"><Mascot /></div>
-                <h2>기록이 정상적으로<br />저장되었어요!</h2>
-              </div>
-              <div className="babi-voice-actions">
-                <button type="button" className="babi-btn babi-btn--dark" onClick={() => onGoRecords ? onGoRecords() : navigate("/care-record")}>기록 확인하러가기</button>
-                <button type="button" className="babi-btn babi-btn--grey" onClick={() => setStep("idle")}>이전 페이지로가기</button>
-              </div>
-            </>
-          )}
-        </section>
-      </main>
-    );
+    return <section className="care-view" aria-label="음성 육아 기록" aria-busy={step === "analyzing" || saving}>
+      {step === "analyzing" || saving ? <CareSkeleton /> : parsed && <>
+        <h1>이 내용이 맞나요?</h1>
+        <div className="care-card care-card--voice">
+          <div className="care-item-preview">
+            <img src={`/record-assets/${parsed.items[0] ? itemLabels[parsed.items[0].type][1] : "sleep"}.svg`} alt="" />
+            <span>{parsed.items.length ? parsed.items.map(item => itemLabels[item.type][0]).join(" · ") : "음성 기록"}</span>
+          </div>
+          {editing ? <>
+            <label>음성 기록<textarea value={parsed.transcript} onChange={event => setParsed({ ...parsed, transcript: event.target.value })} /></label>
+            {parsed.items.map((item, index) => <label key={index}>{itemLabels[item.type][0]}
+              <input value={item.label} onChange={event => setParsed({ ...parsed, items: parsed.items.map((entry, position) => position === index ? { ...entry, label: event.target.value } : entry) })} />
+            </label>)}
+          </> : <p>{parsed.transcript}</p>}
+        </div>
+        <div className="care-actions">
+          {apiError && <p className="babi-error" role="alert">{apiError}</p>}
+          <button className="care-primary" disabled={!parsed.transcript.trim() || parsed.items.some(item => !item.label.trim())} onClick={onSave}>저장하기</button>
+          <div className="care-action-pair">
+            <button onClick={() => setEditing(!editing)}>{editing ? "수정 완료" : "직접 수정하기"}</button>
+            <button onClick={() => { setEditing(false); setApiError(null); setStep("idle"); }}>다시 녹음하기</button>
+          </div>
+        </div>
+      </>}
+    </section>;
   }
 
   return (
@@ -129,21 +120,19 @@ export default function VoiceRecordView({ onGoRecords }: Props) {
       aria-busy={false}
       className={`babi-screen babi-screen--voice babi-screen--voice-home babi-screen--voice-${step}`}
     >
-      <div className="babi-voice-mascot">
-        <Mascot />
-      </div>
-
-      {step === "idle" && (
-        <h2 className="babi-voice-title">
-          <span>반가워요!</span>
-          <span>어떤 일이 있나요?</span>
-        </h2>
-      )}
-
-      {step === "recording" && (
-        <p className="babi-voice-caption">
-          “방금 막 잠들었어...”
-        </p>
+      {toast && step === "idle" && <div className="care-toast" role="status"><span aria-hidden="true">✓</span>{toast}</div>}
+      {(
+        <div className="voice-home-intro">
+          <h1>음성 기록을 시작해요</h1>
+          <p>바쁜 육아 중에도 빠르고 편하게 기록해요!</p>
+          <div className="voice-home-example">
+            <img src="/redesign/babi-wave.png" alt="" />
+            <ul aria-label="음성 기록 예시">
+              <li>🍼 방금 분유 160ml 먹었어</li>
+              <li>💤 2시부터 낮잠 자는 중이야</li>
+            </ul>
+          </div>
+        </div>
       )}
 
       {showMic && (
@@ -175,8 +164,8 @@ export default function VoiceRecordView({ onGoRecords }: Props) {
             {apiError ||
               error ||
               (step === "recording"
-                ? "듣는 중입니다…"
-                : "버튼을 눌러 음성 기록을 시작하세요")}
+                ? "듣는 중…"
+                : "눌러서 말하기")}
           </p>
         </div>
       )}

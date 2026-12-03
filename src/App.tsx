@@ -17,6 +17,7 @@ import FamilyAccountManagement from "./domain/family/FamilyAccountManagement";
 import AiReportHistoryPage from "./domain/ai-report/AiReportHistoryPage";
 import { login } from "./global/api/auth";
 import AuthView from "./domain/auth/AuthView";
+import WelcomeView, { SplashView } from "./domain/auth/WelcomeView";
 import GrowthPage from "./domain/growth/GrowthPage";
 import CareRecordPage from "./domain/care-record/CareRecordPage";
 import VoiceRecordView from "./domain/voice-record/VoiceRecordView";
@@ -67,7 +68,7 @@ function AppRoutes() {
   const code = new URLSearchParams(location.search).get("code") ?? new URLSearchParams(window.location.search).get("code");
   if (code && !["/invite", "/login", "/signup"].includes(location.pathname)) return <Navigate to={`/invite?code=${encodeURIComponent(code)}`} replace />;
   return <Routes>
-    <Route path="/" element={<Navigate to="/voice-record" replace />} />
+    <Route path="/" element={<SessionBoundary loadingView={<SplashView />}>{userId === null ? <WelcomeView /> : <Navigate to="/voice-record" replace />}</SessionBoundary>} />
     <Route path="/login" element={userId === null ? <AuthView key="login" onLogin={handleLogin} /> : <Navigate to={returnPath} replace />} />
     <Route path="/signup" element={userId === null ? <AuthView key="signup" onLogin={handleLogin} /> : <Navigate to={returnPath} replace />} />
     <Route path="/invite" element={<SessionBoundary><RequireSession><InvitationPage key={userId} /></RequireSession></SessionBoundary>} />
@@ -156,7 +157,8 @@ function AppLayout() {
   }
 
   const showHeaderPreview = ENABLE_HEADER_PREVIEW && headerPreviewPaths.includes(pathname);
-  const showHeader = pathname === "/voice-record" || pathname.startsWith("/ai-report") || showHeaderPreview;
+  const redesignCare = ["/voice-record", "/cry-analysis", "/care-record"].includes(pathname);
+  const showHeader = redesignCare || pathname.startsWith("/ai-report") || showHeaderPreview;
   const { height, offsetTop, hideFooter, finishEditing } =
     useInputViewport(containerRef);
 
@@ -232,6 +234,7 @@ function AppLayout() {
     <div
       ref={containerRef}
       data-header-preview={showHeaderPreview || undefined}
+      data-redesign-home={redesignCare || undefined}
       className="fixed right-0 left-0 mx-auto flex w-full max-w-[402px] flex-col overflow-hidden bg-[#f7f8f9] shadow-[0_0_24px_rgba(0,0,0,0.08)]"
       style={{ top: offsetTop, height: height || "100dvh" }}
     >
@@ -242,6 +245,7 @@ function AppLayout() {
           onBabyChange={selectBaby}
           notifications={aiReportNotifications}
           onHandoff={() => setShowHandoff(true)}
+          home={redesignCare}
         />
       </div>
       <div className="min-h-0 flex-1 overflow-hidden">
