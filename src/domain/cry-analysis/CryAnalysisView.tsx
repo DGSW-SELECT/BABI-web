@@ -28,9 +28,28 @@ export default function CryAnalysisView(_props: { babyId?: number }) {
   const [result, setResult] = useState<CryPrediction[]>([]);
   const [analysisError, setAnalysisError] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const pending = useRef<AbortController | null>(null);
 
   useEffect(() => () => pending.current?.abort(), []);
+
+  function saveResult() {
+    if (saved || result.length === 0) return;
+    try {
+      const raw = localStorage.getItem("babi-cry-analysis-results");
+      const previous: unknown = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(previous)) throw new Error();
+      localStorage.setItem("babi-cry-analysis-results", JSON.stringify([
+        { predictions: result, savedAt: new Date().toISOString() },
+        ...previous,
+      ]));
+      setSaveError("");
+      setSaved(true);
+    } catch {
+      setSaveError("결과를 이 기기에 저장하지 못했어요. 다시 시도해주세요.");
+    }
+  }
 
   const { recording, error, start, stop } = useRecorder({
     maxMs: 5000,
@@ -86,8 +105,10 @@ export default function CryAnalysisView(_props: { babyId?: number }) {
                 <p className="mt-2 text-center text-xs text-[#999]">참고용 분석이며 의료 진단이 아니에요.</p>
               </div>
               <div className="babi-voice-actions">
-                <button type="button" className="babi-btn babi-btn--dark" onClick={() => navigate("/voice-record")}>홈 화면으로 가기</button>
-                <button type="button" className="babi-btn babi-btn--grey" onClick={() => setResult([])}>다시 녹음하기</button>
+                {saveError && <p className="babi-error" role="alert">{saveError}</p>}
+                {saved && <p role="status">분석 결과를 이 기기에 저장했어요.</p>}
+                <button type="button" className="babi-btn babi-btn--dark" onClick={saveResult} disabled={saved}>{saved ? "저장 완료" : "저장하기"}</button>
+                <button type="button" className="babi-btn babi-btn--grey" onClick={() => { setResult([]); setSaved(false); setSaveError(""); }}>다시 녹음하기</button>
               </div>
             </>
           )}
