@@ -48,9 +48,12 @@ export default function CryAnalysisView({ babyId }: { babyId?: number }) {
     setSaving(true);
     setSaveError("");
     try {
+      const now = new Date();
+      const pad = (value: number) => String(value).padStart(2, "0");
+      const occurredAt = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
       await request(`/api/v1/babies/${babyId}/records`, {
         method: "POST",
-        body: JSON.stringify({ recordType: "CRY", occurredAt: new Date().toISOString(), cryType: result[0].label }),
+        body: JSON.stringify({ recordType: "CRY", occurredAt, cryType: result[0].label }),
       });
       setSaved(true);
     } catch (failure) {
