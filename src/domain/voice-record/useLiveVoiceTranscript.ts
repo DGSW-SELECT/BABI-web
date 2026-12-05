@@ -25,7 +25,6 @@ const language = "ko-KR";
 
 type RecognitionMode = {
   Recognition: RecognitionConstructor;
-  onDevice: boolean;
 };
 
 async function prepareKoreanRecognition(): Promise<RecognitionMode | null> {
@@ -33,20 +32,17 @@ async function prepareKoreanRecognition(): Promise<RecognitionMode | null> {
     SpeechRecognition?: RecognitionConstructor;
     webkitSpeechRecognition?: RecognitionConstructor;
   };
-  const browserRecognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
-  if (!browserRecognition) return null;
-
   const localRecognition = [speechWindow.SpeechRecognition, speechWindow.webkitSpeechRecognition]
     .find((candidate) => candidate?.available && "processLocally" in candidate.prototype);
   if (localRecognition?.available) {
     try {
       const status = await localRecognition.available({ langs: [language], processLocally: true });
-      if (status === "available") return { Recognition: localRecognition, onDevice: true };
+      if (status === "available") return { Recognition: localRecognition };
     } catch {
       // Availability of optional language packs varies by browser.
     }
   }
-  return { Recognition: browserRecognition, onDevice: false };
+  return null;
 }
 
 export default function useLiveVoiceTranscript() {
@@ -83,7 +79,6 @@ export default function useLiveVoiceTranscript() {
       if (!mode) return;
       const { Recognition } = mode;
       let previousText = "";
-      let onDevice = mode.onDevice;
 
       function listen() {
         if (pendingRef.current !== pending || track.readyState !== "live") return;
@@ -93,7 +88,8 @@ export default function useLiveVoiceTranscript() {
           recognition.lang = language;
           recognition.continuous = true;
           recognition.interimResults = true;
-          if ("processLocally" in recognition) recognition.processLocally = onDevice;
+          if (!("processLocally" in recognition)) return;
+          recognition.processLocally = true;
 
           let currentText = "";
           let hadError = false;
@@ -108,10 +104,7 @@ export default function useLiveVoiceTranscript() {
           };
           recognition.onerror = ({ error }) => {
             hadError = true;
-            if (onDevice && error === "language-not-supported") {
-              onDevice = false;
-              retry = true;
-            } else if (error === "no-speech") {
+            if (error === "no-speech") {
               retry = true;
             }
           };
@@ -124,13 +117,9 @@ export default function useLiveVoiceTranscript() {
             }
           };
 
-          if (onDevice) {
-            try {
-              recognition.start(track);
-            } catch {
-              recognition.start();
-            }
-          } else {
+          try {
+            recognition.start(track);
+          } catch {
             recognition.start();
           }
         } catch {

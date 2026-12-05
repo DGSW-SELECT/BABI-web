@@ -1,6 +1,8 @@
 import MicIcon from "../../shared/components/MicIcon";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import { useSession } from "../auth/useSession";
+import { request } from "../../global/api/sessionClient";
 
 import useRecorder from "../../shared/utils/useRecorder";
 import { analyzeCry, type CryPrediction } from "./api";
@@ -22,32 +24,40 @@ const resultDisplay: Record<string, { phrase: string; image: string }> = {
   burping: { phrase: "트림", image: "/cry-burping-mascot.png" },
 };
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- Keep the existing route prop contract.
-export default function CryAnalysisView(_props: { babyId?: number }) {
+export default function CryAnalysisView({ babyId }: { babyId?: number }) {
   const navigate = useNavigate();
+  const { userId } = useSession();
   const [result, setResult] = useState<CryPrediction[]>([]);
   const [analysisError, setAnalysisError] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const savingRef = useRef(false);
   const pending = useRef<AbortController | null>(null);
 
   useEffect(() => () => pending.current?.abort(), []);
 
-  function saveResult() {
-    if (saved || result.length === 0) return;
+  async function saveResult() {
+    if (savingRef.current || saved || !result[0]) return;
+    if (userId === null || !babyId) {
+      setSaveError("로그인하고 아기를 선택한 후 저장해주세요.");
+      return;
+    }
+    savingRef.current = true;
+    setSaving(true);
+    setSaveError("");
     try {
-      const raw = localStorage.getItem("babi-cry-analysis-results");
-      const previous: unknown = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(previous)) throw new Error();
-      localStorage.setItem("babi-cry-analysis-results", JSON.stringify([
-        { predictions: result, savedAt: new Date().toISOString() },
-        ...previous,
-      ]));
-      setSaveError("");
+      await request(`/api/v1/babies/${babyId}/records`, {
+        method: "POST",
+        body: JSON.stringify({ recordType: "CRY", occurredAt: new Date().toISOString(), cryType: result[0].label }),
+      });
       setSaved(true);
-    } catch {
-      setSaveError("결과를 이 기기에 저장하지 못했어요. 다시 시도해주세요.");
+    } catch (failure) {
+      setSaveError(failure instanceof Error ? failure.message : "울음 기록을 저장하지 못했어요.");
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   }
 
@@ -106,9 +116,10 @@ export default function CryAnalysisView(_props: { babyId?: number }) {
               </div>
               <div className="babi-voice-actions">
                 {saveError && <p className="babi-error" role="alert">{saveError}</p>}
-                {saved && <p role="status">분석 결과를 이 기기에 저장했어요.</p>}
-                <button type="button" className="babi-btn babi-btn--dark" onClick={saveResult} disabled={saved}>{saved ? "저장 완료" : "저장하기"}</button>
-                <button type="button" className="babi-btn babi-btn--grey" onClick={() => { setResult([]); setSaved(false); setSaveError(""); }}>다시 녹음하기</button>
+                {saved && <p role="status">울음 기록을 저장했어요.</p>}
+                {!saved && <button type="button" className="babi-btn babi-btn--dark" onClick={saveResult} disabled={saving}>{saving ? "저장 중…" : "저장하기"}</button>}
+                {saved && <button type="button" className="babi-btn babi-btn--dark" onClick={() => navigate("/care-record")}>기록 확인하기</button>}
+                <button type="button" className="babi-btn babi-btn--grey" disabled={saving} onClick={() => { setResult([]); setSaved(false); setSaveError(""); }}>다시 녹음하기</button>
               </div>
             </>
           )}
