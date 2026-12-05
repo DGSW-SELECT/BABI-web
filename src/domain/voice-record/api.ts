@@ -1,88 +1,67 @@
-import { request } from "../../global/api/client";
-import { mockParseVoiceRecord } from "../../global/api/mock";
-import { demoBaby, demoCaregivers } from "../care-record/care-record-data";
-import { saveSharedCareRecords } from "../care-record/care-record-store";
-import { formatRecordDate } from "../care-record/record-date";
-import type { ParsedVoiceRecord } from "./types";
+import { request } from "../../global/api/sessionClient";
+type CareRecordResponse = { occurredAt?: string };
+import type { ParsedVoiceItem, ParsedVoiceRecord } from "./types";
 
-// 백엔드 연결 전에는 브라우저 로컬 데모를 사용합니다. 백엔드 연결 후 VITE_USE_MOCK=false로 전환하세요.
-const USE_LOCAL_VOICE_DEMO = import.meta.env.VITE_USE_MOCK !== "false";
-
-const itemSettings = {
-  sleep: { category: "수면", icon: "sleep", prefix: "수면" },
-  feeding: { category: "수유", icon: "feed", prefix: "수유" },
-  temperature: { category: "체온", icon: "temperature", prefix: "체온" },
-  cry: { category: "울음", icon: "cry", prefix: "울음" },
-} as const;
-
-function valueForItem(type: keyof typeof itemSettings, label: string) {
-  const clean = label.replace(/^[^가-힣A-Za-z0-9]+/, "").trim();
-  if (type === "feeding") return clean.match(/[\d.]+\s*ml/i)?.[0] ?? (clean.replace(/^수유\s*/, "") || "기록됨");
-  if (type === "temperature") return clean.match(/[\d.]+\s*(?:도|°)/)?.[0] ?? (clean.replace(/^체온\s*/, "") || "기록됨");
-  if (type === "cry") return clean.match(/[\d.]+\s*(?:회|분)/)?.[0] ?? (clean.replace(/^울음\s*/, "") || "기록됨");
-  return clean.replace(/^수면\s*/, "") || "수면 기록";
-}
-
-function persistDemoRecord(parsed: ParsedVoiceRecord) {
-  const now = new Date();
-  const createdAt = now.toISOString();
-  const time = new Intl.DateTimeFormat("ko-KR", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  }).format(now);
-    const records = parsed.items.map((item) => {
-    const settings = itemSettings[item.type];
-    const raw = valueForItem(item.type, item.label);
-    const value = item.type === "temperature" ? raw.replace("°", "도") : raw;
-    const milk = parsed.transcript.includes("모유") ? "모유" : "분유";
-    const title = item.type === "feeding" ? `수유 (${milk})` : settings.category;
-    return {
-      id: globalThis.crypto?.randomUUID?.() ?? `voice-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-      babyId: demoBaby.babyId,
-      authorId: demoCaregivers[0].id,
-      createdAt,
-      date: formatRecordDate(now),
-      category: settings.category,
-      title,
-      value,
-      time,
-      note: "",
-      icon: settings.icon,
-    };
-  });
-
-  if (records.length) saveSharedCareRecords(records);
-  try {
-    const raw = window.localStorage.getItem("babi-voice-records");
-    const saved: unknown = raw ? JSON.parse(raw) : [];
-    const previous = Array.isArray(saved) ? saved : [];
-    window.localStorage.setItem(
-      "babi-voice-records",
-      JSON.stringify([{ ...parsed, savedAt: createdAt }, ...previous]),
-    );
-  } catch {
-    // The care-record store above is the primary local persistence path.
+function assertBabyId(babyId: number) {
+  if (!Number.isSafeInteger(babyId) || babyId <= 0) {
+    throw new Error("아기 정보를 불러온 뒤 다시 시도해주세요.");
   }
 }
 
-/** 음성 → 육아 기록 분류 (STT/분류는 백엔드) */
-export function parseVoiceRecord(audio: Blob): Promise<ParsedVoiceRecord> {
-  if (USE_LOCAL_VOICE_DEMO) return mockParseVoiceRecord();
+function unwrapResponse(body: unknown) {
+  if (body && typeof body === "object" && "success" in body && body.success === true && "data" in body) {
+    return body.data;
+  }
+  return body;
+}
+
+function isParsedItem(item: unknown): item is ParsedVoiceItem {
+  return !!item && typeof item === "object"
+    && "type" in item && typeof item.type === "string"
+    && "label" in item && typeof item.label === "string";
+}
+
+/** POST /api/voice-records/parse: 녹음 파일을 분석해 육아 기록 초안을 받는다. */
+export async function parseVoiceRecord(audio: Blob, babyId: number): Promise<ParsedVoiceRecord> {
+  assertBabyId(babyId);
+  if (audio.size === 0) throw new Error("녹음된 음성이 없어요. 다시 녹음해주세요.");
+  const mimeType = audio.type.split(";")[0];
+  const extension = mimeType === "audio/mp4" ? "m4a"
+    : mimeType === "audio/ogg" ? "ogg"
+    : mimeType === "audio/wav" ? "wav" : "webm";
   const form = new FormData();
-  form.append("audio", audio, "voice.webm");
-  return request<ParsedVoiceRecord>("/api/voice-records/parse", { method: "POST", body: form });
+  form.append("audio", audio, `voice.${extension}`);
+  const parsed = unwrapResponse(await request<unknown>(`/api/voice-records/parse?babyId=${babyId}`, {
+    method: "POST",
+    body: form,
+    responseFormat: "raw",
+  })) as Partial<ParsedVoiceRecord> | null;
+  if (typeof parsed?.transcript !== "string" || !Array.isArray(parsed.items) || !parsed.items.every(isParsedItem)) {
+    throw new Error("서버의 음성 분석 결과를 읽지 못했어요. 다시 녹음해주세요.");
+  }
+  return {
+    transcript: parsed.transcript,
+    items: parsed.items,
+    parsedAt: typeof parsed.parsedAt === "string" ? parsed.parsedAt : undefined,
+  };
 }
 
-/** 확인된 기록 저장 */
-export async function saveVoiceRecord(parsed: ParsedVoiceRecord): Promise<{ ok: boolean }> {
-  if (USE_LOCAL_VOICE_DEMO) {
-    persistDemoRecord(parsed);
-    return { ok: true };
+/** POST /api/voice-records: 사용자가 확인한 초안을 서버 육아 기록으로 저장한다. */
+export async function saveVoiceRecord(
+  parsed: ParsedVoiceRecord,
+  babyId: number,
+) {
+  assertBabyId(babyId);
+  const saved = unwrapResponse(await request<unknown>(
+    `/api/voice-records?babyId=${babyId}`,
+    {
+      method: "POST",
+      body: JSON.stringify(parsed),
+      responseFormat: "raw",
+    },
+  )) as { ok?: boolean; voiceInputId?: number; careRecords?: CareRecordResponse[] } | null;
+  if (saved?.ok !== true || typeof saved.voiceInputId !== "number" || !Number.isSafeInteger(saved.voiceInputId) || saved.voiceInputId <= 0) {
+    throw new Error("서버에서 음성 기록이 저장됐는지 확인하지 못했어요.");
   }
-  return request<{ ok: boolean }>("/api/voice-records", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(parsed),
-  });
+  return { voiceInputId: saved.voiceInputId, careRecords: Array.isArray(saved.careRecords) ? saved.careRecords : [] };
 }

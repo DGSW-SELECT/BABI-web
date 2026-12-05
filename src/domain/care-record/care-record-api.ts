@@ -20,6 +20,7 @@ type ServerRecord = {
   occurredAt: string;
   amountMl?: number;
   temperatureCelsius?: number;
+  cryType?: string | null;
   note?: string;
 };
 
@@ -46,7 +47,9 @@ export async function listCareRecords(babyId: number, date: string, signal: Abor
         createdAt: item.occurredAt, date: formatRecordDate(date),
         category: category as Category, title: category, icon,
         time: date.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" }),
-        value: item.amountMl != null ? `${item.amountMl}mL` : item.temperatureCelsius != null ? `${item.temperatureCelsius}°C` : "",
+        value: item.recordType === "CRY" && item.cryType
+          ? ({ hungry: "배고픔", discomfort: "불편함", tired: "피곤함", belly_pain: "배 불편함", burping: "트림" } as Record<string, string>)[item.cryType.toLowerCase()] ?? item.cryType
+          : item.amountMl != null ? `${item.amountMl}mL` : item.temperatureCelsius != null ? `${item.temperatureCelsius}°C` : "",
         note: item.note,
       });
     }
