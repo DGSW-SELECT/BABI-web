@@ -7,7 +7,7 @@ import { useSession } from "../auth/useSession";
 import { request } from "../../global/api/sessionClient";
 
 import useRecorder from "../../shared/utils/useRecorder";
-import { analyzeCry, type CryPrediction } from "./api";
+import { analyzeCry, type CryAnalysisResult } from "./api";
 
 const labels: Record<string, string> = {
   hungry: "배고픔",
@@ -29,7 +29,8 @@ const resultDisplay: Record<string, { phrase: string; image: string }> = {
 export default function CryAnalysisView({ babyId }: { babyId?: number }) {
   const navigate = useNavigate();
   const { userId } = useSession();
-  const [result, setResult] = useState<CryPrediction[]>([]);
+  const [analysis, setAnalysis] = useState<CryAnalysisResult | null>(null);
+  const result = analysis?.predictions ?? [];
   const [analysisError, setAnalysisError] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -41,7 +42,7 @@ export default function CryAnalysisView({ babyId }: { babyId?: number }) {
   useEffect(() => () => pending.current?.abort(), []);
 
   async function saveResult() {
-    if (savingRef.current || saved || !result[0]) return;
+    if (savingRef.current || saved || !analysis?.isCry || !result[0]) return;
     if (userId === null || !babyId) {
       setSaveError("로그인하고 아기를 선택한 후 저장해주세요.");
       return;
@@ -73,7 +74,8 @@ export default function CryAnalysisView({ babyId }: { babyId?: number }) {
       pending.current = controller;
       setAnalyzing(true);
       try {
-        setResult(await analyzeCry(audio, controller.signal));
+        const outcome = await analyzeCry(audio, controller.signal);
+        if (!controller.signal.aborted) setAnalysis(outcome);
       } catch (failure) {
         if (!controller.signal.aborted) {
           setAnalysisError(failure instanceof Error ? failure.message : "울음소리를 분석하지 못했어요.");
@@ -84,11 +86,17 @@ export default function CryAnalysisView({ babyId }: { babyId?: number }) {
     },
   });
 
-  if (analyzing || saving || result.length > 0) {
+  if (analyzing || saving || analysis) {
     const best = result[0];
     const preview = best && resultDisplay[best.label];
     return <section aria-label="울음소리 분석" aria-busy={analyzing || saving} className="care-view relative">
-      {analyzing || saving ? <CareSkeleton result /> : best && <>
+      {analyzing || saving ? <CareSkeleton result /> : analysis?.isCry === false ? <>
+        <h1 style={{ fontSize: "clamp(28px, 8vw, 34px)" }}>울음소리가 감지되지 않았어요</h1>
+        <p className="cry-reference" style={{ fontSize: "18px", lineHeight: 1.5 }}>다시 녹음해서 확인해 주세요.</p>
+        <div className="care-actions">
+          <button className="care-primary" style={{ minHeight: "64px", fontSize: "20px" }} type="button" onClick={() => setAnalysis(null)}>다시 녹음하기</button>
+        </div>
+      </> : best && <>
         <h1>분석을 완료했어요!</h1>
         <div className="care-card">
           <div className="care-item-preview">
@@ -116,7 +124,7 @@ export default function CryAnalysisView({ babyId }: { babyId?: number }) {
           <button className="care-primary" type="button" disabled={saving} onClick={saved ? () => navigate("/care-record") : saveResult}>
             {saved ? "기록하러 가기" : saving ? "저장 중…" : "저장하기"}
           </button>
-          <button type="button" disabled={saving} onClick={() => { setResult([]); setSaved(false); setSaveError(""); }}>다시 녹음하기</button>
+          <button type="button" disabled={saving} onClick={() => { setAnalysis(null); setSaved(false); setSaveError(""); }}>다시 녹음하기</button>
         </div>
       </>}
     </section>;
@@ -145,7 +153,7 @@ export default function CryAnalysisView({ babyId }: { babyId?: number }) {
               if (recording) {
                 stop();
               } else {
-                setResult([]);
+                setAnalysis(null);
                 setAnalysisError("");
                 void start();
               }
