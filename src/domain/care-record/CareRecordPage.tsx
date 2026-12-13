@@ -1,0 +1,302 @@
+import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useLocation } from "react-router";
+import DateTimeSheet from "../../shared/components/DateTimeSheet";
+import { displayDate } from "../../shared/components/date-time-labels";
+import CareToast from "../../shared/components/CareToast";
+import RecordForm from "./RecordForm";
+import { isAddableCategory, type AddableCategory } from "./record-form-options";
+import type { CareRecord, Category } from "./care-record-data";
+import { createCareRecord, listCareRecords, recordDateKey } from "./care-record-api";
+import {
+  getRecordDateLabel,
+  parseRecordDate,
+} from "./record-date";
+import "./care-record.css";
+
+const asset = (name: string) => `/record-assets/${name}.svg`;
+const categories: { name: Category; icon: string; color: string }[] = [
+  { name: "수유", icon: "feed", color: "#5fa8e8" },
+  { name: "울음", icon: "cry", color: "#ffb091" },
+  { name: "수면", icon: "sleep", color: "#a88be8" },
+  { name: "체온", icon: "temperature", color: "#72c58a" },
+];
+const addCategories = categories.filter((item): item is typeof item & { name: AddableCategory } => isAddableCategory(item.name));
+
+export default function CareRecordPage({
+  onFinishEditing,
+  babyId,
+  babyName,
+}: {
+  onFinishEditing: () => void;
+  babyId: number | null;
+  babyName?: string;
+}) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [records, setRecords] = useState<CareRecord[]>([]);
+  const { search, state } = useLocation();
+  const [dateKey, setDateKey] = useState(() => {
+    const date = parseRecordDate(new URLSearchParams(search).get("date") ?? "") ?? new Date();
+    return recordDateKey(date);
+  });
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [savedCount, setSavedCount] = useState(0);
+  const [revision, setRevision] = useState(0);
+  const [listError, setListError] = useState("");
+  const [loading, setLoading] = useState(Boolean(babyId));
+  const [pending, setPending] = useState(false);
+  const saving = useRef(false);
+
+  useEffect(() => {
+    if (!babyId || !dateKey) return;
+    const controller = new AbortController();
+    listCareRecords(babyId, dateKey, controller.signal)
+      .then((items) => { if (!controller.signal.aborted) setRecords(items); })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) setListError(error instanceof Error ? error.message : "기록을 불러오지 못했어요.");
+      })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [babyId, dateKey, revision]);
+  const [saveError, setSaveError] = useState("");
+  const [filter, setFilter] = useState<Category | "전체">("전체");
+  const [adding, setAdding] = useState(false);
+  const [category, setCategory] = useState<AddableCategory>("수유");
+  const visibleRecords = records
+    .filter(
+      (record) =>
+        record.babyId === babyId &&
+        (filter === "전체" || record.category === filter),
+    )
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  const recordDates = Array.from(
+    new Set(visibleRecords.map((record) => record.date)),
+  ).sort(
+    (a, b) =>
+      (parseRecordDate(b)?.getTime() ?? 0) -
+      (parseRecordDate(a)?.getTime() ?? 0),
+  );
+
+  return (
+    <div className="record-app relative w-full" data-adding={adding || undefined}>
+      <main aria-label={adding ? "기록 추가" : "기록관리"} className={adding ? "record-main record-add" : "record-main"}>
+        {!adding && (savedCount > 0 || state?.careToast) && <CareToast key={savedCount} message={savedCount > 0 ? "육아 기록이 저장되었어요" : state.careToast} tone="success" />}
+        {adding && <header className="record-header">
+          {adding && (
+            <button
+              className="record-close"
+              type="button"
+              aria-label="기록 추가 닫기"
+              onClick={() => {
+                onFinishEditing();
+                setAdding(false);
+                setSaveError("");
+              }}
+            >
+              <img src={asset("close")} alt="" />
+            </button>
+          )}
+          <h1>기록 추가</h1>
+        </header>}
+        <p className="sr-only">
+          {babyName ?? "아기 선택"}의 공동 기록 · 모든 보호자의 기록을 함께 조회합니다.
+        </p>
+        {saveError && (
+          <p role="alert" className="record-save-error">
+            {saveError}
+          </p>
+        )}
+        {adding ? (
+          <>
+            <div
+              className="record-category-tabs"
+              role="tablist"
+              aria-label="추가할 기록 종류"
+            >
+              {addCategories.map((item) => (
+                <button
+                  key={item.name}
+                  id={`record-tab-${item.icon}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={category === item.name}
+                  aria-controls="record-form-panel"
+                  tabIndex={category === item.name ? 0 : -1}
+                  style={{ "--category-color": item.color } as CSSProperties}
+                  className={category === item.name ? "selected" : ""}
+                  onClick={() => setCategory(item.name)}
+                  onKeyDown={(event) => {
+                    if (
+                      !["ArrowLeft", "ArrowRight", "Home", "End"].includes(
+                        event.key,
+                      )
+                    )
+                      return;
+                    event.preventDefault();
+                    const index = addCategories.findIndex(
+                      (item) => item.name === category,
+                    );
+                    const next =
+                      event.key === "Home"
+                        ? 0
+                        : event.key === "End"
+                          ? addCategories.length - 1
+                          : (index + (event.key === "ArrowRight" ? 1 : addCategories.length - 1)) % addCategories.length;
+                    setCategory(addCategories[next].name);
+                    document
+                      .getElementById(`record-tab-${addCategories[next].icon}`)
+                      ?.focus();
+                  }}
+                >
+                  <img src={`/record-assets/${item.icon}-3d.png`} alt="" />
+                  <span>{item.name}</span>
+                </button>
+              ))}
+            </div>
+            <div
+              id="record-form-panel"
+              className="record-form-scroll"
+              data-input-scroll-container
+              role="tabpanel"
+              aria-labelledby={`record-tab-${addCategories.find((item) => item.name === category)?.icon}`}
+            >
+              {addCategories.map((item) => (
+                <div key={item.name} hidden={category !== item.name}>
+                  <RecordForm
+                    category={item.name}
+                    dateKey={dateKey}
+                    pending={pending || !babyId}
+                    onSave={async (input) => {
+                      if (!babyId || saving.current) return;
+                      saving.current = true;
+                      setPending(true);
+                      setSaveError("");
+                      try {
+                        await createCareRecord(babyId, input);
+                        setDateKey(recordDateKey(input.category === "수면" ? input.start : input.date));
+                        setRecords([]);
+                        setLoading(true);
+                        setListError("");
+                        setRevision((previous) => previous + 1);
+                        onFinishEditing();
+                        setFilter("전체");
+                        setAdding(false);
+                        setSavedCount(count => count + 1);
+                      } catch (error) {
+                        setSaveError(error instanceof Error ? error.message : "기록을 저장하지 못했어요.");
+                      } finally {
+                        saving.current = false;
+                        setPending(false);
+                      }
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            <button type="button" className="record-list-date" onClick={() => setShowDatePicker(true)}>
+              <span>조회 날짜</span><strong>{displayDate(parseRecordDate(dateKey) ?? new Date())} ⌄</strong>
+            </button>
+            {showDatePicker && <DateTimeSheet title="기록 날짜 선택" value={parseRecordDate(dateKey) ?? new Date()} onClose={() => setShowDatePicker(false)} onSelect={(date) => {
+              const key = recordDateKey(date);
+              setShowDatePicker(false);
+              if (key === dateKey) return;
+              setRecords([]); setListError(""); setLoading(Boolean(babyId)); setDateKey(key);
+            }} />}
+            {!babyId && <p role="status">로그인하고 아기를 등록하거나 선택해주세요.</p>}
+            {listError && <p role="alert">{listError}</p>}
+            <nav
+              className="record-category-tabs record-filters"
+              aria-label="기록 필터"
+            >
+              {(["전체", "수유", "수면", "체온", "울음"] as const).map(
+                (item) => {
+                  return (
+                    <button key={item} type="button" aria-pressed={filter === item}
+                      className={filter === item ? "selected" : ""}
+                      onClick={() => {
+                        setFilter(item);
+                        scrollRef.current?.scrollTo({ top: 0 });
+                      }}
+                    >
+                      <span>{item}</span>
+                    </button>
+                  );
+                },
+              )}
+            </nav>
+            <div
+              className="record-list-scroll"
+              ref={scrollRef}
+              role="region"
+              aria-label="기록 목록"
+              tabIndex={0}
+            >
+              {loading ? <LoadingSkeleton variant="list" label="육아 기록 로딩 중" /> : <div className="record-timeline">
+                {recordDates.map((date) => {
+                  const group = visibleRecords.filter(
+                    (record) => record.date === date,
+                  );
+                  return (
+                    group.length > 0 && (
+                      <section
+                        className="record-day"
+                        key={date}
+                        aria-label={`${date} 기록`}
+                      >
+                        <h2>{getRecordDateLabel(date)}</h2>
+                        <ul>
+                          {group.map((record) => (
+                            <li className="record-entry" key={record.id}>
+                              <img
+                                className="record-marker"
+                                data-category={record.category}
+                                src={`/record-assets/${record.icon}-3d.png`}
+                                alt=""
+                              />
+                              <article
+                                className={`record-card record-card-${record.icon}`}
+                                aria-label={record.title}
+                              >
+                                <div className="record-card-heading">
+                                  <h3>{record.title}</h3>
+                                  <span>{record.time}</span>
+                                </div>
+                                <p>{record.value}</p>
+                                {record.note && (
+                                  <p className="record-card-note">
+                                    {record.note}
+                                  </p>
+                                )}
+                                <p className="record-card-author">
+                                  {record.authorName || "보호자"}
+                                </p>
+                              </article>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    )
+                  );
+                })}
+              </div>}
+            </div>
+            <button
+              className="record-add-button"
+              type="button"
+              aria-label="기록 추가"
+              onClick={() => {
+                setCategory(isAddableCategory(filter) ? filter : "수유");
+                setAdding(true);
+              }}
+            >
+              <img src={asset("plus")} alt="" />
+            </button>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

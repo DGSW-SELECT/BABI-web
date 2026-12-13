@@ -1,0 +1,28 @@
+.babi-header {
+  padding-top: max(36px, calc(env(safe-area-inset-top, 0px) + 12px));
+}
+
+@media (max-height: 760px) {
+  .babi-header {
+    padding-top: max(24px, calc(env(safe-area-inset-top, 0px) + 12px));
+  }
+}
+
+.babi-baby-menu {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-5px) scale(0.985);
+  transform-origin: top left;
+  transition: opacity 160ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 160ms;
+}
+
+.babi-baby-menu[data-open='true'] {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  transition-delay: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .babi-baby-menu { transition: none; transform: none; }
+}

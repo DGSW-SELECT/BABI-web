@@ -1,122 +1,418 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import LoadingSkeleton from "./shared/components/LoadingSkeleton";
+import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import {
+  HashRouter,
+  Link,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+  useParams,
+} from "react-router";
 
-function App() {
-  const [count, setCount] = useState(0)
+import { SessionBoundary, RequireSession } from "./domain/auth/session";
+import { useSession, getReturnPath } from "./domain/auth/useSession";
+import InvitationPage from "./domain/family/InvitationPage";
+import FamilyAccountManagement from "./domain/family/FamilyAccountManagement";
+import AiReportHistoryPage from "./domain/ai-report/AiReportHistoryPage";
+import { login } from "./global/api/auth";
+import AuthView from "./domain/auth/AuthView";
+import WelcomeView, { SplashView } from "./domain/auth/WelcomeView";
+import GrowthPage from "./domain/growth/GrowthPage";
+import CareRecordPage from "./domain/care-record/CareRecordPage";
+import CareSkeleton from "./shared/components/CareSkeleton";
+import VoiceRecordView from "./domain/voice-record/VoiceRecordView";
+import ActivityRecommendView from "./domain/activity-recommend/ActivityRecommendView";
+import CryAnalysisView from "./domain/cry-analysis/CryAnalysisView";
+import GrowthForm from "./domain/growth/GrowthForm";
+import type { GrowthRecord } from "./domain/growth/growthData";
+import { createGrowthRecord } from "./domain/growth/growthApi";
+import type { GrowthDraft } from "./domain/growth/growthApi";
+import VaccinationPage from "./domain/vaccination/VaccinationPage";
+import VaccinationForm from "./domain/vaccination/VaccinationForm";
+import type { VaccinationRecord } from "./domain/vaccination/vaccinationData";
+import { setVaccinationCompleted, updateVaccination } from "./domain/vaccination/vaccinationApi";
+import type { VaccinationDraft } from "./domain/vaccination/vaccinationApi";
+import SchedulePage from "./domain/schedule/SchedulePage";
+import { getDateKey } from "./domain/schedule/scheduleData";
+import useCalendarRecords from "./domain/schedule/useCalendarRecords";
+import CalendarTabs from "./global/navigation/CalendarTabs";
+import HandoffDialog from "./domain/handoff/HandoffDialog";
+import MyPage from "./domain/my-page/MyPage";
+import { getBabyPhoto, saveBabyPhoto, mapMyPageData } from "./domain/my-page/myPageData";
+import type { BabyProfileInput, MyPageData } from "./domain/my-page/myPageData";
+import { getLoginEmail, rememberLogin } from "./domain/auth/authApi";
+import { createBaby, getBabies, getBaby, getBabyMembers, updateBaby } from "./domain/family/familyApi";
+import type { Baby, BabyInput } from "./domain/family/familyApi";
+import AiReportPage from "./domain/ai-report/AiReportPage";
+import Header from "./global/navigation/header/Header";
+import Footer from "./global/navigation/Footer";
+import { useInputViewport } from "./shared/hooks/useInputViewport";
+import "./App.css";
+import "./shared/styles/babi.css";
+import "./domain/voice-record/voice-home.css";
+import "./shared/styles/mobile-refresh.css";
+import CareToast from "./shared/components/CareToast";
 
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+const ENABLE_HEADER_PREVIEW = true;
+const headerPreviewPaths = ["/care-record", "/schedule", "/growth", "/vaccination", "/ai-report/records"];
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+export default function App() {
+  return <HashRouter><AppRoutes /></HashRouter>;
 }
 
-export default App
+function AppRoutes() {
+  const location = useLocation();
+  const { userId } = useSession();
+  const returnPath = location.state?.fromFamily === true ? "/family/manage" : getReturnPath(location.search);
+  async function handleLogin(email: string, password: string) {
+    const token = await login(email, password);
+    rememberLogin(token, email);
+  }
+  // 이메일의 일반 URL과 기존 #/family?code=... 링크를 모두 받는다.
+  const code = new URLSearchParams(location.search).get("code") ?? new URLSearchParams(window.location.search).get("code");
+  if (code && !["/invite", "/login", "/signup"].includes(location.pathname)) return <Navigate to={`/invite?code=${encodeURIComponent(code)}`} replace />;
+  return <Routes>
+    <Route path="/" element={<SessionBoundary loadingView={<SplashView />}>{userId === null ? <WelcomeView /> : <Navigate to="/voice-record" replace />}</SessionBoundary>} />
+    <Route path="/login" element={userId === null ? <AuthView key="login" onLogin={handleLogin} /> : <Navigate to={returnPath} replace />} />
+    <Route path="/signup" element={userId === null ? <AuthView key="signup" onLogin={handleLogin} /> : <Navigate to={returnPath} replace />} />
+    <Route path="/invite" element={<SessionBoundary><RequireSession><InvitationPage key={userId} /></RequireSession></SessionBoundary>} />
+    <Route path="/*" element={<SessionBoundary loadingView={<SplashView />}><RequireSession><AppLayout key={userId} /></RequireSession></SessionBoundary>} />
+  </Routes>;
+}
+
+function AppLayout() {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
+  const { token, userId } = useSession();
+  const [selectedDate, setSelectedDate] = useState(getDateKey);
+  const [showHandoff, setShowHandoff] = useState(false);
+  const [handoffToast, setHandoffToast] = useState(0);
+  const [myPageData, setMyPageData] = useState<MyPageData | null>(null);
+  const [babies, setBabies] = useState<Baby[]>([]);
+  const [selectedBabyId, setSelectedBabyId] = useState<number | null>(() => { const id = Number(new URLSearchParams(search).get("babyId")); return Number.isSafeInteger(id) && id > 0 ? id : null; });
+  const [myPageLoading, setMyPageLoading] = useState(true);
+  const [myPageError, setMyPageError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+  const email = getLoginEmail();
+  const usesPersonalGroup = pathname !== "/family/manage" && pathname !== "/family/integration";
+
+  useEffect(() => {
+    if (userId === null || !usesPersonalGroup) return;
+    let active = true;
+    async function loadGroup() {
+      if (userId === null) throw new Error("로그인 정보가 없어요. 다시 로그인해주세요.");
+      const list = await getBabies();
+      const selected = list.find((baby) => baby.babyId === selectedBabyId) ?? list[0];
+      if (!selected) return { list, data: null };
+      const [baby, members] = await Promise.all([getBaby(selected.babyId), getBabyMembers(selected.babyId)]);
+      return { list, data: mapMyPageData({ ...baby, photoUrl: getBabyPhoto(userId, baby.babyId) }, members, userId, email) };
+    }
+    loadGroup().then(({ list, data }) => {
+      if (!active) return;
+      setBabies(list);
+      setMyPageData(data);
+      setMyPageError("");
+    }).catch((error: unknown) => {
+      if (!active) return;
+      setBabies([]);
+      setMyPageData(null);
+      setMyPageError(error instanceof Error ? error.message : "아기와 멤버 정보를 불러오지 못했어요.");
+    }).finally(() => { if (active) setMyPageLoading(false); });
+    return () => { active = false; };
+  }, [userId, email, selectedBabyId, reloadKey, usesPersonalGroup]);
+
+  function reloadMyPage() {
+    setMyPageLoading(true);
+    setMyPageError("");
+    setMyPageData(null);
+    setReloadKey((key) => key + 1);
+  }
+
+  function selectBaby(babyId: number) {
+    if (babyId === myPageData?.baby.babyId) return;
+    setMyPageLoading(true);
+    setMyPageError("");
+    setMyPageData(null);
+    setSelectedBabyId(babyId);
+  }
+
+  async function saveBaby(input: BabyProfileInput) {
+    if (!myPageData || userId === null || myPageData.ownerId !== userId) throw new Error("관리자만 아기 정보를 수정할 수 있어요.");
+    const { name, birthDate } = input;
+    const saved = name === myPageData.baby.name && birthDate === myPageData.baby.birthDate
+      ? myPageData.baby
+      : await updateBaby(myPageData.baby.babyId, { name, birthDate });
+    const photoUrl = input.photoUrl ?? myPageData.baby.photoUrl ?? "";
+    const baby = { ...saved, photoUrl };
+    setBabies((previous) => previous.map((item) => item.babyId === baby.babyId ? baby : item));
+    setMyPageData((previous) => previous?.baby.babyId === baby.babyId ? { ...previous, baby: { ...previous.baby, ...baby } } : previous);
+    saveBabyPhoto(userId, baby.babyId, photoUrl);
+  }
+
+  async function registerBaby(input: BabyInput) {
+    if (userId === null) throw new Error("아기를 등록하려면 로그인해주세요.");
+    const baby = await createBaby(input);
+    setMyPageLoading(true);
+    setSelectedBabyId(baby.babyId);
+  }
+
+  const showHeaderPreview = ENABLE_HEADER_PREVIEW && headerPreviewPaths.includes(pathname);
+  const redesignCare = ["/voice-record", "/cry-analysis", "/care-record"].includes(pathname);
+  const showMobileTitle = pathname === "/family";
+  const isCalendarForm = ["/schedule", "/growth", "/vaccination"].some((path) => pathname.startsWith(path + "/"));
+  const showHeader = redesignCare || pathname.startsWith("/ai-report") || showHeaderPreview;
+  const activeBaby = myPageData?.baby ?? (selectedBabyId === null ? babies[0] : babies.find((baby) => baby.babyId === selectedBabyId));
+  const activeBabyId = userId === null ? undefined : activeBaby?.babyId;
+  const calendarSection = pathname.split("/")[1];
+  const onCalendar = calendarSection === "schedule";
+  const { growth, vaccinations } = useCalendarRecords(
+    activeBaby, selectedDate, userId !== null && !myPageLoading,
+    onCalendar || calendarSection === "vaccination",
+    onCalendar || calendarSection === "growth",
+  );
+  const { height, offsetTop, hideFooter, finishEditing } =
+    useInputViewport(containerRef);
+
+  function closeGrowthForm() {
+    finishEditing();
+    navigate("/growth", { replace: true });
+  }
+
+  async function addGrowthRecord(record: GrowthDraft) {
+    if (!activeBabyId || myPageLoading) throw new Error("아기를 먼저 선택해주세요.");
+    await createGrowthRecord(activeBabyId, record);
+    growth.refresh();
+    closeGrowthForm();
+  }
+
+  function closeVaccinationForm() {
+    finishEditing();
+    navigate("/vaccination", { replace: true });
+  }
+
+  async function saveVaccination(scheduleId: number, draft: VaccinationDraft) {
+    if (!activeBabyId || myPageLoading) throw new Error("아기를 먼저 선택해주세요.");
+    await updateVaccination(activeBabyId, scheduleId, draft);
+    if (draft.scheduledDate > selectedDate) setSelectedDate(draft.scheduledDate);
+    vaccinations.refresh();
+    closeVaccinationForm();
+  }
+
+  async function changeVaccinationStatus(id: number, completedDate: string | null) {
+    if (!activeBabyId || myPageLoading) throw new Error("아기를 먼저 선택해주세요.");
+    await setVaccinationCompleted(activeBabyId, id, completedDate);
+    vaccinations.refresh();
+  }
+
+  function closeHandoff() {
+    finishEditing();
+    setShowHandoff(false);
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      data-babi-layout
+      data-header-preview={showHeaderPreview || undefined}
+      data-redesign-home={redesignCare || undefined}
+      className="fixed right-0 left-0 mx-auto flex w-full max-w-[402px] flex-col overflow-hidden bg-[#f7f8f9] shadow-[0_0_24px_rgba(0,0,0,0.08)]"
+      style={{ top: offsetTop, height: height || "100dvh" }}
+    >
+      <div data-app-header className={showHeader ? "shrink-0" : "hidden"}>
+        <Header
+          baby={myPageData?.baby ?? babies.find((baby) => baby.babyId === selectedBabyId) ?? { babyId: 0, name: "아기를 등록해주세요" }}
+          babies={babies}
+          onBabyChange={selectBaby}
+          babyLoading={myPageLoading}
+          notifications={[]}
+          onHandoff={() => setShowHandoff(true)}
+          home={redesignCare}
+        />
+      </div>
+      {showMobileTitle && <header className="mobile-page-heading"><h1>마이페이지</h1></header>}
+      {handoffToast > 0 && <CareToast key={handoffToast} message="인계 내용을 전달했어요" tone="success" />}
+      <div className="min-h-0 flex-1 overflow-hidden">
+        <Routes>
+          <Route path="/" element={<Navigate to="/voice-record" replace />} />
+          <Route path="/voice-record" element={activeBabyId && !myPageLoading
+            ? <VoiceRecordView key={activeBabyId} babyId={activeBabyId} />
+            : <main aria-busy={myPageLoading} className="care-view justify-center text-center">
+                {myPageLoading ? <CareSkeleton /> : <>
+                  <h1>{myPageError ? "아기 정보를 확인할 수 없어요" : "아기를 먼저 등록해주세요"}</h1>
+                  {myPageError && <p role="alert" className="care-subtitle">{myPageError}</p>}
+                  <Link to="/family" className="mt-5 underline">아기와 가족 그룹 확인</Link>
+                </>}
+              </main>} />
+          <Route path="/activity-recommend" element={<ActivityRecommendView />} />
+          <Route path="/cry-analysis" element={<CryAnalysisView key={activeBabyId} babyId={activeBabyId} />} />
+          <Route path="/ai-report" element={myPageLoading ? <div className="loading-page-body"><LoadingSkeleton label="육아 리포트 로딩 중" /></div> : <AiReportPage key={myPageData?.baby.babyId ?? selectedBabyId ?? "no-baby"} babyId={userId === null ? undefined : myPageData?.baby.babyId ?? babies.find((baby) => baby.babyId === selectedBabyId)?.babyId} babyName={myPageData?.baby.name} />} />
+          <Route path="/ai-report/records" element={myPageLoading ? <div className="loading-page-body"><LoadingSkeleton label="리포트 기록 로딩 중" /></div> : <AiReportHistoryPage babyId={myPageData?.baby.babyId} babyName={myPageData?.baby.name} />} />
+          <Route path="/family" element={<SessionBoundary><RequireSession><MyPage key={myPageData?.baby.babyId ?? "no-baby"} onGroupChanged={(left) => { if (left) setSelectedBabyId(null); reloadMyPage(); }} data={myPageData} userId={userId} email={email} loading={myPageLoading} error={myPageError} onRetry={reloadMyPage} onSaveBaby={saveBaby} onCreateBaby={registerBaby} /></RequireSession></SessionBoundary>} />
+          <Route path="/family/integration" element={<Navigate to="/family/manage" replace />} />
+          <Route path="/family/manage" element={<FamilyAccountManagement token={token} onBabyChange={selectBaby} selectedBabyId={selectedBabyId ?? myPageData?.baby.babyId} />} />
+          <Route
+            path="/care-record"
+            element={myPageLoading ? <div className="loading-page-body"><LoadingSkeleton variant="list" label="육아 기록 로딩 중" /></div> : <CareRecordPage key={myPageData?.baby.babyId ?? "no-baby"} babyId={myPageData?.baby.babyId ?? null} babyName={myPageData?.baby.name} onFinishEditing={finishEditing} />}
+          />
+          <Route
+            path="/schedule"
+            element={
+              <SchedulePage
+                records={growth.items}
+                vaccinations={vaccinations.items}
+                selectedDate={selectedDate}
+                onSelectDate={setSelectedDate}
+                loading={myPageLoading || growth.loading || vaccinations.loading}
+                showEmpty={Boolean(activeBabyId) && !growth.error && !vaccinations.error}
+                status={<>
+                  {!myPageLoading && !activeBabyId && <p className="app-empty">{myPageError || "아기를 먼저 등록해주세요."}</p>}
+                  <CalendarLoadError label="성장 기록" error={growth.error} onRetry={growth.refresh} />
+                  <CalendarLoadError label="예방접종" error={vaccinations.error} onRetry={vaccinations.refresh} />
+                </>}
+              />
+            }
+          />
+          <Route path="/schedule/new" element={<Navigate to="/schedule" replace />} />
+          <Route path="/growth" element={
+            <CalendarGate babyId={activeBabyId} babyLoading={myPageLoading} babyError={myPageError} label="성장 기록" data={growth}>
+              <GrowthPage key={activeBabyId} records={growth.items} />
+            </CalendarGate>
+          } />
+          <Route
+            path="/growth/new"
+            element={
+              <CalendarGate babyId={activeBabyId} babyLoading={myPageLoading} babyError={myPageError} label="성장 기록">
+                <GrowthForm key={activeBabyId} onSave={addGrowthRecord} onClose={closeGrowthForm} />
+              </CalendarGate>
+            }
+          />
+          <Route
+            path="/growth/:recordId"
+            element={
+              <CalendarGate babyId={activeBabyId} babyLoading={myPageLoading} babyError={myPageError} label="성장 기록" data={growth}>
+                <GrowthDetailPage records={growth.items} onClose={closeGrowthForm} />
+              </CalendarGate>
+            }
+          />
+          <Route path="/growth/:recordId/edit" element={<LegacyGrowthDetail />} />
+          <Route
+            path="/vaccination"
+            element={
+              <CalendarGate babyId={activeBabyId} babyLoading={myPageLoading} babyError={myPageError} label="예방접종" data={vaccinations}>
+                <VaccinationPage key={activeBabyId} schedules={vaccinations.items} onChangeStatus={changeVaccinationStatus} />
+              </CalendarGate>
+            }
+          />
+          <Route path="/vaccination/new" element={<Navigate to="/vaccination" replace />} />
+          <Route
+            path="/vaccination/:scheduleId/edit"
+            element={
+              <CalendarGate babyId={activeBabyId} babyLoading={myPageLoading} babyError={myPageError} label="예방접종" data={vaccinations}>
+                <VaccinationEditPage schedules={vaccinations.items} onSave={saveVaccination} onClose={closeVaccinationForm} />
+              </CalendarGate>
+            }
+          />
+          <Route
+            path="*"
+            element={
+              <main className="flex h-full flex-col items-center justify-center gap-4 px-5 text-center text-[#43545e]">
+                <h1 className="text-lg font-bold">페이지를 찾을 수 없어요</h1>
+                <Link
+                  to="/ai-report"
+                  className="rounded-xl bg-white px-4 py-3 text-sm text-[#399fff]"
+                >
+                  AI 육아 리포트로 이동
+                </Link>
+              </main>
+            }
+          />
+        </Routes>
+      </div>
+      {!hideFooter && !isCalendarForm && (
+        <div data-app-footer className="relative shrink-0">
+          <Footer />
+        </div>
+      )}
+      {showHandoff && (
+        <HandoffDialog
+          babyId={userId === null ? undefined : myPageData?.baby.babyId ?? babies.find((baby) => baby.babyId === selectedBabyId)?.babyId}
+          onClose={closeHandoff}
+          onDelivered={() => { closeHandoff(); setHandoffToast(value => value + 1); }}
+          height={height}
+          offsetTop={offsetTop}
+        />
+      )}
+    </div>
+  );
+}
+
+function CalendarLoadError({ label, error, onRetry }: { label: string; error: string; onRetry: () => void }) {
+  if (!error) return null;
+  return <div className="app-empty">
+    <p role="alert">{label} · {error}</p>
+    <button type="button" className="mt-2 underline" onClick={onRetry}>다시 불러오기</button>
+  </div>;
+}
+
+function CalendarGate({ babyId, babyLoading, babyError, label, data, children }: {
+  babyId?: number;
+  babyLoading: boolean;
+  babyError: string;
+  label: string;
+  data?: { loading: boolean; error: string; ready: boolean; refresh: () => void };
+  children: ReactNode;
+}) {
+  if (babyId && !babyLoading && (!data || data.ready && !data.error)) return children;
+  return <main className="calendar-tab-page page-content-start min-h-0 p-5">
+    <CalendarTabs />
+    {babyLoading || data?.loading ? <LoadingSkeleton variant="list" label={`${label} 로딩 중`} />
+      : !babyId ? <p className="app-empty">{babyError || "아기를 먼저 등록해주세요."}</p>
+      : data && <CalendarLoadError label={label} error={data.error} onRetry={data.refresh} />}
+  </main>;
+}
+
+function LegacyGrowthDetail() {
+  const { recordId } = useParams();
+  return <Navigate to={`/growth/${recordId}`} replace />;
+}
+
+function GrowthDetailPage({ records, onClose }: { records: GrowthRecord[]; onClose: () => void }) {
+  const { recordId } = useParams();
+  const record = records.find((item) => String(item.id) === recordId);
+  if (!record) return <Navigate to="/growth" replace />;
+  return (
+    <GrowthForm
+      key={record.id}
+      record={record}
+      onClose={onClose}
+    />
+  );
+}
+
+function VaccinationEditPage({
+  schedules,
+  onSave,
+  onClose,
+}: {
+  schedules: VaccinationRecord[];
+  onSave: (scheduleId: number, draft: VaccinationDraft) => Promise<void>;
+  onClose: () => void;
+}) {
+  const { scheduleId } = useParams();
+  const schedule = schedules.find(
+    (item) => String(item.vaccinationScheduleId) === scheduleId,
+  );
+  if (!schedule || !("scheduledDate" in schedule) || schedule.completed) return <Navigate to="/vaccination" replace />;
+  return (
+    <VaccinationForm
+      key={schedule.vaccinationScheduleId}
+      schedule={schedule}
+      onSave={draft => onSave(schedule.vaccinationScheduleId, draft)}
+      onClose={onClose}
+    />
+  );
+}
