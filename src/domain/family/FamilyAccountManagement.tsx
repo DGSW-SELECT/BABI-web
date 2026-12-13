@@ -7,6 +7,14 @@ import FamilyInviteModal from "./FamilyInviteModal";
 import { createBaby, listBabies, listMembers, type Baby, type Member } from "./family-api";
 import "./FamilyAccount.css";
 
+const encouragements = [
+  "보호자님, 오늘도 수고 많으셨어요! 💙",
+  "보호자님, 언제나 바비가 응원해요! 💙",
+  "함께하는 오늘도 충분히 잘하고 있어요!",
+  "가족과 함께하는 매일을 응원할게요!",
+  "잠시 쉬어 가도 괜찮아요. 힘내세요!",
+];
+
 const colors = [
   { borderColor: "#5fa8e8", backgroundColor: "#5fa8e81a" },
   { borderColor: "#a88be8", backgroundColor: "#a88be81a" },
@@ -166,6 +174,7 @@ function BabyMembers({ baby, token }: {
   baby?: Baby;
   token: string;
 }) {
+  const [encouragement] = useState(() => encouragements[Math.floor(Math.random() * encouragements.length)]);
   const babyId = baby?.babyId;
   const [members, setMembers] = useState<Member[] | null>(null);
   const [addingMember, setAddingMember] = useState(false);
@@ -237,24 +246,10 @@ function BabyMembers({ baby, token }: {
           </ul>
           <section className="relative mt-[50px] flex h-[145px] items-center overflow-hidden rounded-[13.4px] border border-[#d7d7d7] bg-white pl-5 pr-3">
             <div className="relative z-10 min-w-0 flex-1">
-              <h2 className="text-[14.4px] tracking-[-0.63px] text-black max-[360px]:text-[12px]">
-                가족들에게 격려의 메시지를 전해요!
-              </h2>
-              <div className="mt-[13px] flex h-[49px] items-center rounded-[9px] border border-[#a7b1b5] bg-[#f8f9fa] pl-2 pr-3">
-                <input
-                  data-keep-footer-visible
-                  aria-label="가족에게 전할 메시지"
-                  disabled placeholder="메시지를 입력하세요."
-                  className="min-w-0 flex-1 bg-transparent text-[11px] text-[#4a3d3c] outline-none placeholder:text-[#c1c1c1]"
-                />
-                <button
-                  type="button"
-                  disabled aria-label="메시지 전송"
-                  className="ml-2 grid size-7 shrink-0 place-items-center"
-                >
-                  <img src="/family/send.svg" alt="" />
-                </button>
-              </div>
+              <h2 className="mb-2 text-center text-base leading-6 font-medium text-[#399fff] max-[360px]:text-sm">BABI의 한마디</h2>
+              <p className="relative rounded-[32px] bg-[#f7f8f9] px-3 py-3 text-center text-xs leading-6 break-keep text-black after:absolute after:top-1/2 after:-right-2 after:-translate-y-1/2 after:border-y-[7px] after:border-l-[12px] after:border-y-transparent after:border-l-[#f7f8f9] max-[360px]:px-2 max-[360px]:text-[11px]">
+                {encouragement}
+              </p>
             </div>
             <img
               src="/family/mascot.png"

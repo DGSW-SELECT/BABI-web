@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 
 interface Options {
+  onBeforeStart?: () => void;
+  onAudioTrack?: (track: MediaStreamTrack) => void;
   onStop?: (blob: Blob) => void;
   onError?: () => void;
   maxMs?: number;
 }
 
 /** 마이크 녹음 훅 (MediaRecorder). 녹음이 끝나면 onStop(blob) 호출 */
-export default function useRecorder({ onStop, onError, maxMs }: Options = {}) {
+export default function useRecorder({ onBeforeStart, onAudioTrack, onStop, onError, maxMs }: Options = {}) {
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -61,6 +63,7 @@ export default function useRecorder({ onStop, onError, maxMs }: Options = {}) {
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
         throw new Error("녹음을 지원하지 않는 환경이에요.");
       }
+      onBeforeStart?.();
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       // 권한 창을 기다리는 동안 화면을 나갔다면 얻은 스트림도 바로 닫는다.
       if (!mountedRef.current) {
@@ -89,6 +92,8 @@ export default function useRecorder({ onStop, onError, maxMs }: Options = {}) {
         onError?.();
       };
       recorder.start();
+      const audioTrack = stream.getAudioTracks()[0];
+      if (audioTrack) onAudioTrack?.(audioTrack);
       setRecording(true);
       if (maxMs && maxMs > 0) timerRef.current = setTimeout(stop, maxMs);
       return true;
@@ -99,12 +104,13 @@ export default function useRecorder({ onStop, onError, maxMs }: Options = {}) {
           ? "마이크 권한을 허용해주세요."
           : "녹음을 시작하지 못했어요. 마이크 연결과 브라우저 지원을 확인해주세요.");
         setRecording(false);
+        onError?.();
       }
       return false;
     } finally {
       startingRef.current = false;
     }
-  }, [onStop, onError, maxMs, stop, clearRecorder]);
+  }, [onBeforeStart, onAudioTrack, onStop, onError, maxMs, stop, clearRecorder]);
 
   return { recording, error, start, stop };
 }

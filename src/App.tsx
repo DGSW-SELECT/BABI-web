@@ -157,8 +157,9 @@ function AppLayout() {
   }
 
   const showHeaderPreview = ENABLE_HEADER_PREVIEW && headerPreviewPaths.includes(pathname);
-  const redesignCare = ["/voice-record", "/cry-analysis", "/care-record"].includes(pathname);
-  const showHeader = redesignCare || pathname.startsWith("/ai-report") || showHeaderPreview;
+  const showHeader = pathname === "/voice-record" || pathname === "/cry-analysis" || pathname.startsWith("/ai-report") || showHeaderPreview;
+  const activeBaby = myPageData?.baby ?? (selectedBabyId === null ? babies[0] : babies.find((baby) => baby.babyId === selectedBabyId));
+  const activeBabyId = userId === null ? undefined : activeBaby?.babyId;
   const { height, offsetTop, hideFooter, finishEditing } =
     useInputViewport(containerRef);
 
@@ -251,9 +252,9 @@ function AppLayout() {
       <div className="min-h-0 flex-1 overflow-hidden">
         <Routes>
           <Route path="/" element={<Navigate to="/voice-record" replace />} />
-          <Route path="/voice-record" element={<VoiceRecordView />} />
+          <Route path="/voice-record" element={<VoiceRecordView key={activeBabyId} babyId={activeBabyId} />} />
           <Route path="/activity-recommend" element={<ActivityRecommendView />} />
-          <Route path="/cry-analysis" element={<CryAnalysisView />} />
+          <Route path="/cry-analysis" element={<CryAnalysisView babyId={activeBabyId} />} />
           <Route path="/ai-report" element={<AiReportPage key={myPageData?.baby.babyId ?? selectedBabyId ?? "no-baby"} babyId={userId === null ? undefined : myPageData?.baby.babyId ?? babies.find((baby) => baby.babyId === selectedBabyId)?.babyId} babyName={myPageData?.baby.name} />} />
           <Route path="/ai-report/records" element={<AiReportHistoryPage />} />
           <Route path="/family" element={<SessionBoundary><RequireSession><MyPage key={myPageData?.baby.babyId ?? "no-baby"} onGroupChanged={(left) => { if (left) setSelectedBabyId(null); reloadMyPage(); }} data={myPageData} userId={userId} email={email} loading={myPageLoading} error={myPageError} onRetry={reloadMyPage} onSaveBaby={saveBaby} onCreateBaby={registerBaby} /></RequireSession></SessionBoundary>} />

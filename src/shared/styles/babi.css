@@ -93,6 +93,10 @@ body{display:block;place-items:initial;min-width:0;margin:0;background:#E9ECEF;c
 }
 .babi-voice-mascot{position:absolute;top:10%;left:50%;width:180px;transform:translateX(-50%)}
 .babi-voice-mascot .babi-mascot{max-width:100%;margin:0}
+.babi-voice-tabs{position:absolute;z-index:10;top:7%;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:1fr 1fr;width:min(320px,calc(100% - 48px));height:48px;padding:2px;border:1px solid #d6d6d6;border-radius:18px;background:#fff}
+.babi-voice-tabs button{min-width:0;border:1px solid transparent;border-radius:15px;background:transparent;color:#68a9e8;font-family:inherit;font-size:15px;font-weight:600;line-height:1;cursor:pointer}
+.babi-voice-tabs button.is-active{border-color:#82bcfa;background:#e6f2fc;color:#55a0e8}
+.babi-voice-tabs button:focus-visible{outline:2px solid #5a9fe0;outline-offset:1px}
 .babi-screen--voice-home .babi-voice-title {
   position:absolute;top:45%;left:20px;right:20px;margin:0;
   font-family:'BabiAggro',sans-serif;
@@ -111,9 +115,30 @@ body{display:block;place-items:initial;min-width:0;margin:0;background:#E9ECEF;c
 /* 헤더·푸터도 어둡게 하되 종료 버튼과 안내 문구는 앞에 둔다. */
 #root>div:has(.babi-screen--voice-recording)::after{content:"";position:absolute;inset:0;z-index:60;background:rgb(0 0 0 / 60%)}
 .babi-screen--voice-recording .babi-voice-controls{z-index:70}
-.babi-voice-caption{position:absolute;top:48%;left:20px;right:20px;z-index:70;margin:0;color:#fff;font-size:18px;line-height:1.5}
+.babi-voice-caption {
+  position: absolute;
+  top: 54%;
+  right: 20px;
+  left: 20px;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  max-height: min(12%, 4.5em);
+  overflow: hidden;
+  margin: 0;
+  color: #fff;
+  font-size: 18px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.babi-voice-caption span{flex:none}
 .babi-screen--voice-recording .babi-voice-hint{color:#c3c6c8}
 .babi-voice-mic.is-recording{background:linear-gradient(135deg,#b8fff6,#a5f7ed);animation:babi-voice-glow 1.8s ease-in-out infinite}
+.babi-screen--cry-listening{position:relative;display:block;flex:none;width:100%;height:100%;min-height:0;padding:0;overflow:hidden;text-align:center;font-family:'BABI Pretendard',Pretendard,-apple-system,'Apple SD Gothic Neo',sans-serif}
+.babi-cry-listening-title{top:48%!important;z-index:70;color:#fff!important}
+.babi-screen--cry-listening .babi-voice-controls{z-index:70}
+.babi-screen--cry-listening .babi-voice-hint{color:rgba(255,255,255,.62)}
 @keyframes babi-voice-glow{0%,100%{box-shadow:0 0 5px 7px #adfff1,0 0 16px 10px rgb(173 255 241 / 55%)}50%{box-shadow:0 0 7px 9px #adfff1,0 0 24px 14px rgb(173 255 241 / 65%)}}
 @media (max-height:760px){
   .babi-voice-mascot{width:160px}
@@ -124,6 +149,7 @@ body{display:block;place-items:initial;min-width:0;margin:0;background:#E9ECEF;c
   .babi-voice-mascot{width:clamp(110px,22vh,140px)}
   .babi-voice-mic{width:clamp(88px,15.4vh,100px);height:clamp(88px,15.4vh,100px)}
   .babi-screen--voice-home .babi-voice-title{font-size:clamp(26px,4.6vh,30px)}
+  .babi-voice-caption{top:51%;font-size:16px}
 }
 @media (prefers-reduced-motion:reduce){.babi-voice-mic.is-recording{animation:none;box-shadow:0 0 12px 9px rgb(173 255 241 / 65%)}}
 
@@ -136,7 +162,19 @@ body{display:block;place-items:initial;min-width:0;margin:0;background:#E9ECEF;c
 .babi-voice-result-mascot{width:180px;flex:none}
 .babi-voice-result-mascot .babi-mascot{max-width:100%;margin:0}
 .babi-voice-shell .babi-screen--voice-confirm h2,.babi-voice-shell .babi-screen--voice-done h2{margin:0}
-.babi-voice-shell .babi-note{position:relative;display:flex;flex:none;align-items:center;justify-content:center;width:min(246px,100%);height:246px;padding:48px 20px 70px;background:#d5f0f9;box-shadow:3px 4px 3px rgb(0 0 0 / 22%)}
+.babi-voice-shell .babi-note {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: min(246px, 100%);
+  height: 246px;
+  padding: 64px 20px;
+  border: 1px solid #fff;
+  background: #d5f0f9;
+  box-shadow: 3px 4px 3px rgb(0 0 0 / 22%);
+}
 .babi-note__clip{position:absolute;top:-10px;left:24px;transform:rotate(-5deg)}
 .babi-note__text{width:100%;max-height:100%;overflow-y:auto;margin:0;color:#111;font-size:18px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
 .babi-note__mascot{position:absolute;right:14px;bottom:14px;max-width:56px;margin:0}
@@ -144,12 +182,13 @@ body{display:block;place-items:initial;min-width:0;margin:0;background:#E9ECEF;c
 .babi-voice-actions .babi-btn{min-height:55px;margin:0;padding:12px;font-size:14px;font-weight:400}
 .babi-voice-actions .babi-btn--dark{background:#111}
 .babi-voice-actions .babi-btn--grey{border:1px solid #bdbdbd;background:#d8d8d8;color:#161616}
+.babi-voice-actions .babi-btn:disabled{cursor:not-allowed;opacity:.5}
 .babi-voice-actions .babi-error{margin:0}
 @media (max-height:760px){.babi-voice-shell .babi-screen--voice h2{font-size:clamp(30px,10vw,36px)}}
 @media (max-height:650px){
   .babi-voice-confirm-content,.babi-voice-result-content{gap:26px;padding-top:24px}
   .babi-voice-result-mascot{width:136px}
-  .babi-voice-shell .babi-note{width:min(190px,100%);height:190px;padding:36px 16px 58px}
+  .babi-voice-shell .babi-note{width:min(190px,100%);height:190px;padding:48px 16px}
   .babi-note__text{font-size:16px}
   .babi-note__mascot{right:10px;bottom:10px;max-width:42px}
   .babi-voice-shell .babi-screen--voice h2{font-size:30px}
@@ -257,3 +296,4 @@ body{display:block;place-items:initial;min-width:0;margin:0;background:#E9ECEF;c
 .babi-act__go{display:none!important}
 
 .babi-screen--cry{padding-bottom:32px}
+.babi-screen--cry.babi-screen--cry-listening{padding:0}

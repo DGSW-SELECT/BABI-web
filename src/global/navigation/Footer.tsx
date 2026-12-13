@@ -152,7 +152,7 @@ export default function Footer() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   let activeTab: FooterTab | null = null;
-  if (pathname === "/voice-record") activeTab = "홈";
+  if (pathname === "/voice-record" || pathname === "/cry-analysis") activeTab = "홈";
   if (pathname === "/care-record") activeTab = "기록";
   if (pathname === "/family") activeTab = "마이페이지";
   if (pathname === "/ai-report" || pathname.startsWith("/ai-report/")) activeTab = "AI";
