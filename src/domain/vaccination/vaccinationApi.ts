@@ -46,6 +46,12 @@ export async function listVaccinations(babyId: number, from: string, to: string,
   return [...schedules, ...completedOnly.map(item => ({ ...item, completed: true as const }))]
 }
 
+export function createVaccination(babyId: number, draft: VaccinationDraft) {
+  return request<unknown>(path(babyId), {
+    method: 'POST', responseFormat: 'raw', body: JSON.stringify(draft),
+  })
+}
+
 export function updateVaccination(babyId: number, scheduleId: number, draft: VaccinationDraft) {
   return request<unknown>(`${path(babyId)}/${scheduleId}`, {
     method: 'PATCH', responseFormat: 'raw', body: JSON.stringify(draft),

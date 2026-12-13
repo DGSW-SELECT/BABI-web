@@ -20,6 +20,24 @@ export type VaccinationHistoryItem = Pick<VaccinationSchedule, 'vaccinationSched
 
 export type VaccinationRecord = VaccinationSchedule | VaccinationHistoryItem
 
+// 운영 DB의 vaccines 행과 일치하며, 각 ID에는 고정된 접종 차수가 있다.
+export const vaccineOptions = [
+  { vaccineId: 1, vaccineName: 'BCG', doseNumber: 1 },
+  { vaccineId: 2, vaccineName: 'HepB', doseNumber: 3 },
+  { vaccineId: 3, vaccineName: 'DTaP', doseNumber: 4 },
+  { vaccineId: 4, vaccineName: 'IPV', doseNumber: 3 },
+  { vaccineId: 5, vaccineName: 'Hib', doseNumber: 4 },
+  { vaccineId: 6, vaccineName: 'PCV', doseNumber: 4 },
+  { vaccineId: 7, vaccineName: 'RV1', doseNumber: 2 },
+  { vaccineId: 8, vaccineName: 'RV5', doseNumber: 3 },
+  { vaccineId: 9, vaccineName: 'MMR', doseNumber: 1 },
+  { vaccineId: 10, vaccineName: 'VAR', doseNumber: 1 },
+  { vaccineId: 11, vaccineName: 'HepA', doseNumber: 2 },
+  { vaccineId: 12, vaccineName: 'IJEV', doseNumber: 3 },
+  { vaccineId: 13, vaccineName: 'LJEV', doseNumber: 2 },
+  { vaccineId: 14, vaccineName: 'IIV', doseNumber: 1 },
+] as const
+
 export function getVaccinationDate(record: VaccinationRecord) {
   return record.completedDate ?? ('scheduledDate' in record ? record.scheduledDate : null)
 }

@@ -66,14 +66,14 @@ function readUserId(token: string): number | null {
   }
 }
 
-type RequestOptions = RequestInit & { auth?: boolean; retryAuth?: boolean; responseFormat?: 'envelope' | 'raw'; unwrapped?: boolean }
+type RequestOptions = RequestInit & { auth?: boolean; retryAuth?: boolean; responseFormat?: 'envelope' | 'raw' | 'png'; unwrapped?: boolean }
 
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { auth = true, retryAuth = true, responseFormat = 'envelope', unwrapped = false, ...init } = options
   const requestToken = accessToken
   const requestEpoch = sessionEpoch
   const headers = new Headers(init.headers)
-  headers.set('Accept', 'application/json')
+  headers.set('Accept', responseFormat === 'png' ? 'image/png, application/json' : 'application/json')
   if (typeof init.body === 'string' && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
@@ -102,8 +102,15 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     return request<T>(path, { ...init, headers: retryHeaders, auth, retryAuth: false, responseFormat, unwrapped })
   }
   if (response.status === 401 && auth && !retryAuth && requestToken === accessToken) clearAccessToken()
+  const contentType = response.headers.get('Content-Type')?.toLowerCase()
+  if (responseFormat === 'png' && response.ok) {
+    if (contentType?.split(';', 1)[0].trim() !== 'image/png') {
+      throw new ApiError('서버에서 사진을 받지 못했어요.', response.status, 'INVALID_RESPONSE')
+    }
+    return await response.blob() as T
+  }
   if (response.status === 204) return undefined as T
-  if (!response.headers.get('Content-Type')?.toLowerCase().includes('json')) {
+  if (!contentType?.includes('json')) {
     throw new ApiError('API 서버의 JSON 응답을 받지 못했어요. 서버 주소와 프록시 설정을 확인해주세요.', response.status, 'INVALID_RESPONSE')
   }
 

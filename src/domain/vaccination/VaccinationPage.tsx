@@ -57,6 +57,7 @@ export default function VaccinationPage({ schedules, onChangeStatus }: Vaccinati
           <section className="mobile-calendar-separated">
             <div className="mobile-calendar-title">
               <h2>예정 내역</h2>
+              <button type="button" className="mobile-calendar-add" aria-label="예방 접종 일정 추가" onClick={() => navigate('/vaccination/new')}>+</button>
             </div>
             {pending.filter(item => item !== nextSchedule).map(item => <VaccinationCard key={item.vaccinationScheduleId}
               schedule={item} today={today} onClick={() => open(item)} />)}

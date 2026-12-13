@@ -38,18 +38,22 @@ export function getBabyAge(birthDate: string, today = getToday()) {
 }
 
 
-// 사진 업로드 API가 제공되기 전까지 계정·아기별로 이 브라우저에 보관한다.
-export function getBabyPhoto(userId: number, babyId: number) {
+// Keep photos saved by older clients until the user replaces or deletes them.
+export function getStoredBabyPhoto(userId: number, babyId: number) {
   try { return localStorage.getItem(`babi-baby-photo-${userId}-${babyId}`) ?? '' }
   catch { return '' }
 }
 
-export function saveBabyPhoto(userId: number, babyId: number, photoUrl: string) {
-  try {
-    const key = `babi-baby-photo-${userId}-${babyId}`
-    if (photoUrl) localStorage.setItem(key, photoUrl)
-    else localStorage.removeItem(key)
-  } catch {
-    throw new Error('아기 정보는 반영했지만 사진을 이 브라우저에 저장하지 못했어요. 저장 공간을 확인해주세요.')
-  }
+export function clearStoredBabyPhoto(userId: number, babyId: number) {
+  try { localStorage.removeItem(`babi-baby-photo-${userId}-${babyId}`) }
+  catch { /* The server remains authoritative when browser storage is unavailable. */ }
+}
+
+export function readPhotoUrl(photo: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(photo)
+  })
 }
