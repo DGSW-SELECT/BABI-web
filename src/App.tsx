@@ -34,7 +34,7 @@ import type { GrowthDraft } from "./domain/growth/growthApi";
 import VaccinationPage from "./domain/vaccination/VaccinationPage";
 import VaccinationForm from "./domain/vaccination/VaccinationForm";
 import type { VaccinationRecord } from "./domain/vaccination/vaccinationData";
-import { setVaccinationCompleted, updateVaccination } from "./domain/vaccination/vaccinationApi";
+import { createVaccination, setVaccinationCompleted, updateVaccination } from "./domain/vaccination/vaccinationApi";
 import type { VaccinationDraft } from "./domain/vaccination/vaccinationApi";
 import SchedulePage from "./domain/schedule/SchedulePage";
 import { getDateKey } from "./domain/schedule/scheduleData";
@@ -42,10 +42,10 @@ import useCalendarRecords from "./domain/schedule/useCalendarRecords";
 import CalendarTabs from "./global/navigation/CalendarTabs";
 import HandoffDialog from "./domain/handoff/HandoffDialog";
 import MyPage from "./domain/my-page/MyPage";
-import { getBabyPhoto, saveBabyPhoto, mapMyPageData } from "./domain/my-page/myPageData";
+import { clearStoredBabyPhoto, getStoredBabyPhoto, mapMyPageData, readPhotoUrl } from "./domain/my-page/myPageData";
 import type { BabyProfileInput, MyPageData } from "./domain/my-page/myPageData";
 import { getLoginEmail, rememberLogin } from "./domain/auth/authApi";
-import { createBaby, getBabies, getBaby, getBabyMembers, updateBaby } from "./domain/family/familyApi";
+import { createBaby, deleteBabyPhoto, getBabies, getBaby, getBabyMembers, getBabyPhoto, updateBaby, uploadBabyPhoto } from "./domain/family/familyApi";
 import type { Baby, BabyInput } from "./domain/family/familyApi";
 import AiReportPage from "./domain/ai-report/AiReportPage";
 import Header from "./global/navigation/header/Header";
@@ -103,14 +103,18 @@ function AppLayout() {
 
   useEffect(() => {
     if (userId === null || !usesPersonalGroup) return;
+    const controller = new AbortController();
     let active = true;
     async function loadGroup() {
       if (userId === null) throw new Error("로그인 정보가 없어요. 다시 로그인해주세요.");
       const list = await getBabies();
       const selected = list.find((baby) => baby.babyId === selectedBabyId) ?? list[0];
       if (!selected) return { list, data: null };
-      const [baby, members] = await Promise.all([getBaby(selected.babyId), getBabyMembers(selected.babyId)]);
-      return { list, data: mapMyPageData({ ...baby, photoUrl: getBabyPhoto(userId, baby.babyId) }, members, userId, email) };
+      const photoRequest = getBabyPhoto(selected.babyId, controller.signal)
+        .then(photo => photo ? readPhotoUrl(photo) : getStoredBabyPhoto(userId, selected.babyId))
+        .catch(() => "");
+      const [baby, members, photoUrl] = await Promise.all([getBaby(selected.babyId), getBabyMembers(selected.babyId), photoRequest]);
+      return { list, data: mapMyPageData({ ...baby, photoUrl }, members, userId, email) };
     }
     loadGroup().then(({ list, data }) => {
       if (!active) return;
@@ -123,7 +127,7 @@ function AppLayout() {
       setMyPageData(null);
       setMyPageError(error instanceof Error ? error.message : "아기와 멤버 정보를 불러오지 못했어요.");
     }).finally(() => { if (active) setMyPageLoading(false); });
-    return () => { active = false; };
+    return () => { active = false; controller.abort(); };
   }, [userId, email, selectedBabyId, reloadKey, usesPersonalGroup]);
 
   function reloadMyPage() {
@@ -143,15 +147,28 @@ function AppLayout() {
 
   async function saveBaby(input: BabyProfileInput) {
     if (!myPageData || userId === null || myPageData.ownerId !== userId) throw new Error("관리자만 아기 정보를 수정할 수 있어요.");
-    const { name, birthDate } = input;
-    const saved = name === myPageData.baby.name && birthDate === myPageData.baby.birthDate
-      ? myPageData.baby
-      : await updateBaby(myPageData.baby.babyId, { name, birthDate });
-    const photoUrl = input.photoUrl ?? myPageData.baby.photoUrl ?? "";
-    const baby = { ...saved, photoUrl };
-    setBabies((previous) => previous.map((item) => item.babyId === baby.babyId ? baby : item));
-    setMyPageData((previous) => previous?.baby.babyId === baby.babyId ? { ...previous, baby: { ...previous.baby, ...baby } } : previous);
-    saveBabyPhoto(userId, baby.babyId, photoUrl);
+    const { baby } = myPageData;
+    const { babyId } = baby;
+    const { name, birthDate, photoUrl } = input;
+    if (name !== baby.name || birthDate !== baby.birthDate) {
+      const saved = await updateBaby(babyId, { name, birthDate });
+      setBabies(previous => previous.map(item => item.babyId === babyId ? saved : item));
+      setMyPageData(previous => previous?.baby.babyId === babyId ? { ...previous, baby: { ...previous.baby, ...saved } } : previous);
+    }
+    if (photoUrl === undefined || photoUrl === (baby.photoUrl ?? "")) return;
+
+    let savedPhotoUrl = photoUrl;
+    if (photoUrl) {
+      const photo = await (await fetch(photoUrl)).blob();
+      await uploadBabyPhoto(babyId, photo);
+      savedPhotoUrl = await getBabyPhoto(babyId)
+        .then(photo => photo ? readPhotoUrl(photo) : photoUrl)
+        .catch(() => photoUrl);
+    } else {
+      await deleteBabyPhoto(babyId);
+    }
+    clearStoredBabyPhoto(userId, babyId);
+    setMyPageData(previous => previous?.baby.babyId === babyId ? { ...previous, baby: { ...previous.baby, photoUrl: savedPhotoUrl } } : previous);
   }
 
   async function registerBaby(input: BabyInput) {
@@ -196,10 +213,11 @@ function AppLayout() {
     navigate("/vaccination", { replace: true });
   }
 
-  async function saveVaccination(scheduleId: number, draft: VaccinationDraft) {
+  async function saveVaccination(scheduleId: number | undefined, draft: VaccinationDraft) {
     if (!activeBabyId || myPageLoading) throw new Error("아기를 먼저 선택해주세요.");
-    await updateVaccination(activeBabyId, scheduleId, draft);
-    if (draft.scheduledDate > selectedDate) setSelectedDate(draft.scheduledDate);
+    if (scheduleId === undefined) await createVaccination(activeBabyId, draft);
+    else await updateVaccination(activeBabyId, scheduleId, draft);
+    setSelectedDate((date) => draft.scheduledDate > date ? draft.scheduledDate : date);
     vaccinations.refresh();
     closeVaccinationForm();
   }
@@ -226,7 +244,7 @@ function AppLayout() {
     >
       <div data-app-header className={showHeader ? "shrink-0" : "hidden"}>
         <Header
-          baby={myPageData?.baby ?? babies.find((baby) => baby.babyId === selectedBabyId) ?? { babyId: 0, name: "아기를 등록해주세요" }}
+          baby={activeBaby ?? { babyId: 0, name: "아기를 등록해주세요" }}
           babies={babies}
           onBabyChange={selectBaby}
           babyLoading={myPageLoading}
@@ -315,7 +333,14 @@ function AppLayout() {
               </CalendarGate>
             }
           />
-          <Route path="/vaccination/new" element={<Navigate to="/vaccination" replace />} />
+          <Route
+            path="/vaccination/new"
+            element={
+              <CalendarGate babyId={activeBabyId} babyLoading={myPageLoading} babyError={myPageError} label="예방접종">
+                <VaccinationForm key={activeBabyId} onSave={draft => saveVaccination(undefined, draft)} onClose={closeVaccinationForm} />
+              </CalendarGate>
+            }
+          />
           <Route
             path="/vaccination/:scheduleId/edit"
             element={
