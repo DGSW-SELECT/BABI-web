@@ -10,10 +10,11 @@ type Props = {
   max?: string;
   className?: string;
   displayValue?: string;
+  hideChevron?: boolean;
   onChange: (date: string, time: string) => void;
 };
 
-export default function DateField({ label, value, time, max, className, displayValue, onChange }: Props) {
+export default function DateField({ label, value, time, max, className, displayValue, hideChevron = false, onChange }: Props) {
   const [open, setOpen] = useState(false);
   const parsed = parseRecordDate(value);
   const date = parsed ?? new Date();
@@ -24,7 +25,7 @@ export default function DateField({ label, value, time, max, className, displayV
   return <>
     <button className={className ?? "mobile-date-field"} type="button" aria-label={label} onClick={() => setOpen(true)}>
       {displayValue ?? (parsed ? time === undefined ? displayDate(date) : dateTimeLabel(date) : "날짜를 선택해 주세요")}
-      <span aria-hidden="true">⌄</span>
+      {!hideChevron && <span aria-hidden="true">⌄</span>}
     </button>
     {open && <DateTimeSheet value={date} title={label} withTime={time !== undefined} max={max} onClose={() => setOpen(false)} onSelect={next => {
       onChange(recordDateKey(next), next.toTimeString().slice(0, 5));

@@ -37,7 +37,6 @@
 .auth-redesign--splash .auth-redesign-brand { width: 82%; }
 .auth-redesign--welcome .auth-redesign-brand { width: 68%; padding-top: clamp(105px, 24.5dvh, 214px); }
 .auth-redesign-links { width: 80%; margin: clamp(64px, 18dvh, 156px) auto 44px; position: relative; display: grid; gap: 10px; }
-.auth-redesign-peek { position: absolute; pointer-events: none; width: 43%; bottom: calc(100% - 6px); left: 50%; transform: translateX(-50%); }
 .auth-redesign-button { min-height: 54px; display: flex; align-items: center; justify-content: center; text-align: center; background: #007bf9; border: 1px solid transparent; border-radius: 10px; color: white; }
 .auth-redesign-button:disabled { background: #a9c1ed; cursor: default; }
 .auth-redesign-links .auth-redesign-button { min-height: 63px; border-radius: 20px; }
@@ -110,4 +109,118 @@
 .auth-policy-links button:focus-visible {
   background: #e6eefc;
   outline-offset: -4px;
+}
+
+.auth-redesign--steps {
+  display: flex;
+  flex-direction: column;
+  padding: max(65px, calc(env(safe-area-inset-top) + 20px)) 36px max(48px, calc(env(safe-area-inset-bottom) + 14px));
+  background: linear-gradient(180deg, #f3f7ff 0%, #fefcff 50%, #f1edfa 100%);
+  color: #1e2b47;
+}
+
+.auth-step-back {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-left: -8px;
+}
+.auth-step-progress { display: flex; gap: 6px; margin-top: 18px; }
+.auth-step-progress span { flex: 1; height: 5px; border-radius: 999px; background: #dce5f5; }
+.auth-step-progress span[data-complete="true"] { background: #4263b5; }
+.auth-step-header h1 {
+  margin-top: 39px;
+  white-space: pre-line;
+  font: 400 24px/1.1 "ONE Mobile Title", sans-serif;
+}
+.auth-step-form { display: flex; flex: 1 0 auto; flex-direction: column; margin-top: 40px; }
+.auth-redesign--login .auth-step-form { margin-top: 64px; }
+.auth-step-form .auth-redesign-fields { gap: 10px; }
+.auth-step-form .auth-redesign-input {
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid #c9d5e7;
+  border-radius: 0;
+  background: transparent;
+  font-size: 20px;
+}
+.auth-step-form .auth-redesign-input::placeholder { color: #778191; font-size: 20px; }
+.auth-step-form .auth-redesign-input:focus { outline: none; border-color: #4263b5; }
+.auth-step-form .auth-redesign-input--password { padding-right: 44px; }
+.auth-step-form .auth-redesign-password button { right: 0; }
+.auth-step-form .auth-redesign-note { margin: 10px 0 0; font-size: 12px; }
+.auth-step-agreements { display: grid; }
+.auth-step-agreement { display: flex; align-items: stretch; min-height: 53px; }
+.auth-step-agreement + .auth-step-agreement:not(:nth-child(2)) { border-top: 1px solid #e0e6f3; }
+.auth-step-agreement--all { margin-bottom: 9px; font-weight: 700; }
+.auth-step-agreement label { display: flex; flex: 1; align-items: center; gap: 12px; cursor: pointer; }
+.auth-step-agreement input {
+  appearance: none;
+  flex: 0 0 24px;
+  height: 24px;
+  border: 1px solid #cbd5e1;
+  border-radius: 50%;
+  background: white url('/redesign/auth-check.svg') center / 12px auto no-repeat;
+}
+.auth-step-agreement input:checked { background-color: #4263b5; border-color: #4263b5; }
+.auth-step-agreement button { min-width: 44px; text-align: right; color: #6c778c; font-size: 12px; }
+.auth-step-code { position: relative; }
+.auth-step-code .auth-redesign-input { padding-right: 56px; }
+.auth-step-code > span { position: absolute; right: 4px; top: 20px; color: #6c778c; font-size: 14px; }
+.auth-step-form .auth-redesign-meta { margin: 13px 0 0; font-size: 12px; color: #6c778c; }
+.auth-step-form .auth-redesign-meta button,
+.auth-step-form .auth-redesign-switch button { color: #4263b5; font-weight: 700; }
+.auth-step-form .auth-redesign-switch { margin: 0 0 22px; color: #6c778c; font-size: 16px; }
+.auth-step-form .auth-redesign-switch button { text-decoration: none; }
+.auth-step-actions { margin-top: auto; padding-top: 25px; }
+.auth-step-form .auth-redesign-submit {
+  margin: 0;
+  min-height: 54px;
+  border-radius: 18px;
+  background: #4263b5;
+  box-shadow: inset 0 2px 4px #ffffff48, 0 4px 9px #4263b538;
+  font-size: 16px;
+  font-weight: 700;
+}
+.auth-step-form .auth-redesign-submit:disabled { background: #8b9dcd; }
+@media (max-width: 360px) {
+  .auth-redesign--steps { padding-inline: 24px; }
+}
+
+.auth-redesign--steps,
+.auth-redesign--welcome { view-transition-name: babi-auth-page; }
+
+html[data-auth-transition]::view-transition-group(babi-auth-page) {
+  overflow: clip;
+  animation-duration: 280ms;
+}
+
+html[data-auth-transition]::view-transition-old(root),
+html[data-auth-transition]::view-transition-new(root),
+html[data-auth-transition]::view-transition-old(babi-auth-page) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-auth-transition]::view-transition-new(babi-auth-page) {
+  animation: babi-page-forward 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  mix-blend-mode: normal;
+}
+
+html[data-auth-transition="back"]::view-transition-old(babi-auth-page) {
+  z-index: 1;
+  animation: babi-page-leave 240ms ease-out both;
+}
+
+html[data-auth-transition="back"]::view-transition-new(babi-auth-page) {
+  animation: none;
+}
+
+.auth-policy-section > p {
+  margin-top: 8px;
+  white-space: pre-line;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
 }

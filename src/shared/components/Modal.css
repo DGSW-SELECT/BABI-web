@@ -38,3 +38,78 @@
 @media (prefers-reduced-motion: reduce) {
   .babi-modal[open], .babi-modal[open]::backdrop { animation: none; }
 }
+
+@keyframes babi-page-forward {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes babi-page-back {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes babi-page-leave {
+  to { transform: translateX(100%); }
+}
+
+@keyframes babi-sheet-enter {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes babi-sheet-leave {
+  to { transform: translateY(100%); }
+}
+
+.babi-modal.babi-modal-page[open],
+.handoff-page-dialog[open] {
+  /* Native autofocus must not scroll to the offscreen content mid-transition. */
+  overflow: clip;
+  background: transparent;
+  animation: none;
+}
+
+.babi-modal.babi-modal-page[open]::backdrop,
+.handoff-page-dialog[open]::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+  animation: none;
+}
+
+.babi-modal-page[open] > div,
+.handoff-page-dialog[open] > .handoff-page-panel {
+  background: white;
+  animation: babi-page-forward 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.babi-page-back {
+  animation: babi-page-back 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.babi-modal-page[data-closing='true'] > div,
+.handoff-page-dialog[data-closing='true'] > .handoff-page-panel {
+  animation: babi-page-leave 200ms ease-in both;
+}
+
+.babi-modal-sheet[open],
+.babi-sheet[open] {
+  animation: babi-sheet-enter 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.babi-sheet[open]::backdrop {
+  animation: babi-backdrop-enter 240ms ease-out both;
+}
+
+.babi-modal-sheet[data-closing='true'] {
+  animation: babi-sheet-leave 200ms ease-in both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .babi-page-back,
+  .babi-modal-page[open] > div,
+  .handoff-page-dialog[open] > .handoff-page-panel,
+  .babi-modal-sheet[open],
+  .babi-sheet[open],
+  .babi-sheet[open]::backdrop { animation: none; }
+}
