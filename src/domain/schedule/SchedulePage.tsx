@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import CalendarTabs, { CalendarTabIcon } from '../../global/navigation/CalendarTabs'
+import CalendarTabs from '../../global/navigation/CalendarTabs'
+import DateField from '../../shared/components/DateField'
 import Modal from '../../shared/components/Modal'
 import type { GrowthRecord } from '../growth/growthData'
 import { getDayLabel, getVaccinationTitle } from '../vaccination/vaccinationData'
 import type { VaccinationSchedule } from '../vaccination/vaccinationData'
-import { formatScheduleDate, formatScheduleTime, getDateKey, getMonthDays, isValidScheduleDate } from './scheduleData'
+import { formatScheduleDate, formatScheduleTime, getDateKey, getMonthDays } from './scheduleData'
 import type { Schedule } from './scheduleData'
 
 type SchedulePageProps = {
@@ -36,12 +37,6 @@ export default function SchedulePage({ schedules, records, vaccinations, selecte
     }
   }
 
-  function selectToday() {
-    const currentDate = getDateKey()
-    onSelectDate(currentDate)
-    setMonth(new Date(`${currentDate.slice(0, 7)}-01T12:00:00`))
-  }
-
   function moveMonth(direction: number) {
     const nextMonth = new Date(month.getFullYear(), month.getMonth() + direction, 1, 12)
     setMonth(nextMonth)
@@ -61,11 +56,11 @@ export default function SchedulePage({ schedules, records, vaccinations, selecte
 
   return (
     <main aria-label="일정 캘린더" className="calendar-tab-page page-content-start flex h-full min-h-0 flex-col overflow-hidden bg-[#f7f8f9] text-sm text-[#121212]">
-      <div className="shrink-0 px-5 max-[360px]:px-3">
+      <div className="shrink-0 mobile-calendar-inset">
         <CalendarTabs />
       </div>
-      <div data-input-scroll-container className="min-h-0 flex-1 overflow-y-auto overscroll-none px-5 pb-6 max-[360px]:px-3">
-        <section aria-label="월별 달력" className="rounded-[17px] border border-[#d6d6d6] bg-white px-3 pt-3 pb-2">
+      <div data-input-scroll-container className="min-h-0 flex-1 overflow-y-auto overscroll-none mobile-calendar-inset pb-6">
+        <section aria-label="월별 달력" className="mobile-calendar-grid">
           <div className="mb-3 flex items-center justify-between">
             <button type="button" aria-label="이전 달" onClick={() => moveMonth(-1)}
               className="flex size-10 cursor-pointer items-center justify-center rounded-xl hover:bg-[#f7f8f9] focus-visible:outline-2 focus-visible:outline-[#4d9fff]">
@@ -84,6 +79,7 @@ export default function SchedulePage({ schedules, records, vaccinations, selecte
             {days.map((date) => {
               const key = getDateKey(date)
               const inMonth = date.getMonth() === month.getMonth()
+              if (!inMonth) return <span aria-hidden="true" key={key} />
               const hasSchedule = schedules.some((item) => item.date === key)
               const hasGrowth = records.some((item) => item.date === key)
               const hasVaccination = vaccinations.some((item) => (item.completedDate || item.scheduledDate) === key)
@@ -91,8 +87,8 @@ export default function SchedulePage({ schedules, records, vaccinations, selecte
               return (
                 <button key={key} type="button" aria-label={`${key}${key === today ? ' 오늘' : ''}${marks ? ` · ${marks}` : ''}`}
                   aria-pressed={selectedDate === key} aria-current={key === today ? 'date' : undefined} onClick={() => selectDate(date)}
-                  className={`flex min-h-10 cursor-pointer flex-col items-center justify-center rounded-xl text-xs focus-visible:outline-2 focus-visible:outline-[#4d9fff] ${!inMonth ? 'text-[#c9cdd1]' : date.getDay() === 0 ? 'text-[#ff6262]' : date.getDay() === 6 ? 'text-[#399fff]' : 'text-[#121212]'}`}>
-                  <span className={`flex size-6 items-center justify-center rounded-full ${selectedDate === key ? 'bg-[#dceaff] font-semibold text-[#315e9a]' : key === today ? 'font-semibold underline decoration-[#4d9fff] underline-offset-4' : ''}`}>{date.getDate()}</span>
+                  className={`flex min-h-9 cursor-pointer flex-col items-center justify-center rounded-xl text-base focus-visible:outline-2 focus-visible:outline-[#4d9fff] ${date.getDay() === 0 ? 'text-[#b9515c]' : date.getDay() === 6 ? 'text-[#5877a8]' : 'text-[#1d2947]'}`}>
+                  <span className={`flex size-7 items-center justify-center rounded-full ${selectedDate === key ? 'bg-[#dceaff] font-semibold text-[#315e9a]' : key === today ? 'font-semibold underline decoration-[#4d9fff] underline-offset-4' : ''}`}>{date.getDate()}</span>
                   <span aria-hidden="true" className="mt-0.5 flex h-1.5 gap-0.5">
                     {hasSchedule && <span className="size-1 rounded-full bg-[#4d9fff]" />}
                     {hasGrowth && <span className="size-1 rounded-full bg-[#63c980]" />}
@@ -103,30 +99,11 @@ export default function SchedulePage({ schedules, records, vaccinations, selecte
             })}
           </div>
         </section>
-        <div className="mt-3 flex items-center gap-2">
-          <input
-            type="date"
-            aria-label="이동할 날짜"
-            value={selectedDate}
-            max="9999-12-31"
-            onInput={(event) => {
-              const date = event.currentTarget.value
-              if (isValidScheduleDate(date)) selectDate(new Date(`${date}T12:00:00`))
-            }}
-            onClick={(event) => {
-              try {
-                event.currentTarget.showPicker?.()
-              } catch {
-                // 날짜 선택기를 직접 열 수 없으면 브라우저의 기본 입력 동작을 사용합니다.
-              }
-            }}
-            className="min-h-12 min-w-0 flex-1 cursor-pointer rounded-2xl border border-[#d6d6d6] bg-white px-3 text-base text-[#121212] focus-visible:outline-2 focus-visible:outline-[#4d9fff]"
-          />
-          <button type="button" onClick={selectToday}
-            className="min-h-11 shrink-0 cursor-pointer rounded-xl border border-[#d6d6d6] bg-white px-3 text-xs font-medium text-[#515151] hover:bg-[#eef6ff] focus-visible:outline-2 focus-visible:outline-[#4d9fff]">오늘로 가기</button>
-        </div>
-        <section aria-label="선택한 날짜 기록" className="mt-3">
-          <h2 className="mb-2 text-base font-bold">{formatScheduleDate(selectedDate)}</h2>
+        <section aria-label="선택한 날짜 기록" className="mobile-calendar-separated">
+          <div className="mobile-calendar-title">
+            <DateField label="일정 날짜 선택" value={selectedDate} onChange={date => selectDate(new Date(`${date}T12:00:00`))} displayValue={formatScheduleDate(selectedDate)} className="mobile-calendar-day-title" />
+            <button type="button" className="mobile-calendar-add" aria-label="일정 추가" onClick={() => navigate('/schedule/new')}>+</button>
+          </div>
           <div className="space-y-2.5">
             {daySchedules.map((item) => <DayCard key={`schedule-${item.id}`} type="schedule" title="일정" description={item.title} value={formatScheduleTime(item.time)} onClick={() => setSelectedSchedule(item)} />)}
             {dayRecords.map((item) => <DayCard key={`growth-${item.id}`} type="growth" title="성장 기록"
@@ -137,7 +114,7 @@ export default function SchedulePage({ schedules, records, vaccinations, selecte
             {!hasItems && <p className="rounded-[17px] border border-[#d6d6d6] bg-white px-5 py-6 text-center text-sm text-[#92979d]">이 날짜에 등록된 일정이 없어요.</p>}
           </div>
         </section>
-        <button type="button" onClick={() => navigate('/schedule/new')} className="mt-4 min-h-[42px] w-full cursor-pointer rounded-2xl border border-[#4d9fff] bg-[#eef6ff] text-sm font-semibold text-[#399fff] hover:bg-[#e4f0ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4d9fff]">일정 추가</button>
+
       </div>
       {selectedSchedule && <Modal title={showDeleteConfirm ? '일정 삭제' : selectedSchedule.title} onClose={closeScheduleDetail}>
         {showDeleteConfirm ? <>
@@ -168,12 +145,11 @@ function MonthArrow({ next = false }: { next?: boolean }) {
 }
 
 function DayCard({ type, title, description, value, onClick }: { type: 'schedule' | 'growth' | 'vaccination'; title: string; description: string; value: string; onClick: () => void }) {
-  const color = { schedule: 'text-[#4d9fff]', growth: 'text-[#63c980]', vaccination: 'text-[#aa83ff]' }[type]
   return (
-    <button type="button" onClick={onClick} className="flex min-h-[70px] w-full cursor-pointer items-center gap-4 rounded-[17px] border border-[#d6d6d6] bg-white px-3 py-3 text-left hover:bg-[#fcfdff] focus-visible:outline-2 focus-visible:outline-[#4d9fff]">
-      <span className={`shrink-0 ${color}`}><CalendarTabIcon tab={type} /></span>
-      <span className="min-w-0 flex-1"><span className={`block text-base font-medium ${color}`}>{title}</span><span className="mt-1 block text-xs leading-4 break-words text-[#92979d]">{description}</span></span>
-      <span className="shrink-0 text-xs text-[#92979d]">{value}</span>
+    <button type="button" onClick={onClick} className="mobile-calendar-row mobile-calendar-event" data-event={type}>
+      <span className="mobile-calendar-event-dot" aria-hidden="true" />
+      <span className="min-w-0 flex-1"><small>{title}</small><strong className="block break-words">{description}</strong></span>
+      <small className="shrink-0">{value}</small>
     </button>
   )
 }

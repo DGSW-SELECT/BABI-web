@@ -53,17 +53,10 @@ export default function Header({ baby, babies = [baby], notifications = [], onBa
         <BabySwitcher baby={baby} babies={babies} onBabyChange={onBabyChange} avatar={baby.photoUrl ? <img src={baby.photoUrl} alt="" className="size-9 rounded-full object-cover" /> : <BabyIcon />} />
         <div className="flex shrink-0 gap-[7px] max-[360px]:gap-1">
           <HeaderAction label="인수인계" onClick={onHandoff}>
-            {home ? (
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 3c5.5 0 10 3.6 10 8s-4.5 8-10 8a13 13 0 0 1-2.4-.22L5 21l.98-3.79C3.52 15.75 2 13.52 2 11c0-4.4 4.5-8 10-8Z" />
-                <path d="M8 11h.01M12 11h.01M16 11h.01" stroke="white" strokeWidth="1.6" strokeLinecap="round" />
-              </svg>
-            ) : (
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M15 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3M14 3h1a2 2 0 0 1 2 2v3" />
-                <rect x="8" y="1.5" width="6" height="4" rx="1" /><path d="M7 9h5M7 13h2M12 15h10m-4-4 4 4-4 4" />
-              </svg>
-            )}
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" />
+              <path d="M13 3v5h5M8 14h7m-3-3 3 3-3 3" fill="none" stroke="#f8f9fc" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </HeaderAction>
           <HeaderAction label="알림" unread={hasUnread} onClick={() => setPanel('notifications')}><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 16V9a7 7 0 0 1 14 0v7l2 3H3ZM9 20h6a3 3 0 0 1-6 0Z" /></svg></HeaderAction>
           <HeaderAction label="아기 정보" onClick={() => setPanel('baby')}>{home ? (
@@ -189,9 +182,8 @@ function NotificationsPanel({ notifications, readIds, onReadAll, onRead, onClose
 }) {
   const unread = notifications.filter((item) => !item.isRead && !readIds.has(item.id)).length
   return (
-    <Modal title="알림" subtitle="받은 알림을 확인해보세요." onClose={onClose}>
-      <div className="mb-3 flex items-center justify-between text-xs">
-        <p className="text-[#7d8d95]">읽지 않은 알림 <span className="font-semibold text-[#399fff]">{unread}개</span></p>
+    <Modal title="알림" variant="page" onClose={onClose}>
+      <div className="mb-3 flex items-center justify-end text-xs">
         <button type="button" disabled={unread === 0} onClick={onReadAll} className="min-h-9 cursor-pointer rounded-lg px-2 text-[#399fff] hover:bg-[#f0f7ff] focus:outline-none focus-visible:bg-[#e4f0fa] disabled:cursor-default disabled:text-[#a6b0b5]">모두 읽음</button>
       </div>
       {notifications.length === 0 ? <p className="py-10 text-center text-sm text-[#87969d]">아직 받은 알림이 없어요.</p> :
@@ -239,7 +231,7 @@ function BabyInfoPanel({ baby, onClose }: { baby: HeaderBaby; onClose: () => voi
   ]
   return (
     <Modal title="아기 정보" subtitle="현재 선택한 아기의 정보를 확인해요." onClose={onClose}>
-      <div className="mb-4 flex flex-col items-center rounded-[22px] bg-[#eef6fc] px-4 py-5">
+      <div className="mb-4 flex flex-col items-center rounded-[22px] bg-[#f1f5fd] px-4 py-5">
         {baby.photoUrl && !photoFailed ? (
           <img src={baby.photoUrl} alt={`${baby.name} 사진`} onError={() => setPhotoFailed(true)} className="size-24 rounded-full border-4 border-white object-cover" />
         ) : (

@@ -261,6 +261,8 @@ function BabyMembers({ baby, token }: {
       </div>
       {addingMember && babyId !== undefined && members?.some((member) => member.userId === getCurrentUserId() && member.role === "OWNER") && (
         <FamilyInviteModal
+          babyId={babyId}
+          onInvited={() => setAttempt(previous => previous + 1)}
           onClose={() => setAddingMember(false)}
         />
       )}

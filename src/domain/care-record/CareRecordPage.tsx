@@ -1,4 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useLocation } from "react-router";
+import DateTimeSheet from "../../shared/components/DateTimeSheet";
+import { displayDate } from "../../shared/components/date-time-labels";
+import CareToast from "../../shared/components/CareToast";
+import RecordForm from "./RecordForm";
+import { isAddableCategory, type AddableCategory } from "./record-form-options";
 import type { CareRecord, Category } from "./care-record-data";
 import { createCareRecord, listCareRecords, recordDateKey } from "./care-record-api";
 import {
@@ -14,121 +20,7 @@ const categories: { name: Category; icon: string; color: string }[] = [
   { name: "수면", icon: "sleep", color: "#a88be8" },
   { name: "체온", icon: "temperature", color: "#72c58a" },
 ];
-const fieldSettings = {
-  수유: {
-    label: "수유 종류",
-    selection: "분유",
-    valueLabel: "수유량",
-    value: "120ml",
-  },
-  울음: {
-    label: "울음 횟수",
-    selection: "1번",
-    valueLabel: "울음 시간",
-    value: "16분",
-  },
-  수면: {
-    label: "수면 종류",
-    selection: "낮잠",
-    valueLabel: "수면 시간",
-    value: "오전 10:30",
-  },
-  체온: {
-    label: "측정 횟수",
-    selection: "1번",
-    valueLabel: "체온",
-    value: "36.5도",
-  },
-};
-
-function RecordForm({
-  category,
-  onSave,
-  pending,
-  dateKey,
-}: {
-  category: Category;
-  onSave: (date: Date, selection: string, value: string, memo: string) => void;
-  pending: boolean;
-  dateKey: string;
-}) {
-  const settings = fieldSettings[category];
-  return (
-    <form
-      className="record-form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        const selection = String(data.get("selection") ?? "").trim();
-        const value = String(data.get("value") ?? "").trim();
-        const memo = String(data.get("memo") ?? "").trim();
-        const date = parseRecordDate(String(data.get("date") ?? ""));
-        if (!date) {
-          const dateInput = event.currentTarget.elements.namedItem(
-            "date",
-          ) as HTMLInputElement;
-          dateInput.setCustomValidity(
-            "올바른 날짜를 입력해주세요. 예: 2026. 10. 21 또는 2026-10-21",
-          );
-          dateInput.reportValidity();
-          return;
-        }
-        onSave(date, selection, value, memo);
-      }}
-    >
-      <label className="record-field">
-        <span>{settings.label}</span>
-        <input
-          name="selection"
-          required
-          aria-label={settings.label}
-          type="text"
-          defaultValue={settings.selection}
-        />
-      </label>
-      <label className="record-field">
-        <span>날짜</span>
-        <input
-          name="date"
-          required
-          aria-label="날짜"
-          type="text"
-          defaultValue={dateKey}
-          placeholder="YYYY. MM. DD"
-          onInput={(event) => event.currentTarget.setCustomValidity("")}
-        />
-      </label>
-      <label className="record-field">
-        <span>{settings.valueLabel}</span>
-        <input
-          name="value"
-          required
-          aria-label={settings.valueLabel}
-          type="text"
-          defaultValue={settings.value}
-        />
-      </label>
-      <label className="record-field record-memo">
-        <span>
-          메모 <span className="record-optional">(선택)</span>
-        </span>
-        <textarea
-          name="memo"
-          aria-label="메모 (선택)"
-          placeholder="메모를 입력하세요"
-        />
-      </label>
-      <button
-        className="record-save"
-        disabled={pending}
-        type="submit"
-        onPointerDown={(event) => event.preventDefault()}
-      >
-        {pending ? "저장 중…" : "기록저장"}
-      </button>
-    </form>
-  );
-}
+const addCategories = categories.filter((item): item is typeof item & { name: AddableCategory } => isAddableCategory(item.name));
 
 export default function CareRecordPage({
   onFinishEditing,
@@ -141,7 +33,13 @@ export default function CareRecordPage({
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [records, setRecords] = useState<CareRecord[]>([]);
-  const [dateKey, setDateKey] = useState(() => recordDateKey(new Date()));
+  const { search, state } = useLocation();
+  const [dateKey, setDateKey] = useState(() => {
+    const date = parseRecordDate(new URLSearchParams(search).get("date") ?? "") ?? new Date();
+    return recordDateKey(date);
+  });
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [savedCount, setSavedCount] = useState(0);
   const [revision, setRevision] = useState(0);
   const [listError, setListError] = useState("");
   const [loading, setLoading] = useState(Boolean(babyId));
@@ -162,7 +60,7 @@ export default function CareRecordPage({
   const [saveError, setSaveError] = useState("");
   const [filter, setFilter] = useState<Category | "전체">("전체");
   const [adding, setAdding] = useState(false);
-  const [category, setCategory] = useState<Category>("수유");
+  const [category, setCategory] = useState<AddableCategory>("수유");
   const visibleRecords = records
     .filter(
       (record) =>
@@ -179,8 +77,9 @@ export default function CareRecordPage({
   );
 
   return (
-    <div className="record-app relative w-full bg-[#f8f9fa]">
+    <div className="record-app relative w-full" data-adding={adding || undefined}>
       <main aria-label={adding ? "기록 추가" : "기록관리"} className={adding ? "record-main record-add" : "record-main"}>
+        {!adding && (savedCount > 0 || state?.careToast) && <CareToast key={savedCount} message={savedCount > 0 ? "육아 기록이 저장되었어요" : state.careToast} tone="success" />}
         {adding && <header className="record-header">
           {adding && (
             <button
@@ -213,7 +112,7 @@ export default function CareRecordPage({
               role="tablist"
               aria-label="추가할 기록 종류"
             >
-              {categories.map((item) => (
+              {addCategories.map((item) => (
                 <button
                   key={item.name}
                   id={`record-tab-${item.icon}`}
@@ -233,22 +132,22 @@ export default function CareRecordPage({
                     )
                       return;
                     event.preventDefault();
-                    const index = categories.findIndex(
+                    const index = addCategories.findIndex(
                       (item) => item.name === category,
                     );
                     const next =
                       event.key === "Home"
                         ? 0
                         : event.key === "End"
-                          ? 3
-                          : (index + (event.key === "ArrowRight" ? 1 : 3)) % 4;
-                    setCategory(categories[next].name);
+                          ? addCategories.length - 1
+                          : (index + (event.key === "ArrowRight" ? 1 : addCategories.length - 1)) % addCategories.length;
+                    setCategory(addCategories[next].name);
                     document
-                      .getElementById(`record-tab-${categories[next].icon}`)
+                      .getElementById(`record-tab-${addCategories[next].icon}`)
                       ?.focus();
                   }}
                 >
-                  <img src={asset(item.icon)} alt="" />
+                  <img src={`/record-assets/${item.icon}-3d.png`} alt="" />
                   <span>{item.name}</span>
                 </button>
               ))}
@@ -258,9 +157,9 @@ export default function CareRecordPage({
               className="record-form-scroll"
               data-input-scroll-container
               role="tabpanel"
-              aria-labelledby={`record-tab-${categories.find((item) => item.name === category)?.icon}`}
+              aria-labelledby={`record-tab-${addCategories.find((item) => item.name === category)?.icon}`}
             >
-              {categories.map((item) => (
+              {addCategories.map((item) => (
                 <div key={item.name} hidden={category !== item.name}>
                   <RecordForm
                     category={item.name}
@@ -281,6 +180,7 @@ export default function CareRecordPage({
                         onFinishEditing();
                         setFilter("전체");
                         setAdding(false);
+                        setSavedCount(count => count + 1);
                       } catch (error) {
                         setSaveError(error instanceof Error ? error.message : "기록을 저장하지 못했어요.");
                       } finally {
@@ -295,17 +195,15 @@ export default function CareRecordPage({
           </>
         ) : (
           <>
-            <label className="record-field">
-              조회 날짜
-              <input type="date" value={dateKey} onChange={(event) => {
-                const next = event.currentTarget.value;
-                if (!next || next === dateKey) return;
-                setRecords([]);
-                setListError("");
-                setLoading(Boolean(babyId));
-                setDateKey(next);
-              }} />
-            </label>
+            <button type="button" className="record-list-date" onClick={() => setShowDatePicker(true)}>
+              <span>조회 날짜</span><strong>{displayDate(parseRecordDate(dateKey) ?? new Date())} ⌄</strong>
+            </button>
+            {showDatePicker && <DateTimeSheet title="기록 날짜 선택" value={parseRecordDate(dateKey) ?? new Date()} onClose={() => setShowDatePicker(false)} onSelect={(date) => {
+              const key = recordDateKey(date);
+              setShowDatePicker(false);
+              if (key === dateKey) return;
+              setRecords([]); setListError(""); setLoading(Boolean(babyId)); setDateKey(key);
+            }} />}
             {!babyId && <p role="status">로그인하고 아기를 등록하거나 선택해주세요.</p>}
             {loading && <p role="status">기록을 불러오는 중이에요.</p>}
             {listError && <p role="alert">{listError}</p>}
@@ -354,7 +252,8 @@ export default function CareRecordPage({
                             <li className="record-entry" key={record.id}>
                               <img
                                 className="record-marker"
-                                src={`/record-assets/timeline-${record.icon}-pastel.png`}
+                                data-category={record.category}
+                                src={`/record-assets/${record.icon}-3d.png`}
                                 alt=""
                               />
                               <article
@@ -366,14 +265,14 @@ export default function CareRecordPage({
                                   <span>{record.time}</span>
                                 </div>
                                 <p>{record.value}</p>
-                                <p className="record-card-author">
-                                  {record.authorName || "보호자"}
-                                </p>
                                 {record.note && (
                                   <p className="record-card-note">
                                     {record.note}
                                   </p>
                                 )}
+                                <p className="record-card-author">
+                                  {record.authorName || "보호자"}
+                                </p>
                               </article>
                             </li>
                           ))}
@@ -389,7 +288,7 @@ export default function CareRecordPage({
               type="button"
               aria-label="기록 추가"
               onClick={() => {
-                setCategory(filter === "전체" ? "수유" : filter);
+                setCategory(isAddableCategory(filter) ? filter : "수유");
                 setAdding(true);
               }}
             >

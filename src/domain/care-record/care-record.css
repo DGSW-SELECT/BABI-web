@@ -119,6 +119,8 @@
 }
 .record-marker {
   display: block;
+  object-fit: contain;
+  padding: 4px;
   width: 38px;
   height: 38px;
   margin-left: calc(var(--timeline-axis) - 19px);
@@ -360,3 +362,9 @@
 .record-entry .record-card { background: #fff; color: #233150; border: 0; border-radius: 17px; box-shadow: 0 4px 11px #41548c16; }
 .record-card .record-card-author::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #7aa6d5; }
 .record-day h2 { color: #475978; }
+
+.record-marker[data-category="수면"] { background: #fff1ce; }
+.record-marker[data-category="수유"] { background: #e0effe; }
+.record-marker[data-category="울음"] { background: #fbe7df; }
+.record-marker[data-category="체온"] { background: #e3f2e6; }
+.record-category-tabs:not(.record-filters) img { width: 24px; height: 24px; object-fit: contain; }

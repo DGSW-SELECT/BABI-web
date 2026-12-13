@@ -1,3 +1,5 @@
+import CareSkeleton from "../../shared/components/CareSkeleton";
+import CareToast from "../../shared/components/CareToast";
 import MicIcon from "../../shared/components/MicIcon";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
@@ -10,18 +12,18 @@ import { analyzeCry, type CryPrediction } from "./api";
 const labels: Record<string, string> = {
   hungry: "배고픔",
   discomfort: "불편함",
-  tired: "피곤함",
+  tired: "졸림",
   belly_pain: "배 불편함",
   burping: "트림",
 };
 
 
 const resultDisplay: Record<string, { phrase: string; image: string }> = {
-  hungry: { phrase: "배고픈", image: "/cry-hungry-mascot.png" },
-  discomfort: { phrase: "불편한", image: "/cry-discomfort-mascot.png" },
-  tired: { phrase: "피곤한", image: "/cry-tired-mascot.png" },
-  belly_pain: { phrase: "배 불편한", image: "/cry-belly-mascot.png" },
-  burping: { phrase: "트림", image: "/cry-burping-mascot.png" },
+  hungry: { phrase: "배고파서 우는 것 같아요", image: "/cry-hungry-mascot.png" },
+  discomfort: { phrase: "불편해서 우는 것 같아요", image: "/cry-discomfort-mascot.png" },
+  tired: { phrase: "졸려서 우는 것 같아요", image: "/cry-tired-mascot.png" },
+  belly_pain: { phrase: "배가 불편할 수 있어요", image: "/cry-belly-mascot.png" },
+  burping: { phrase: "트림이 필요할 수 있어요", image: "/cry-burping-mascot.png" },
 };
 
 export default function CryAnalysisView({ babyId }: { babyId?: number }) {
@@ -83,52 +85,41 @@ export default function CryAnalysisView({ babyId }: { babyId?: number }) {
   });
 
   if (analyzing || result.length > 0) {
-    return (
-      <main className="babi-voice-shell flex h-full min-h-0 flex-col overflow-hidden bg-[#f7f8f9] text-[#101010]">
-        <section aria-label="울음소리 분석" aria-busy={analyzing} className={`babi-screen babi-screen--voice ${analyzing ? "babi-screen--voice-analyzing" : "babi-screen--voice-confirm"}`}>
-          {analyzing ? (
-            <div className="flex w-full flex-col items-center gap-10 pt-[60px]">
-              <img src="/ai-report-mascot.svg" alt="BABI 코끼리 캐릭터" className="h-auto w-[180px] shrink-0" />
-              <h2 className="babi-voice-title"><span>울음소리를 분석하고 있어요...</span></h2>
-            </div>
-          ) : (
-            <>
-              <div className="flex w-full flex-col gap-5 pt-5 text-left">
-                <div className="relative flex min-h-[150px] items-center justify-center rounded-2xl border border-[#bdbdbd] bg-[#deedfb] px-4 py-8 text-center">
-                  <p className="text-base font-bold">{resultDisplay[result[0]?.label]?.phrase ?? labels[result[0]?.label] ?? result[0]?.label} 울음일 가능성이 높아요!</p>
-                  {resultDisplay[result[0]?.label] && <img src={resultDisplay[result[0].label].image} alt={`${labels[result[0].label]} 바비`} className="absolute -bottom-4 -right-2 h-16 w-16 object-contain" />}
+    const best = result[0];
+    const preview = best && resultDisplay[best.label];
+    return <section aria-label="울음소리 분석" aria-busy={analyzing} className="care-view relative">
+      {analyzing ? <CareSkeleton /> : best && <>
+        <h1>분석을 완료했어요!</h1>
+        <div className="care-card">
+          <div className="care-item-preview">
+            {preview && <span className="care-result-icon" data-cry-type={labels[best.label]}><img src={preview.image} alt="" /></span>}
+            <div><small>가장 가능성 높은 유형</small><h2>{preview?.phrase ?? labels[best.label] ?? best.label}</h2></div>
+          </div>
+          <h3>유형별 분석 결과</h3>
+          <ul className="care-scores" aria-label="울음소리 분석 결과">
+            {result.map(({ label, score }) => {
+              const percentage = Math.min(100, Math.max(0, score * 100));
+              return <li key={label} className={label === best.label ? "is-top" : ""}>
+                <span>{labels[label] ?? label}</span>
+                <div role="meter" aria-label={labels[label] ?? label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percentage)}>
+                  <i style={{ width: `${percentage}%` }} />
                 </div>
-                <div className="mt-5 rounded-2xl border border-[#bdbdbd] bg-white p-4">
-                  <h3 className="mb-3 text-base font-bold">울음 유형 분석</h3>
-                  <ul aria-label="울음소리 분석 결과" className="flex list-none flex-col gap-2 p-0">
-                    {result.map(({ label, score }) => {
-                      const percentage = score * 100;
-                      return (
-                        <li key={label} className="grid grid-cols-[4.5rem_minmax(0,1fr)_3.75rem] items-center gap-2 text-xs">
-                          <span>{labels[label] ?? label}</span>
-                          <span className="h-2 overflow-hidden rounded-full bg-[#d2d2d2]" role="meter" aria-label={`${labels[label] ?? label} 분석 점수`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Number(percentage.toFixed(2))}>
-                            <span className="block h-full rounded-full bg-[#72b2ec]" style={{ width: `${percentage}%` }} />
-                          </span>
-                          <span className="text-right tabular-nums">{percentage.toFixed(2)}%</span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-                <p className="mt-2 text-center text-xs text-[#999]">참고용 분석이며 의료 진단이 아니에요.</p>
-              </div>
-              <div className="babi-voice-actions">
-                {saveError && <p className="babi-error" role="alert">{saveError}</p>}
-                {saved && <p role="status">울음 기록을 저장했어요.</p>}
-                {!saved && <button type="button" className="babi-btn babi-btn--dark" onClick={saveResult} disabled={saving}>{saving ? "저장 중…" : "저장하기"}</button>}
-                {saved && <button type="button" className="babi-btn babi-btn--dark" onClick={() => navigate("/care-record")}>기록 확인하기</button>}
-                <button type="button" className="babi-btn babi-btn--grey" disabled={saving} onClick={() => { setResult([]); setSaved(false); setSaveError(""); }}>다시 녹음하기</button>
-              </div>
-            </>
-          )}
-        </section>
-      </main>
-    );
+                <b>{Math.round(percentage)}%</b>
+              </li>;
+            })}
+          </ul>
+        </div>
+        <p className="cry-reference">BABI의 분석은 참고용이에요</p>
+        {saveError && <p className="babi-error" role="alert">{saveError}</p>}
+        {saved && <CareToast message="울음 기록을 저장했어요" tone="success" />}
+        <div className="care-actions">
+          <button className="care-primary" type="button" disabled={saving} onClick={saved ? () => navigate("/care-record") : saveResult}>
+            {saved ? "기록하러 가기" : saving ? "저장 중…" : "저장하기"}
+          </button>
+          <button type="button" disabled={saving} onClick={() => { setResult([]); setSaved(false); setSaveError(""); }}>다시 녹음하기</button>
+        </div>
+      </>}
+    </section>;
   }
 
   return (

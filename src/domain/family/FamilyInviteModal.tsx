@@ -1,57 +1,75 @@
 import { useEffect, useRef, useState } from "react";
+import Modal from "../../shared/components/Modal";
+import { useSession } from "../auth/useSession";
+import { getInvitationCode } from "./family-api";
+import { sendBabyInvitation } from "./familyApi";
 
-type Props = {
+export default function FamilyInviteModal({ babyId, onClose, onInvited }: {
+  babyId: number;
   onClose: () => void;
-};
-
-export default function FamilyInviteModal({ onClose }: Props) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  onInvited: () => void;
+}) {
+  const { token } = useSession();
+  const [page, setPage] = useState<"menu" | "code" | "email">("menu");
+  const [code, setCode] = useState("");
+  const [email, setEmail] = useState("");
+  const [status, setStatus] = useState("");
   const [error, setError] = useState("");
-  const code = "000000";
-  const [copied, setCopied] = useState(false);
+  const [pending, setPending] = useState(false);
+  const sending = useRef(false);
+  const title = page === "code" ? "초대 코드 공유" : page === "email" ? "이메일로 초대" : "멤버 초대";
 
   useEffect(() => {
-    const dialog = dialogRef.current;
-    dialog?.showModal();
-    return () => dialog?.close();
-  }, []);
+    if (page !== "code" || !token) return;
+    let active = true;
+    void getInvitationCode(token, babyId).then(result => {
+      if (active) {
+        setCode(result.code || "");
+        if (!result.code) setError("사용할 수 있는 초대 코드가 없어요.");
+      }
+    }).catch((reason: unknown) => {
+      if (active) setError(reason instanceof Error ? reason.message : "초대 코드를 불러오지 못했어요.");
+    });
+    return () => { active = false; };
+  }, [page, token, babyId]);
 
-  async function copyCode() {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-      setError("");
-    } catch {
-      setError("복사하지 못했어요. 초대 코드를 길게 눌러 복사해주세요.");
-    }
+  function change(next: typeof page) {
+    setStatus(""); setError(""); setCode(""); setPage(next);
   }
 
-  return (
-    <dialog ref={dialogRef} aria-labelledby="family-member-title" className="family-member-dialog"
-      onCancel={(event) => { event.preventDefault(); onClose(); }}>
-      <button type="button" aria-label="팝업 닫기" onClick={onClose} className="family-member-backdrop" tabIndex={-1} />
-      <section className="family-member-sheet" aria-label="육아 멤버 추가">
-        <header className="family-member-heading">
-          <div>
-            <h2 id="family-member-title">육아 멤버 추가하기</h2>
-            <p className="mt-2 text-[13px] leading-5 text-[#78848f]">함께 돌볼 분에게 초대 코드를 공유해주세요.</p>
-          </div>
-          <button type="button" onClick={onClose} aria-label="닫기" className="family-member-close mt-0.5 self-start"><span /><span /></button>
-        </header>
-        <div className="family-member-form">
-          <div className="rounded-2xl bg-[#edf4fb] px-4 py-6 text-center">
-            <p className="text-xs text-[#6687ad]">초대 코드</p>
-            <p className="mt-3 select-all text-3xl font-semibold tracking-[0.2em] text-[#121212]">{code}</p>
-          </div>
-          {error && <p role="alert" className="family-member-error">{error}</p>}
-          <button type="button" className="family-member-submit"
-            onClick={() => void copyCode()}>
-            {copied ? "초대 코드를 복사했어요" : "초대 코드 복사"}
-          </button>
-          {copied && <p role="status" className="text-center text-xs text-[#6687ad]">복사한 코드를 초대할 분에게 보내주세요.</p>}
-        </div>
-        <div className="family-member-home-indicator" aria-hidden="true" />
-      </section>
-    </dialog>
-  );
+  async function copy() {
+    try { await navigator.clipboard.writeText(code); setStatus("초대 코드를 복사했어요."); }
+    catch { setError("복사하지 못했어요. 코드를 길게 눌러 복사해주세요."); }
+  }
+
+  async function share() {
+    if (!navigator.share) return copy();
+    try { await navigator.share({ title: "BABI 멤버 초대", text: `BABI 초대 코드: ${code}` }); }
+    catch (error) { if (!(error instanceof DOMException && error.name === "AbortError")) setError("공유하지 못했어요. 복사를 이용해주세요."); }
+  }
+
+  return <Modal title={title} variant="sheet" onClose={() => { if (!sending.current) onClose(); }}>
+    {page !== "menu" && <button type="button" className="invite-back" disabled={pending} aria-label="멤버 초대로 돌아가기" onClick={() => change("menu")}>‹</button>}
+    {page === "menu" ? <div className="invite-options">
+      <button type="button" onClick={() => change("code")}><strong>초대 코드 공유</strong><small>코드를 복사하거나 가족에게 공유해요</small></button>
+      <button type="button" onClick={() => change("email")}><strong>이메일로 초대</strong><small>이메일 주소로 초대장을 보내요</small></button>
+    </div> : page === "code" ? <div className="invite-code">
+      <p>가족이 초대 코드를 입력하면 함께 돌볼 수 있어요.</p>
+      <strong className="invite-code-value">{code || (error ? "—" : "불러오는 중…")}</strong>
+      <div className="invite-code-actions"><button disabled={!code} type="button" onClick={() => void copy()}>복사</button><button disabled={!code} type="button" className="babi-primary" onClick={() => void share()}>공유</button></div>
+    </div> : <form className="invite-email" onSubmit={async event => {
+      event.preventDefault();
+      if (sending.current || !email.trim()) return;
+      sending.current = true;
+      setPending(true); setError("");
+      try { await sendBabyInvitation(babyId, email.trim()); onInvited(); }
+      catch (reason) { setError(reason instanceof Error ? reason.message : "초대장을 보내지 못했어요."); }
+      finally { sending.current = false; setPending(false); }
+    }}>
+      <input aria-label="초대할 이메일 주소" type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.currentTarget.value)} placeholder="이메일 주소를 입력해 주세요" />
+      <button type="submit" className="babi-primary" disabled={pending || !email.trim()}>{pending ? "보내는 중…" : "초대 보내기"}</button>
+    </form>}
+    {status && <p role="status" className="app-empty">{status}</p>}
+    {error && <p role="alert" className="app-empty text-red-700">{error}</p>}
+  </Modal>;
 }

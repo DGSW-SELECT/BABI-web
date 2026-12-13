@@ -1,6 +1,8 @@
 import { request } from "../../global/api/sessionClient";
 import type { CareRecord, Category } from "./care-record-data";
-import { formatRecordDate } from "./record-date";
+import { formatRecordDate, recordDateKey } from "./record-date";
+
+export { recordDateKey } from "./record-date";
 
 const types = { 수유: "FEEDING", 수면: "SLEEP", 체온: "TEMPERATURE", 울음: "CRY" } as const;
 const display = {
@@ -24,9 +26,26 @@ type ServerRecord = {
   note?: string;
 };
 
-export function recordDateKey(date: Date) {
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+function recordDetails(item: ServerRecord) {
+  const note = item.note ?? "";
+  if (item.recordType === "CRY" && item.cryType) {
+    return { value: ({ hungry: "배고픔", discomfort: "불편함", tired: "피곤함", belly_pain: "배 불편함", burping: "트림" } as Record<string, string>)[item.cryType.toLowerCase()] ?? item.cryType, note };
+  }
+  const [selection, detail, ...rest] = note.split(" · ");
+  const remaining = rest.join(" · ");
+  if (item.recordType === "FEEDING") {
+    if (item.amountMl != null) return { value: `${item.amountMl}mL`, note };
+    if ((selection === "모유" && /^\d+\s*분$/.test(detail)) ||
+        (selection === "이유식" && /^\d+\s*g$/.test(detail)) ||
+        (selection === "기타" && detail)) {
+      return { value: detail, note: [selection, remaining].filter(Boolean).join(" · ") };
+    }
+  }
+  if (item.recordType === "SLEEP" && selection === "수면" && detail &&
+      /^(?:\d+시간(?: \d+분)?|\d+분)$/.test(detail)) {
+    return { value: detail, note: remaining };
+  }
+  return { value: item.temperatureCelsius != null ? `${item.temperatureCelsius}°C` : "", note };
 }
 
 export async function listCareRecords(babyId: number, date: string, signal: AbortSignal) {
@@ -47,10 +66,7 @@ export async function listCareRecords(babyId: number, date: string, signal: Abor
         createdAt: item.occurredAt, date: formatRecordDate(date),
         category: category as Category, title: category, icon,
         time: date.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" }),
-        value: item.recordType === "CRY" && item.cryType
-          ? ({ hungry: "배고픔", discomfort: "불편함", tired: "피곤함", belly_pain: "배 불편함", burping: "트림" } as Record<string, string>)[item.cryType.toLowerCase()] ?? item.cryType
-          : item.amountMl != null ? `${item.amountMl}mL` : item.temperatureCelsius != null ? `${item.temperatureCelsius}°C` : "",
-        note: item.note,
+        ...recordDetails(item),
       });
     }
     if (!result.hasNext) return records;
@@ -60,13 +76,12 @@ export async function listCareRecords(babyId: number, date: string, signal: Abor
 export async function createCareRecord(
   babyId: number, category: Category, date: Date, selection: string, value: string, memo: string,
 ) {
-  const now = new Date();
-  const occurredAt = `${recordDateKey(date)}T${now.toTimeString().slice(0, 8)}`;
+  const occurredAt = `${recordDateKey(date)}T${date.toTimeString().slice(0, 8)}`;
   const body: Record<string, string | number> = { recordType: types[category], occurredAt };
   if (category === "수유") {
     const amount = value.match(/^(\d+)\s*(?:ml)?$/i);
-    if (!amount || Number(amount[1]) <= 0) throw new Error("수유량을 mL 단위로 입력해주세요.");
-    body.amountMl = Number(amount[1]);
+    if (selection === "분유" && (!amount || Number(amount[1]) <= 0)) throw new Error("분유량을 mL 단위로 입력해주세요.");
+    if (amount && Number(amount[1]) > 0) body.amountMl = Number(amount[1]);
     body.feedingType = ({ 분유: "FORMULA", 모유: "BREAST_MILK", 이유식: "BABY_FOOD" } as Record<string, string>)[selection] ?? "OTHER";
   }
   if (category === "체온") {
@@ -76,7 +91,7 @@ export async function createCareRecord(
     body.temperatureCelsius = temperature;
   }
   // 양식의 자유 입력 항목은 구조화된 필드에 대응하지 않는 경우에도 보존한다.
-  body.note = [selection, category === "울음" || category === "수면" ? value : "", memo].filter(Boolean).join(" · ");
+  body.note = [selection, category === "울음" || category === "수면" || (category === "수유" && body.amountMl == null) ? value : "", memo].filter(Boolean).join(" · ");
   await request<ServerRecord>(`/api/v1/babies/${babyId}/records`, {
     method: "POST", body: JSON.stringify(body), retryAuth: false,
   });

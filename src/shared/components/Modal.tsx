@@ -8,9 +8,10 @@ type ModalProps = {
   children: ReactNode
   onClose: () => void
   icon?: ReactNode
+  variant?: "center" | "sheet" | "page"
 }
 
-export default function Modal({ title, subtitle, children, onClose, icon }: ModalProps) {
+export default function Modal({ title, subtitle, children, onClose, icon, variant = "center" }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const descriptionId = useId()
@@ -64,7 +65,7 @@ export default function Modal({ title, subtitle, children, onClose, icon }: Moda
         const box = event.currentTarget.getBoundingClientRect()
         if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) requestClose()
       }}
-      className="babi-modal fixed inset-0 m-auto w-[calc(100%_-_32px)] max-w-[370px] overflow-hidden rounded-[28px] border-0 bg-white p-0 text-[#172027] shadow-[0_18px_70px_rgba(15,40,58,0.24)] outline-none backdrop:bg-[#172c3d]/35">
+      className={`babi-modal babi-modal-${variant} fixed inset-0 m-auto w-[calc(100%_-_32px)] max-w-[370px] overflow-hidden rounded-[28px] border-0 bg-white p-0 text-[#172027] shadow-[0_18px_70px_rgba(15,40,58,0.24)] outline-none backdrop:bg-[#172c3d]/35`}>
       <div className="flex max-h-[min(88dvh,760px)] flex-col">
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-[#f1f4f6] px-5 pt-5 pb-4">
           <div className="flex min-w-0 items-center gap-3">

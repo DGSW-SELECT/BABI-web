@@ -43,3 +43,8 @@ export function getRecordDateLabel(value: string, today = new Date()): string {
     return `어제 ${monthDay}`;
   return `${date.getFullYear()}년 ${monthDay} (${weekdays[date.getDay()]})`;
 }
+
+export function recordDateKey(date: Date) {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}

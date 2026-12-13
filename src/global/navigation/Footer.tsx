@@ -172,7 +172,7 @@ export default function Footer() {
   }
 
   return (
-    <footer className="absolute inset-x-0 bottom-0 z-50 border-t border-[#edf0f3] bg-white px-3 pb-6 pt-1.5">
+    <footer className="mobile-footer">
       <nav
         aria-label="하단 내비게이션"
         className="flex h-14 w-full items-center gap-1"
@@ -190,25 +190,15 @@ export default function Footer() {
           onClick={() => changeTab("기록")}
         />
 
-        <button
-          type="button"
-          aria-label="BABI AI"
-          aria-current={activeTab === "AI" ? "page" : undefined}
-          aria-pressed={activeTab === "AI"}
+        <FooterItem
+          label="리포트"
+          active={activeTab === "AI"}
+          icon={({ filled }) => <svg width="25" height="25" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="4" y="2.5" width="16" height="19" rx="4" fill={filled ? NAV_ICON_COLOR : "none"} stroke={NAV_ICON_COLOR} strokeWidth="2.2" />
+            <path d="M8 16v-3m4 3V9m4 7V6" stroke={filled ? "white" : NAV_ICON_COLOR} strokeWidth="1.8" strokeLinecap="round" />
+          </svg>}
           onClick={() => changeTab("AI")}
-          className={`flex h-14 min-w-0 flex-1 appearance-none items-start justify-center rounded-2xl border-0 pt-[5px] outline-none [-webkit-tap-highlight-color:transparent] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7895bb] ${
-            activeTab === "AI"
-              ? "bg-[#eff6ff]"
-              : "hover:bg-[#f3f8ff] active:bg-[#e8f3ff]"
-          }`}
-        >
-          <img
-            src="/babi-logo.png"
-            alt=""
-            className="h-11 w-11 -translate-y-[7px] object-contain"
-          />
-        </button>
-
+        />
         <FooterItem
           label="캘린더"
           active={activeTab === "캘린더"}

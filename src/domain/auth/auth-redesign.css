@@ -71,3 +71,7 @@
 .auth-redesign-input--password[type="password"] { font-family: system-ui, sans-serif; }
 .auth-redesign-input--password::placeholder { font-family: "ONE Mobile", sans-serif; }
 .auth-redesign-password button { position: absolute; inset: 3px 3px 3px auto; display: grid; place-items: center; width: 38px; border-radius: 8px; }
+.auth-redesign-button { background: #405eae; }
+.auth-redesign-button:disabled { background: #8d9fca; }
+.auth-redesign-links .auth-redesign-button { min-height: 54px; border-radius: 18px; box-shadow: inset 0 2px 4px #ffffff48, 0 4px 10px #314f9c24; }
+.auth-redesign-button--secondary { background: white; color: #1d2947; border-color: #fff; }

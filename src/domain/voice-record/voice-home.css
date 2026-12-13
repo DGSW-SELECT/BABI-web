@@ -131,13 +131,14 @@
 .care-placeholder--button { height: 52px; border-radius: 18px; }
 .care-skeleton-line { display: flex; align-items: center; gap: 12px; }
 .care-skeleton-actions { margin-top: auto; padding-top: 26px; display: grid; gap: 10px; }
-.care-toast { position: absolute; z-index: 3; top: 10px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90%; border-radius: 28px; padding: 10px 14px; background: #fff; color: #233150; font-size: 13px; box-shadow: 0 5px 15px #43568522; }
+.care-toast { pointer-events: none; position: absolute; z-index: 3; top: 10px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90%; border-radius: 28px; padding: 10px 14px; background: #fff; color: #233150; font-size: 13px; box-shadow: 0 5px 15px #43568522; }
 .care-toast span { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 8px; border-radius: 50%; background: #405caa; color: #fff; }
 @keyframes care-shimmer { from { background-position: 110% center; } to { background-position: -110% center; } }
 @media (prefers-reduced-motion: reduce) { .care-placeholder { animation: none; } }
 
 @media (prefers-reduced-motion: no-preference) {
-  .care-toast { animation: care-toast-arrive 280ms cubic-bezier(.22,.8,.3,1) both, care-toast-leave 240ms ease-in 3260ms forwards; }
+  .care-toast[data-persistent="true"] { animation: care-toast-arrive 280ms cubic-bezier(.22,.8,.3,1) both; }
+  .care-toast[data-persistent="false"] { animation: care-toast-arrive 280ms cubic-bezier(.22,.8,.3,1) both, care-toast-leave 240ms ease-in 3260ms forwards; }
 }
 @keyframes care-toast-arrive {
   from { opacity: 0; transform: translate(-50%, -10px) scale(.97); }
@@ -168,3 +169,7 @@
   .voice-home-example { height: clamp(85px, 19dvh, 140px); }
   .babi-screen--voice-home .babi-voice-controls { bottom: clamp(12px, 4dvh, 30px); }
 }
+
+.babi-screen--voice-recording .care-toast { z-index: 71; }
+
+.care-result-icon .care-result-art { width: 80%; height: auto; padding: 0; background: none; border-radius: 0; object-fit: contain; }

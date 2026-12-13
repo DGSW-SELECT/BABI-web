@@ -2,7 +2,22 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { sendSignupVerification, signup as signupAccount, verifySignupEmail } from "../../global/api/auth";
+import Modal from "../../shared/components/Modal";
 import { Brand } from "./WelcomeView";
+
+const policySections = {
+  이용약관: [
+    ["서비스 소개", "서비스의 목적과 적용 범위를 입력하세요."],
+    ["계정 및 서비스 이용", "가입과 서비스 이용에 관한 내용을 입력하세요."],
+    ["문의처", "문의 방법과 담당 연락처를 입력하세요."],
+  ],
+  "개인정보 처리방침": [
+    ["수집하는 개인정보", "수집하는 항목을 입력하세요."],
+    ["개인정보 이용 목적", "항목별 이용 목적을 입력하세요."],
+    ["보유 기간과 파기", "보유 기간과 파기 방법을 입력하세요."],
+    ["개인정보 문의처", "담당 부서와 연락처를 입력하세요."],
+  ],
+} as const;
 
 type Fields = { nickname: string; email: string; password: string; passwordConfirm: string };
 
@@ -11,6 +26,7 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
   const location = useLocation();
   const signup = location.pathname === "/signup";
   const [fields, setFields] = useState<Fields>({ nickname: "", email: "", password: "", passwordConfirm: "" });
+  const [policy, setPolicy] = useState<keyof typeof policySections | null>(null);
   const [pending, setPending] = useState(false);
   const [visiblePasswords, setVisiblePasswords] = useState({ password: false, passwordConfirm: false });
   const [error, setError] = useState("");
@@ -179,11 +195,22 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
         <button type="submit" disabled={pending || (signup && !canSignUp)} className="auth-redesign-button auth-redesign-submit">
           {pending ? "처리 중…" : signup ? "회원가입" : "로그인"}
         </button>
+        {signup && <nav className="auth-policy-links" aria-label="약관 안내">
+          <button type="button" onClick={() => setPolicy("이용약관")}>이용약관</button>
+          <button type="button" onClick={() => setPolicy("개인정보 처리방침")}>개인정보 처리방침</button>
+        </nav>}
         <p className="auth-redesign-switch">
           {signup ? "이미 계정이 있으신가요?" : "아직 계정이 없으신가요?"}
           <button type="button" disabled={pending} onClick={() => changeScreen(!signup)}>{signup ? "로그인" : "회원가입"}</button>
         </p>
       </form>
+      {signup && policy && <Modal title={policy} variant="page" onClose={() => setPolicy(null)}>
+        <p className="auth-policy-note">작성용 양식</p>
+        {policySections[policy].map(([heading, guide], index) => <section key={heading} className="auth-policy-section">
+          <h3>{String(index + 1).padStart(2, "0")} {heading}</h3>
+          <p>[{guide}]</p>
+        </section>)}
+      </Modal>}
     </main>
   );
 }
