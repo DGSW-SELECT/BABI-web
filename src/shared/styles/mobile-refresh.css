@@ -117,6 +117,12 @@
 
 [data-babi-layout] .care-view, [data-babi-layout] .babi-screen--voice-home { background: transparent; color: var(--app-ink); }
 [data-babi-layout] .care-view { padding: 64px 32px 20px; }
+[data-babi-layout] [data-home-mode] .care-view { padding-top: clamp(16px, 4dvh, 36px); }
+[data-home-mode] .voice-home-intro { padding-top: clamp(16px, 4dvh, 36px); }
+@media (max-height: 680px) {
+  [data-home-mode] .voice-home-intro { padding-top: 14px; }
+  [data-home-mode] .voice-home-example { height: clamp(72px, 17dvh, 100px); }
+}
 [data-babi-layout] .care-view h1 { font-size: 25px; }
 [data-babi-layout] .care-card { width: 100%; border: 0; border-radius: 23px; background: #fff; box-shadow: var(--app-shadow); }
 [data-babi-layout] .care-card--voice { min-height: 230px; }
