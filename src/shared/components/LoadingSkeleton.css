@@ -1,0 +1,30 @@
+.loading-page-body { padding: 35px 28px; }
+.loading-skeleton { display: grid; gap: 12px; padding-block: 10px; }
+.loading-skeleton--inline { padding-block: 0; }
+.loading-skeleton--inline > span { width: 94px; height: 26px; border-radius: 999px; margin-inline: 10px; }
+.invite-code .loading-skeleton--inline > span { margin: 0 auto; height: 46px; width: 100%; border-radius: 13px; }
+.loading-skeleton-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 17px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 4px 13px #304d9210;
+}
+.loading-skeleton--cards .loading-skeleton-card { min-height: 104px; }
+.loading-skeleton-lines { flex: 1; display: grid; gap: 9px; }
+.loading-skeleton-bar, .loading-skeleton-avatar {
+  display: block;
+  background: linear-gradient(105deg, #e6ecf8 25%, #f6f8fd 50%, #e6ecf8 75%) 100% 0 / 220% 100%;
+  border-radius: 8px;
+  animation: babi-data-placeholder 1.5s ease-in-out infinite;
+}
+.loading-skeleton-lines .loading-skeleton-bar { height: 11px; }
+.loading-skeleton-lines .loading-skeleton-bar:first-child { width: 54%; }
+.loading-skeleton-lines .loading-skeleton-bar:last-child { width: 72%; }
+.loading-skeleton-avatar { width: 34px; height: 34px; border-radius: 50%; flex: none; }
+@keyframes babi-data-placeholder { to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .loading-skeleton-bar, .loading-skeleton-avatar { animation: none; }
+}

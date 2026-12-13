@@ -3,10 +3,11 @@ import type { FormEvent } from 'react'
 import DateField from '../../shared/components/DateField'
 import { growthLabels, growthTypes } from './growthData'
 import type { GrowthErrors, GrowthInput, GrowthRecord } from './growthData'
+import type { GrowthDraft } from './growthApi'
 
 type GrowthFormProps = {
   record?: GrowthRecord
-  onSave: (record: GrowthRecord) => void
+  onSave?: (record: GrowthDraft) => Promise<void>
   onClose: () => void
 }
 
@@ -18,33 +19,58 @@ export default function GrowthForm({ record, onSave, onClose }: GrowthFormProps)
   }))
   const [memo, setMemo] = useState(record?.memo ?? '')
   const [errors, setErrors] = useState<GrowthErrors>({})
+  const [saveError, setSaveError] = useState('')
+  const [pending, setPending] = useState(false)
+  const saving = useRef(false)
 
   useEffect(() => { titleRef.current?.focus() }, [])
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (record || !onSave || saving.current) return
     const newErrors = checkGrowthInput(input)
     setErrors(newErrors)
     if (Object.keys(newErrors).length > 0) return
-    const savedRecord: GrowthRecord = { id: record?.id ?? Date.now(), date: input.date, memo: memo.trim() }
-    if (input.height.trim()) savedRecord.height = Number(input.height)
-    if (input.weight.trim()) savedRecord.weight = Number(input.weight)
-    onSave(savedRecord)
+    const draft: GrowthDraft = {
+      date: input.date,
+      height: input.height.trim() ? Number(input.height) : undefined,
+      weight: input.weight.trim() ? Number(input.weight) : undefined,
+      memo: memo.trim(),
+    }
+    saving.current = true
+    setPending(true)
+    setSaveError('')
+    try {
+      await onSave(draft)
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : '성장 기록을 저장하지 못했어요.')
+    } finally {
+      saving.current = false
+      setPending(false)
+    }
   }
 
   return (
     <main className="mobile-form flex h-full min-h-0 flex-col overflow-hidden bg-[#f7f8f9] text-sm text-[#121212]" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
       <header className="relative z-10 flex min-h-14 shrink-0 items-center justify-center bg-[#f7f8f9] px-5">
-        <button type="button" onClick={onClose} aria-label="성장 기록으로 돌아가기"
+        <button type="button" onClick={onClose} disabled={pending} aria-label="성장 기록으로 돌아가기"
           className="absolute left-2.5 flex size-11 cursor-pointer items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-[#63c980]">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><path d="m4 4 16 16M20 4 4 20" /></svg>
         </button>
-        <h1 ref={titleRef} tabIndex={-1} className="text-[22px] font-bold outline-none">{record ? '성장 기록 수정' : '성장 기록 추가'}</h1>
+        <h1 ref={titleRef} tabIndex={-1} className="text-[22px] font-bold outline-none">{record ? '성장 기록 상세' : '성장 기록 추가'}</h1>
       </header>
       <div data-input-scroll-container className="min-h-0 flex-1 overflow-y-auto overscroll-none px-5 pt-3 pb-6 max-[360px]:px-3" style={{ scrollPaddingBlock: 24 }}>
-        <form id={formId} onSubmit={handleSubmit} noValidate aria-label="성장 기록 입력" className="rounded-[17px] border border-[#d6d6d6] bg-white px-5 py-4">
+        {record ? <dl className="space-y-4 rounded-[17px] border border-[#d6d6d6] bg-white px-5 py-4">
+          <div><dt className="font-bold">측정일</dt><dd className="mt-1">{record.date}</dd></div>
+          {growthTypes.map(type => <div key={type}>
+            <dt className="font-bold">{growthLabels[type].name}</dt>
+            <dd className="mt-1">{record[type] === undefined ? '—' : `${record[type]} ${growthLabels[type].unit}`}</dd>
+          </div>)}
+          <div><dt className="font-bold">메모</dt><dd className="mt-1 whitespace-pre-wrap wrap-anywhere">{record.memo || '메모 없음'}</dd></div>
+        </dl> : <form id={formId} onSubmit={handleSubmit} noValidate aria-label="성장 기록 입력" className="rounded-[17px] border border-[#d6d6d6] bg-white px-5 py-4">
+          <fieldset disabled={pending}>
           <p className="mb-1.5 text-sm font-bold">측정일</p>
-          <DateField label="측정일 선택" value={input.date} onChange={date => setInput(previous => ({ ...previous, date }))} />
+          <DateField label="측정일 선택" value={input.date} max={getToday()} onChange={date => setInput(previous => ({ ...previous, date }))} />
           {errors.date && <p role="alert" className="mt-1 text-xs text-red-700">{errors.date}</p>}
           {growthTypes.map((type) => <div key={type} className="mt-4">
             <label htmlFor={`${formId}-${type}`} className="mb-1.5 block text-sm font-bold">{growthLabels[type].name}</label>
@@ -59,11 +85,13 @@ export default function GrowthForm({ record, onSave, onClose }: GrowthFormProps)
           </div>)}
           <p className="mt-3 text-xs text-[#526687]">키와 몸무게 중 하나만 입력해도 돼요.</p>
           <label htmlFor={`${formId}-memo`} className="mt-4.5 mb-1.5 block text-sm font-bold">메모 (선택)</label>
-          <textarea id={`${formId}-memo`} value={memo} rows={2} placeholder="특이사항을 입력해 주세요" onChange={(event) => setMemo(event.target.value)}
+          <textarea id={`${formId}-memo`} value={memo} rows={2} maxLength={255} placeholder="특이사항을 입력해 주세요" onChange={(event) => setMemo(event.target.value)}
             className="block h-16 w-full resize-none rounded-2xl border border-[#d6d6d6] px-3 py-2 text-base outline-none placeholder:text-[#92979d] focus:outline-2 focus:outline-[#63c980]" />
-        </form>
+          </fieldset>
+          {saveError && <p role="alert" className="mt-3 text-red-700">{saveError}</p>}
+        </form>}
       </div>
-      <div className="mobile-form-save"><button form={formId} type="submit" className="babi-primary">저장하기</button></div>
+      {!record && <div className="mobile-form-save"><button form={formId} type="submit" className="babi-primary" disabled={pending}>{pending ? '저장 중…' : '저장하기'}</button></div>}
     </main>
   )
 }
@@ -80,7 +108,7 @@ function checkGrowthInput(input: GrowthInput): GrowthErrors {
   const errors: GrowthErrors = {}
   const date = new Date(`${input.date}T00:00:00Z`)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || Number.isNaN(date.getTime())
-    || date.toISOString().slice(0, 10) !== input.date) {
+    || date.toISOString().slice(0, 10) !== input.date || input.date > getToday()) {
     errors.date = '올바른 측정 날짜를 선택해주세요.'
   }
   for (const type of growthTypes) {

@@ -1,34 +1,32 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import CalendarTabs from '../../global/navigation/CalendarTabs'
 import DateField from '../../shared/components/DateField'
-import Modal from '../../shared/components/Modal'
+import LoadingSkeleton from '../../shared/components/LoadingSkeleton'
 import type { GrowthRecord } from '../growth/growthData'
-import { getDayLabel, getVaccinationTitle } from '../vaccination/vaccinationData'
-import type { VaccinationSchedule } from '../vaccination/vaccinationData'
-import { formatScheduleDate, formatScheduleTime, getDateKey, getMonthDays } from './scheduleData'
-import type { Schedule } from './scheduleData'
+import { getDayLabel, getVaccinationDate, getVaccinationTitle } from '../vaccination/vaccinationData'
+import type { VaccinationRecord } from '../vaccination/vaccinationData'
+import { formatScheduleDate, getDateKey, getMonthDays } from './scheduleData'
 
 type SchedulePageProps = {
-  schedules: Schedule[]
   records: GrowthRecord[]
-  vaccinations: VaccinationSchedule[]
+  vaccinations: VaccinationRecord[]
   selectedDate: string
   onSelectDate: (date: string) => void
-  onDelete: (id: number) => void
+  loading: boolean
+  status: ReactNode
+  showEmpty: boolean
 }
 
-export default function SchedulePage({ schedules, records, vaccinations, selectedDate, onSelectDate, onDelete }: SchedulePageProps) {
+export default function SchedulePage({ records, vaccinations, selectedDate, onSelectDate, loading, status, showEmpty }: SchedulePageProps) {
   const navigate = useNavigate()
   const [month, setMonth] = useState(() => new Date(`${selectedDate.slice(0, 7)}-01T12:00:00`))
-  const [selectedSchedule, setSelectedSchedule] = useState<Schedule | null>(null)
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const today = getDateKey()
   const days = getMonthDays(month)
-  const daySchedules = schedules.filter((item) => item.date === selectedDate).sort((a, b) => a.time.localeCompare(b.time))
   const dayRecords = records.filter((item) => item.date === selectedDate)
-  const dayVaccinations = vaccinations.filter((item) => (item.completedDate || item.scheduledDate) === selectedDate)
-  const hasItems = daySchedules.length + dayRecords.length + dayVaccinations.length > 0
+  const dayVaccinations = vaccinations.filter(item => getVaccinationDate(item) === selectedDate)
+  const hasItems = dayRecords.length + dayVaccinations.length > 0
 
   function selectDate(date: Date) {
     onSelectDate(getDateKey(date))
@@ -43,19 +41,8 @@ export default function SchedulePage({ schedules, records, vaccinations, selecte
     onSelectDate(getDateKey(nextMonth))
   }
 
-  function closeScheduleDetail() {
-    setSelectedSchedule(null)
-    setShowDeleteConfirm(false)
-  }
-
-  function deleteSelectedSchedule() {
-    if (!selectedSchedule) return
-    onDelete(selectedSchedule.id)
-    closeScheduleDetail()
-  }
-
   return (
-    <main aria-label="일정 캘린더" className="calendar-tab-page page-content-start flex h-full min-h-0 flex-col overflow-hidden bg-[#f7f8f9] text-sm text-[#121212]">
+    <main aria-label="캘린더" className="calendar-tab-page page-content-start flex h-full min-h-0 flex-col overflow-hidden bg-[#f7f8f9] text-sm text-[#121212]">
       <div className="shrink-0 mobile-calendar-inset">
         <CalendarTabs />
       </div>
@@ -80,17 +67,15 @@ export default function SchedulePage({ schedules, records, vaccinations, selecte
               const key = getDateKey(date)
               const inMonth = date.getMonth() === month.getMonth()
               if (!inMonth) return <span aria-hidden="true" key={key} />
-              const hasSchedule = schedules.some((item) => item.date === key)
               const hasGrowth = records.some((item) => item.date === key)
-              const hasVaccination = vaccinations.some((item) => (item.completedDate || item.scheduledDate) === key)
-              const marks = [hasSchedule && '일정', hasGrowth && '성장 기록', hasVaccination && '예방 접종'].filter(Boolean).join(', ')
+              const hasVaccination = vaccinations.some(item => getVaccinationDate(item) === key)
+              const marks = [hasGrowth && '성장 기록', hasVaccination && '예방 접종'].filter(Boolean).join(', ')
               return (
                 <button key={key} type="button" aria-label={`${key}${key === today ? ' 오늘' : ''}${marks ? ` · ${marks}` : ''}`}
                   aria-pressed={selectedDate === key} aria-current={key === today ? 'date' : undefined} onClick={() => selectDate(date)}
                   className={`flex min-h-9 cursor-pointer flex-col items-center justify-center rounded-xl text-base focus-visible:outline-2 focus-visible:outline-[#4d9fff] ${date.getDay() === 0 ? 'text-[#b9515c]' : date.getDay() === 6 ? 'text-[#5877a8]' : 'text-[#1d2947]'}`}>
                   <span className={`flex size-7 items-center justify-center rounded-full ${selectedDate === key ? 'bg-[#dceaff] font-semibold text-[#315e9a]' : key === today ? 'font-semibold underline decoration-[#4d9fff] underline-offset-4' : ''}`}>{date.getDate()}</span>
                   <span aria-hidden="true" className="mt-0.5 flex h-1.5 gap-0.5">
-                    {hasSchedule && <span className="size-1 rounded-full bg-[#4d9fff]" />}
                     {hasGrowth && <span className="size-1 rounded-full bg-[#63c980]" />}
                     {hasVaccination && <span className="size-1 rounded-full bg-[#aa83ff]" />}
                   </span>
@@ -101,41 +86,21 @@ export default function SchedulePage({ schedules, records, vaccinations, selecte
         </section>
         <section aria-label="선택한 날짜 기록" className="mobile-calendar-separated">
           <div className="mobile-calendar-title">
-            <DateField label="일정 날짜 선택" value={selectedDate} onChange={date => selectDate(new Date(`${date}T12:00:00`))} displayValue={formatScheduleDate(selectedDate)} className="mobile-calendar-day-title" />
-            <button type="button" className="mobile-calendar-add" aria-label="일정 추가" onClick={() => navigate('/schedule/new')}>+</button>
+            <DateField label="달력 날짜 선택" value={selectedDate} onChange={date => selectDate(new Date(`${date}T12:00:00`))} displayValue={formatScheduleDate(selectedDate)} className="mobile-calendar-day-title" />
           </div>
           <div className="space-y-2.5">
-            {daySchedules.map((item) => <DayCard key={`schedule-${item.id}`} type="schedule" title="일정" description={item.title} value={formatScheduleTime(item.time)} onClick={() => setSelectedSchedule(item)} />)}
+            {status}
+            {loading && <LoadingSkeleton variant="list" label="날짜별 기록 로딩 중" />}
             {dayRecords.map((item) => <DayCard key={`growth-${item.id}`} type="growth" title="성장 기록"
               description={[item.height !== undefined && `키 ${item.height}cm`, item.weight !== undefined && `몸무게 ${item.weight}kg`].filter(Boolean).join(' · ')}
-              value="기록 보기" onClick={() => navigate('/growth')} />)}
+              value="기록 보기" onClick={() => navigate(`/growth/${item.id}`)} />)}
             {dayVaccinations.map((item) => <DayCard key={`vaccination-${item.vaccinationScheduleId}`} type="vaccination" title={item.completed ? '예방접종 완료' : '예방접종 예정'}
-              description={getVaccinationTitle(item)} value={item.completed ? '완료' : getDayLabel(item.scheduledDate, today)} onClick={() => navigate('/vaccination')} />)}
-            {!hasItems && <p className="rounded-[17px] border border-[#d6d6d6] bg-white px-5 py-6 text-center text-sm text-[#92979d]">이 날짜에 등록된 일정이 없어요.</p>}
+              description={getVaccinationTitle(item)} value={item.completed ? '완료' : getDayLabel(selectedDate, today)} onClick={() => navigate('/vaccination', { state: { completed: item.completed, vaccinationId: item.vaccinationScheduleId } })} />)}
+            {showEmpty && !loading && !hasItems && <p className="rounded-[17px] border border-[#d6d6d6] bg-white px-5 py-6 text-center text-sm text-[#92979d]">이 날짜에 표시할 기록이 없어요.</p>}
           </div>
         </section>
 
       </div>
-      {selectedSchedule && <Modal title={showDeleteConfirm ? '일정 삭제' : selectedSchedule.title} onClose={closeScheduleDetail}>
-        {showDeleteConfirm ? <>
-          <p className="text-sm leading-6 wrap-anywhere">‘{selectedSchedule.title}’ 일정을 삭제할까요?</p>
-          <p className="mt-2 text-xs leading-5 text-[#92979d]">선택한 일정만 삭제되며, 다른 기록은 유지돼요.</p>
-          <div className="mt-5 flex gap-3">
-            <button type="button" autoFocus onClick={() => setShowDeleteConfirm(false)}
-              className="min-h-11 flex-1 cursor-pointer rounded-xl border border-[#d6d6d6] text-sm focus-visible:outline-2 focus-visible:outline-[#4d9fff]">취소</button>
-            <button type="button" onClick={deleteSelectedSchedule}
-              className="min-h-11 flex-1 cursor-pointer rounded-xl bg-[#c94444] text-sm font-medium text-white hover:bg-[#b73838] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c94444]">삭제</button>
-          </div>
-        </> : <>
-          <dl className="space-y-4 text-sm">
-            <div><dt className="text-xs text-[#92979d]">날짜</dt><dd className="mt-1">{selectedSchedule.date.replaceAll('-', '. ')} · {formatScheduleDate(selectedSchedule.date)}</dd></div>
-            <div><dt className="text-xs text-[#92979d]">시간</dt><dd className="mt-1">{formatScheduleTime(selectedSchedule.time)}</dd></div>
-            <div><dt className="text-xs text-[#92979d]">메모</dt><dd className="mt-1 whitespace-pre-wrap wrap-anywhere">{selectedSchedule.memo || '메모 없음'}</dd></div>
-          </dl>
-          <button type="button" onClick={() => setShowDeleteConfirm(true)}
-            className="mt-5 min-h-11 w-full cursor-pointer rounded-xl border border-[#e5baba] text-sm font-medium text-[#b73838] hover:bg-[#fff6f6] focus-visible:outline-2 focus-visible:outline-[#c94444]">일정 삭제</button>
-        </>}
-      </Modal>}
     </main>
   )
 }
@@ -144,7 +109,7 @@ function MonthArrow({ next = false }: { next?: boolean }) {
   return <svg className={next ? 'rotate-180' : ''} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg>
 }
 
-function DayCard({ type, title, description, value, onClick }: { type: 'schedule' | 'growth' | 'vaccination'; title: string; description: string; value: string; onClick: () => void }) {
+function DayCard({ type, title, description, value, onClick }: { type: 'growth' | 'vaccination'; title: string; description: string; value: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="mobile-calendar-row mobile-calendar-event" data-event={type}>
       <span className="mobile-calendar-event-dot" aria-hidden="true" />

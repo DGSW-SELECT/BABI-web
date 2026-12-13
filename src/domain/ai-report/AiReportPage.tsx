@@ -1,3 +1,4 @@
+import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import DateTimeSheet from '../../shared/components/DateTimeSheet'
@@ -8,7 +9,7 @@ import { getDailyReport } from './aiReportApi'
 import { listCareRecords, recordDateKey } from '../care-record/care-record-api'
 import type { CareRecord } from '../care-record/care-record-data'
 import Modal from '../../shared/components/Modal'
-import { aiReportBaby, aiReportComment, aiReportData, aiReportDate } from './aiReportData'
+import { aiReportCategories, aiReportDate } from './aiReportData'
 import type { AiReportItem, AiReportType } from './aiReportData'
 
 const encouragements = [
@@ -51,7 +52,7 @@ function numericValue(record: CareRecord) {
 }
 
 function reportItems(records: CareRecord[], status: string): AiReportItem[] {
-  return aiReportData.map((item) => {
+  return aiReportCategories.map((item) => {
     const entries = records.filter((record) => record.category === item.name)
     const values = entries.map(numericValue).filter(Number.isFinite)
     let value = '—'
@@ -167,7 +168,9 @@ function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: stri
     })
     void getDailyReport(babyId, selected).then(report => {
       if (!controller.signal.aborted) setSummary({ key, text: report.summary })
-    }).catch(() => {})
+    }).catch(() => {
+      if (!controller.signal.aborted) setSummary({ key, text: '' })
+    })
     return () => controller.abort()
   }, [babyId, key, selected])
   const records = data.key === key ? (data.records[selected] ?? []) : []
@@ -178,7 +181,7 @@ function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: stri
     <div className="mobile-tabs" aria-label="리포트 항목">{reportTabs.map(item =>
       <button type="button" key={item.key} aria-pressed={tab === item.key} onClick={() => setTab(item.key)}>{item.label}</button>)}</div>
     {babyId === undefined ? <p className="app-empty">아기를 선택하면 리포트를 확인할 수 있어요.</p>
-      : !current ? <p className="app-empty" role="status">리포트를 불러오는 중이에요.</p> : <>
+      : !current ? <LoadingSkeleton label="육아 리포트 로딩 중" /> : <>
         {data.status && <p className="app-empty" role="status">{data.status}</p>}
         {tab === 'all' ? <>
           <section className="daily-report-card">
@@ -191,6 +194,7 @@ function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: stri
             <Link to={`/care-record?date=${selected}`}>{label} 기록 모두 보기</Link>
           </section>
           <section className="daily-report-ai" aria-label="BABI의 한마디"><h2>BABI의 한마디</h2><p>{encouragement}</p></section>
+          {summary?.key !== key && <LoadingSkeleton label="BABI 요약 로딩 중" />}
           {summary?.key === key && summary.text && <section className="daily-report-ai"><h2>BABI 요약</h2><p>{summary.text}</p></section>}
         </> : <>
           <section className="daily-report-card">
@@ -225,10 +229,10 @@ export default function AiReportPage(props: AiReportPageProps) {
   return props.onBack ? <ArchivedReportPage {...props} /> : <DailyReportView babyId={props.babyId} babyName={props.babyName ?? '아기'} />
 }
 
-function ArchivedReportPage({ items = aiReportData, babyName = aiReportBaby.name, date = aiReportDate, comment = aiReportComment, period, onBack, babyId }: AiReportPageProps = {}) {
+function ArchivedReportPage({ items = [], babyName = '아기', date = aiReportDate, comment = '', period, onBack, babyId }: AiReportPageProps = {}) {
   const [encouragement] = useState(() => encouragements[Math.floor(Math.random() * encouragements.length)])
   const [careRecords, setCareRecords] = useState<CareRecord[]>([])
-  const [recordsStatus, setRecordsStatus] = useState('기록을 불러오는 중이에요.')
+  const [recordsStatus, setRecordsStatus] = useState('')
   const [summary, setSummary] = useState('')
   const [missing, setMissing] = useState(false)
   const [error, setError] = useState('')
@@ -246,7 +250,7 @@ function ArchivedReportPage({ items = aiReportData, babyName = aiReportBaby.name
     if (onBack || babyId === undefined) return
     let cancelled = false
     getDailyReport(babyId, date).then((report) => {
-      if (!cancelled) setSummary(report.summary)
+      if (!cancelled) { setSummary(report.summary); setMissing(!report.summary?.trim()) }
     }).catch((failure: unknown) => {
       if (cancelled) return
       if (failure instanceof ApiError && failure.status === 404) setMissing(true)
@@ -269,7 +273,8 @@ function ArchivedReportPage({ items = aiReportData, babyName = aiReportBaby.name
         </div>
         {period && <p className="mt-2 text-center text-xs leading-5 text-[#78848f]">{period}</p>}
         <div className="mt-[var(--page-title-gap)] grid grid-cols-2 gap-x-[14px] gap-y-5">
-          {displayedItems.map((report) => <AiReportCard key={report.type} report={report} onClick={() => setSelectedType(report.type)} />)}
+          {!onBack && babyId !== undefined && !recordsStatus && <LoadingSkeleton label="리포트 기록 로딩 중" />}
+          {(onBack || babyId === undefined || recordsStatus) && displayedItems.map((report) => <AiReportCard key={report.type} report={report} onClick={() => setSelectedType(report.type)} />)}
         </div>
         <section aria-label="BABI의 한마디" className="mt-7 grid min-h-[145px] grid-cols-[minmax(0,1fr)_96px] items-center gap-4 rounded-[17px] border border-[#d6d6d6] bg-white px-4 py-4 max-[360px]:grid-cols-[minmax(0,1fr)_76px] max-[360px]:gap-3 max-[360px]:px-3">
           <div className="min-w-0">
@@ -278,6 +283,7 @@ function ArchivedReportPage({ items = aiReportData, babyName = aiReportBaby.name
           </div>
           <img src="/ai-report-mascot.svg" alt="BABI 코끼리 캐릭터" width="96" height="115" className="h-[115px] w-full object-contain max-[360px]:h-24" />
         </section>
+        {!onBack && babyId !== undefined && !summary && !missing && !error && <LoadingSkeleton variant="inline" label="리포트 요약 로딩 중" />}
         {(onBack ? comment : summary) && <section aria-label="리포트 요약" className="mt-4 rounded-[17px] border border-[#d6d6d6] bg-white p-4 text-sm leading-6 whitespace-pre-line"><h2 className="mb-2 font-medium">리포트 요약</h2>{onBack ? comment : summary}</section>}
         {!onBack && !summary && (missing || error || babyId === undefined) && <p role={error ? 'alert' : 'status'} className="mt-3 text-center text-xs text-[#78848f]">{babyId === undefined ? '로그인한 뒤 아기를 선택해주세요.' : missing ? '이 날짜의 리포트가 없어요.' : error}</p>}
       </div>

@@ -84,11 +84,11 @@ export default function CryAnalysisView({ babyId }: { babyId?: number }) {
     },
   });
 
-  if (analyzing || result.length > 0) {
+  if (analyzing || saving || result.length > 0) {
     const best = result[0];
     const preview = best && resultDisplay[best.label];
-    return <section aria-label="울음소리 분석" aria-busy={analyzing} className="care-view relative">
-      {analyzing ? <CareSkeleton /> : best && <>
+    return <section aria-label="울음소리 분석" aria-busy={analyzing || saving} className="care-view relative">
+      {analyzing || saving ? <CareSkeleton result /> : best && <>
         <h1>분석을 완료했어요!</h1>
         <div className="care-card">
           <div className="care-item-preview">
@@ -128,39 +128,14 @@ export default function CryAnalysisView({ babyId }: { babyId?: number }) {
         aria-busy={analyzing}
         className={`babi-screen babi-screen--voice babi-screen--voice-home babi-screen--voice-${recording ? "recording" : "idle"}`}
       >
-        <div
-          role="tablist"
-          aria-label="음성 기능 선택"
-          className="babi-voice-tabs"
-          inert={recording}
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={false}
-            onClick={() => navigate("/voice-record")}
-            className=""
-          >
-            음성기록
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={true}
-            className="is-active"
-          >
-            울음소리 분석
-          </button>
+        {recording
+          ? <CareToast key="recording" message="듣는 중…" persistent />
+          : (analysisError || error) && <CareToast key={analysisError || error} message={analysisError || error || ""} tone="error" />}
+        <div className="voice-home-intro">
+          <h1>울음소리 분석</h1>
+          <p>울음소리를 5초간 들려주세요.</p>
+          <div className="voice-home-example voice-home-example--solo"><img src="/redesign/babi-wave.png" alt="" /></div>
         </div>
-
-        <div className="babi-voice-mascot" style={{ top: "14%" }}>
-          <img src="/voice-record-mascot.png" alt="BABI 코끼리 캐릭터" className="babi-mascot" />
-        </div>
-
-        {!recording && <h2 className="babi-voice-title">
-          <span>울음소리를</span>
-          <span>분석해드릴게요!</span>
-        </h2>}
 
         <div className="babi-voice-controls">
           <button
@@ -182,15 +157,7 @@ export default function CryAnalysisView({ babyId }: { babyId?: number }) {
             <MicIcon />
           </button>
 
-          <p
-            id="cry-record-hint"
-            className={`babi-voice-hint ${analysisError || error ? "babi-voice-hint--error" : ""}`}
-            role={analysisError || error ? "alert" : "status"}
-          >
-            {analysisError || error || (recording ? "5초 동안 녹음하고 있어요."
-              : analyzing ? "울음소리를 분석하고 있어요." : "버튼을 눌러 울음 분석을 시작하세요")}
-          </p>
-
+          <p id="cry-record-hint" className="babi-voice-hint">눌러서 분석하기</p>
         </div>
       </section>
     );

@@ -35,6 +35,7 @@ const cases = [
   ['../../domain/ai-report/aiReportApi.ts', 'getDailyReport', [1, '2026-11-16'], 'GET', '/babies/1/daily-reports/2026-11-16', undefined, { reportId: 1 }, true],
   ['../../domain/ai-report/aiReportApi.ts', 'updateDailyReport', [1, '2026-11-16', '수정 요약'], 'PATCH', '/babies/1/daily-reports/2026-11-16', { summary: '수정 요약' }, { reportId: 1 }, true],
   ['../../domain/ai-report/aiReportApi.ts', 'deleteDailyReport', [1, '2026-11-16'], 'DELETE', '/babies/1/daily-reports/2026-11-16', undefined, null, true],
+  ['../../domain/handoff/api.ts', 'askHandoverQuestion', [1, '오늘 수유량은 얼마야?', new AbortController().signal], 'POST', '/babi/api/babies/1/handover-briefings/questions', { question: '오늘 수유량은 얼마야?' }, { recordDate: '2026-12-13', answer: '오늘 수유량은 180mL예요.' }, true],
 ]
 
 for (const [file, name, args, method, path, body, data, auth] of cases) {

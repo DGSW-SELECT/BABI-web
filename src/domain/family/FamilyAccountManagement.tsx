@@ -1,3 +1,4 @@
+import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
 import { getCurrentUserId } from "../../global/api/sessionClient";
 import { Link } from "react-router";
 import FamilyPageHeader from "./FamilyPageHeader";
@@ -116,7 +117,7 @@ function ConnectedFamily({ token, selectedBabyId, onBabyChange }: { token: strin
         <div className="px-[30px] pt-8">
           {error ? (
             <p role="alert" className="mt-5">{error} <button className="underline" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>다시 시도</button></p>
-          ) : <p role="status" className="mt-5">아기 목록을 불러오는 중이에요.</p>}
+          ) : <LoadingSkeleton variant="list" label="아기 목록 로딩 중" />}
         </div>
       ) : (
         <BabyMembers
@@ -212,7 +213,7 @@ function BabyMembers({ baby, token }: {
           ) : null}
           {!token ? <p className="mt-5 rounded-[13px] border border-[#d7d7d7] bg-white p-4 text-sm text-[#706d6d]">로그인하면 보호자 목록을 볼 수 있어요.</p>
             : error ? <p role="alert" className="mt-5">{error} <button className="underline" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>다시 시도</button></p>
-            : members === null ? <p role="status" className="mt-5">보호자 목록을 불러오는 중이에요.</p>
+            : members === null ? <LoadingSkeleton variant="list" label="보호자 목록 로딩 중" />
             : members.length === 0 && <p className="mt-5">표시할 보호자가 없어요.</p>}
           <ul className="mt-5 space-y-[15px]" aria-label="보호자 목록">
             {members?.map((member, index) => (

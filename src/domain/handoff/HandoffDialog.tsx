@@ -35,7 +35,7 @@ export default function HandoffDialog({ babyId, onClose, onDelivered, height, of
       }}
       style={mode ? { top: offsetTop, height: height || '100dvh' } : undefined}
       className={`fixed overflow-hidden border-0 bg-white p-0 text-[#121212] shadow-xl outline-none backdrop:bg-[#1e2d49]/55 ${mode ? 'inset-x-0 m-0 mx-auto max-h-none w-full max-w-[402px] rounded-none' : 'inset-0 m-auto w-[calc(100%_-_32px)] max-w-[310px] rounded-2xl'}`}>
-      {mode ? <HandoffPage key={mode} mode={mode} babyId={babyId} onClose={onClose} onDelivered={onDelivered} /> : <>
+      {mode ? <HandoffPage key={`${mode}:${babyId ?? ''}`} mode={mode} babyId={babyId} onClose={onClose} onDelivered={onDelivered} /> : <>
         <div className="relative px-5 py-[17px] text-center text-[#1e2d49]">
           <button type="button" onClick={onClose} aria-label="인수인계 닫기"
             className="absolute top-1 right-1 flex size-8 cursor-pointer items-center justify-center rounded-full text-lg text-[#68777e] hover:bg-[#f3f6f7] focus-visible:outline-2 focus-visible:outline-[#399fff]">×</button>

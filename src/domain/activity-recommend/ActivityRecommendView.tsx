@@ -1,3 +1,4 @@
+import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
 import Mascot from "../../shared/components/Mascot";
 import { useEffect, useState } from "react";
 import { fetchRecommendations } from "./api";
@@ -30,7 +31,7 @@ export default function ActivityRecommendView({ onStartActivity }: Props) {
             <button className="babi-btn babi-btn--dark" onClick={() => { setApiError(null); setRetry((n) => n + 1); }}>다시 시도</button>
           </>
         ) : (
-          <p className="babi-hint">불러오는 중…</p>
+          <LoadingSkeleton label="활동 추천 로딩 중" />
         )}
       </section>
     );
@@ -72,7 +73,7 @@ export default function ActivityRecommendView({ onStartActivity }: Props) {
       ))}
       </div>
 
-      <button className="babi-btn babi-btn--grey" onClick={() => { setApiError(null); setPage((p) => p + 1); }}>
+      <button className="babi-btn babi-btn--grey" onClick={() => { setApiError(null); setData(null); setPage((p) => p + 1); }}>
         다른 활동 추천받기
       </button>
     </section>

@@ -1,8 +1,9 @@
+import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { handoffRecords } from './handoffData'
 import { ApiError } from '../../global/api/sessionClient'
-import { createBriefing, createMemo, getLatestBriefing, getLatestMemo } from './api'
+import { askHandoverQuestion, createBriefing, createMemo, getLatestBriefing, getLatestMemo } from './api'
 import type { HandoffMessage } from './handoffData'
 
 type HandoffPageProps = {
@@ -13,7 +14,7 @@ type HandoffPageProps = {
 }
 
 export default function HandoffPage({ mode, babyId, onClose, onDelivered }: HandoffPageProps) {
-  const isChecking = mode === 'send'
+  const isSending = mode === 'send'
   const titleRef = useRef<HTMLHeadingElement>(null)
   const chatRef = useRef<HTMLDivElement>(null)
   const [input, setInput] = useState('')
@@ -21,19 +22,24 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
   const [summary, setSummary] = useState<string | null>(null)
   const [memo, setMemo] = useState('')
   const [error, setError] = useState('')
+  const [pendingQuestion, setPendingQuestion] = useState('')
+  const [questionError, setQuestionError] = useState('')
+  const questionRequest = useRef<AbortController | null>(null)
   const saving = useRef(false)
   const briefingCreated = useRef(false)
-  const [messages, setMessages] = useState<HandoffMessage[]>(() => isChecking ? [{ sender: 'babi', texts: ['다음 보호자에게 남길 내용을 추가해주세요.'] }] : [
-    { sender: 'babi', texts: ['오늘 남겨진 돌봄 내용을 정리해서 전달드릴게요.'] },
-  ])
-  const initialMessageCount = useRef(messages.length)
+  const [messages, setMessages] = useState<HandoffMessage[]>([])
+  const [loadedBabyId, setLoadedBabyId] = useState<number>();
+  const loading = babyId !== undefined && loadedBabyId !== babyId;
 
   useEffect(() => { titleRef.current?.focus() }, [])
   useEffect(() => {
-    if (messages.length <= initialMessageCount.current) return
+    return () => questionRequest.current?.abort()
+  }, [])
+  useEffect(() => {
+    if (!messages.length && !pendingQuestion && !questionError) return
     const chat = chatRef.current
     if (chat) chat.scrollTo({ top: chat.scrollHeight, behavior: 'smooth' })
-  }, [messages.length])
+  }, [messages.length, pendingQuestion, questionError, loading])
 
   useEffect(() => {
     if (babyId === undefined) return
@@ -42,27 +48,59 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
       if (controller.signal.aborted || (failure instanceof ApiError && failure.status === 404)) return
       setError(failure instanceof Error ? failure.message : '인수인계 정보를 불러오지 못했어요.')
     }
-    void getLatestBriefing(babyId, controller.signal).then((briefing) => {
+    const briefingRequest = getLatestBriefing(babyId, controller.signal).then((briefing) => {
       if (!controller.signal.aborted) setSummary(briefing?.summary ?? '')
     }).catch(handleError)
-    void getLatestMemo(babyId, controller.signal).then((record) => {
+    const memoRequest = getLatestMemo(babyId, controller.signal).then((record) => {
       if (!controller.signal.aborted) setMemo(record?.content ?? '')
     }).catch(handleError)
+    void Promise.allSettled([briefingRequest, memoRequest]).then(() => {
+      if (!controller.signal.aborted) setLoadedBabyId(babyId);
+    });
     return () => controller.abort()
   }, [babyId])
 
-  function sendMessage(event: FormEvent<HTMLFormElement>) {
+  async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const text = input.trim()
-    if (!text) return
-    setMessages((previous) => [...previous,
-      { sender: 'me', texts: [text] },
-      { sender: 'babi', texts: [isChecking
-        ? '추가 메모에 반영했어요. 내용을 확인한 뒤 저장해주세요.'
-        : 'AI 답변은 아직 연결 전이에요. 지금은 아래 돌봄 요약과 전달 메모를 확인할 수 있어요.'] },
-    ])
-    if (isChecking) setNote((previous) => previous ? `${previous}\n${text}` : text)
+    if (!text || questionRequest.current) return
+    if (isSending) {
+      setMessages((previous) => [...previous,
+        { sender: 'me', texts: [text] },
+        { sender: 'babi', texts: ['추가 메모에 반영했어요. 내용을 확인한 뒤 저장해주세요.'] },
+      ])
+      setNote((previous) => previous ? `${previous}\n${text}` : text)
+      setInput('')
+      return
+    }
+
+    if (babyId === undefined) {
+      setQuestionError('로그인한 뒤 아기를 선택해주세요.')
+      return
+    }
+
+    const controller = new AbortController()
+    questionRequest.current = controller
+    setQuestionError('')
+    setPendingQuestion(text)
     setInput('')
+    try {
+      const result = await askHandoverQuestion(babyId, text, controller.signal)
+      if (controller.signal.aborted) return
+      const answer = typeof result?.answer === 'string' ? result.answer.trim() : ''
+      if (!answer) throw new Error('바비의 답변을 받지 못했어요. 다시 시도해주세요.')
+      setMessages((previous) => [...previous,
+        { sender: 'me', texts: [text] },
+        { sender: 'babi', texts: [answer] },
+      ])
+    } catch (failure) {
+      if (controller.signal.aborted) return
+      setInput((current) => current || text)
+      setQuestionError(failure instanceof Error ? failure.message : '질문에 답하지 못했어요. 잠시 후 다시 시도해주세요.')
+    } finally {
+      questionRequest.current = null
+      if (!controller.signal.aborted) setPendingQuestion('')
+    }
   }
 
   async function saveBriefing() {
@@ -96,6 +134,18 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
     }
   }
 
+  const conversation = (
+    <div role="log" aria-label="인수인계 대화" aria-relevant="additions" className={isSending ? 'space-y-5' : 'mt-5 space-y-5 empty:hidden'}>
+      {isSending && <ChatMessage message={{ sender: 'babi', texts: ['다음 보호자에게 남길 내용을 추가해주세요.'] }} />}
+      {messages.map((message, index) => <ChatMessage key={index} message={message} />)}
+      {pendingQuestion && <>
+        <ChatMessage message={{ sender: 'me', texts: [pendingQuestion] }} />
+        <p role="status" className="text-sm text-[#526685]">바비가 답변을 준비하고 있어요…</p>
+      </>}
+      {questionError && <p role="alert" className="text-sm text-[#526685]">{questionError}</p>}
+    </div>
+  )
+
   return (
     <main className="mobile-handoff-page flex h-full min-h-0 flex-col overflow-hidden bg-[#f7f8f9] text-[#121212]" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
       <header className="relative flex min-h-14 shrink-0 items-center justify-center px-5">
@@ -103,22 +153,23 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
           className="absolute left-5 flex size-9 cursor-pointer items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-[#8d8aff]">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><path d="m14 5-7 7 7 7" /></svg>
         </button>
-        <h1 ref={titleRef} tabIndex={-1} className="text-[22px] font-medium outline-none">{isChecking ? "인계 작성" : "인수 내용 확인"}</h1>
+        <h1 ref={titleRef} tabIndex={-1} className="text-[22px] font-medium outline-none">{isSending ? "인계 작성" : "인수 내용 확인"}</h1>
       </header>
       <div ref={chatRef} data-input-scroll-container className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-4 pb-5 max-[360px]:px-4">
         <div className="mobile-handoff-brand"><img src="/ai-report-mascot.svg" alt="" /> BABI</div>
-        <div role="log" aria-label="인수인계 대화" aria-live="polite" aria-relevant="additions" className="space-y-5">
-          {messages.map((message, index) => <ChatMessage key={index} message={message} />)}
-          {!isChecking && summary && <ChatMessage message={{ sender: 'babi', texts: summary.split(/\r?\n/).filter(Boolean) }} />}
-        </div>
-        <section aria-label={isChecking ? '다음 보호자에게 남길 내용' : '전달받은 돌봄 요약'} className="mt-6 rounded-xl bg-[#eceefa] p-3">
+        {loading ? <LoadingSkeleton variant="list" label="인수인계 정보 로딩 중" /> : <>
+        {isSending ? conversation : <div className="space-y-5">
+          <ChatMessage message={{ sender: 'babi', texts: ['오늘 남겨진 돌봄 내용을 정리해서 전달드릴게요.'] }} />
+          {summary && <ChatMessage message={{ sender: 'babi', texts: summary.split(/\r?\n/).filter(Boolean) }} />}
+        </div>}
+        <section aria-label={isSending ? '다음 보호자에게 남길 내용' : '전달받은 돌봄 요약'} className="mt-6 rounded-xl bg-[#eceefa] p-3">
           <h2 className="mb-3 flex items-center gap-2 text-xs font-medium text-[#625bd1]">
             <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#d9d4ff] text-[#292449]">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V2h6v2M9 9h6M9 13h6M9 17h6" /></svg>
             </span>
-            {isChecking ? '전달할 내용' : '오늘 육아 내용'}
+            {isSending ? '전달할 내용' : '오늘 육아 내용'}
           </h2>
-          {isChecking ? <div className="rounded-xl bg-white px-4 py-3 text-xs leading-5 whitespace-pre-wrap wrap-anywhere">
+          {isSending ? <div className="rounded-xl bg-white px-4 py-3 text-xs leading-5 whitespace-pre-wrap wrap-anywhere">
             <p>{note || '다음 보호자에게 전할 특이사항을 입력해주세요.'}</p>
           </div> : <>
             <div className="grid grid-cols-2 gap-2 rounded-xl bg-white p-2">
@@ -133,24 +184,26 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
           </>}
         </section>
         {error && <p role="alert" className="mt-3 text-xs">{error}</p>}
+        </>}
+        {!isSending && conversation}
       </div>
       <div className="mobile-handoff-toolbar shrink-0 border-t border-[#e5e7eb] px-6 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] max-[360px]:px-4">
         <form onSubmit={sendMessage} className="flex min-h-14 items-center gap-2 rounded-xl border border-[#b9b7ff] bg-[#eef0fb] py-1 pl-4 pr-1 focus-within:outline-2 focus-within:outline-[#8d8aff]">
-          <textarea value={input} rows={1} aria-label={isChecking ? '추가할 내용' : '인수인계 질문'}
-            placeholder={isChecking ? '바꾸거나 추가할 내용을 입력해 주세요' : '바비에게 물어보세요!'} enterKeyHint="send"
+          <textarea value={input} rows={1} maxLength={isSending ? undefined : 300} aria-label={isSending ? '추가할 내용' : '인수인계 질문'}
+            placeholder={isSending ? '바꾸거나 추가할 내용을 입력해 주세요' : '바비에게 물어보세요!'} enterKeyHint="send"
             onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => {
               if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                 event.preventDefault()
                 event.currentTarget.form?.requestSubmit()
               }
             }} className="min-w-0 flex-1 resize-none bg-transparent py-2 text-base leading-6 outline-none placeholder:text-sm placeholder:text-[#92979d]" />
-          <button type="submit" disabled={!input.trim()} aria-label="메시지 보내기" onPointerDown={(event) => event.preventDefault()}
+          <button type="submit" disabled={!input.trim() || Boolean(pendingQuestion)} aria-label="메시지 보내기" onPointerDown={(event) => event.preventDefault()}
             className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#121212] hover:bg-[#e0e3fa] focus-visible:outline-2 focus-visible:outline-[#8d8aff] disabled:cursor-default disabled:text-[#a5aab5]">
             <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true"><path d="m3 10 18-7-7 18-3-8-8-3ZM11 13 21 3" /></svg>
           </button>
         </form>
-        <button data-primary type="button" onClick={isChecking ? saveBriefing : onClose}
-          className="mt-2 min-h-[54px] w-full cursor-pointer rounded-xl bg-[#121212] text-sm text-white hover:bg-[#292929] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8d8aff]">{isChecking ? '이 내용으로 전달하기' : '확인했어요'}</button>
+        <button data-primary type="button" disabled={isSending && loading} onClick={isSending ? saveBriefing : onClose}
+          className="mt-2 min-h-[54px] w-full cursor-pointer rounded-xl bg-[#121212] text-sm text-white hover:bg-[#292929] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8d8aff]">{isSending ? '이 내용으로 전달하기' : '확인했어요'}</button>
       </div>
     </main>
   )
