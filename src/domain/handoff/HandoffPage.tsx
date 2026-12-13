@@ -30,6 +30,8 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
   const [messages, setMessages] = useState<HandoffMessage[]>([])
   const [loadedBabyId, setLoadedBabyId] = useState<number>();
   const loading = babyId !== undefined && loadedBabyId !== babyId;
+  const summaryLines = summary?.split(/\r?\n/).filter(Boolean) ?? []
+  const cardSummaryLines = summaryLines.map((line) => line.replace(/^\s*(?:[-+*•]\s+)?/, ''))
 
   useEffect(() => { titleRef.current?.focus() }, [])
   useEffect(() => {
@@ -160,7 +162,7 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
         {loading ? <LoadingSkeleton variant="list" label="인수인계 정보 로딩 중" /> : <>
         {isSending ? conversation : <div className="space-y-5">
           <ChatMessage message={{ sender: 'babi', texts: ['오늘 남겨진 돌봄 내용을 정리해서 전달드릴게요.'] }} />
-          {summary && <ChatMessage message={{ sender: 'babi', texts: summary.split(/\r?\n/).filter(Boolean) }} />}
+          {summaryLines.length > 0 && <ChatMessage message={{ sender: 'babi', texts: summaryLines }} />}
         </div>}
         <section aria-label={isSending ? '다음 보호자에게 남길 내용' : '전달받은 돌봄 요약'} className="mt-6 rounded-xl bg-[#eceefa] p-3">
           <h2 className="mb-3 flex items-center gap-2 text-xs font-medium text-[#625bd1]">
@@ -177,7 +179,7 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
                 <h3 className="flex flex-wrap items-center gap-1 text-[11px] font-medium">
                   <CareIcon type={record.type} /><span>{record.name}</span>
                 </h3>
-                <p className="mt-2 text-[11px] leading-4 text-[#68727b]">{summary?.split(/\r?\n/).find((line) => line.startsWith(record.name + ':') || line.startsWith(record.name + '：'))?.slice(record.name.length + 1).trim() || '요약에 항목 없음'}</p>
+                <p className="mt-2 text-[11px] leading-4 text-[#68727b]">{cardSummaryLines.find((line) => line.startsWith(record.name + ':') || line.startsWith(record.name + '：'))?.slice(record.name.length + 1).trim() || '요약에 항목 없음'}</p>
               </article>)}
             </div>
             {memo && <div className="mt-3 rounded-xl bg-white px-3 py-3 text-xs leading-5 whitespace-pre-wrap wrap-anywhere"><h3 className="mb-1 font-semibold">이번 돌봄에서 챙길 것</h3>{memo}</div>}

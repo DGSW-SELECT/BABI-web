@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import {
   HashRouter,
   Link,
+  NavLink,
   Navigate,
   Route,
   Routes,
@@ -161,7 +162,8 @@ function AppLayout() {
   }
 
   const showHeaderPreview = ENABLE_HEADER_PREVIEW && headerPreviewPaths.includes(pathname);
-  const redesignCare = ["/voice-record", "/cry-analysis", "/care-record"].includes(pathname);
+  const showHomeTabs = pathname === "/voice-record" || pathname === "/cry-analysis";
+  const redesignCare = showHomeTabs || pathname === "/care-record";
   const showMobileTitle = pathname === "/family";
   const isCalendarForm = ["/schedule", "/growth", "/vaccination"].some((path) => pathname.startsWith(path + "/"));
   const showHeader = redesignCare || pathname.startsWith("/ai-report") || showHeaderPreview;
@@ -233,9 +235,15 @@ function AppLayout() {
           home={redesignCare}
         />
       </div>
+      {showHomeTabs && (
+        <nav className="babi-voice-tabs" aria-label="홈 기능">
+          <NavLink to="/voice-record" end>음성 기록</NavLink>
+          <NavLink to="/cry-analysis" end>울음소리 분석</NavLink>
+        </nav>
+      )}
       {showMobileTitle && <header className="mobile-page-heading"><h1>마이페이지</h1></header>}
       {handoffToast > 0 && <CareToast key={handoffToast} message="인계 내용을 전달했어요" tone="success" />}
-      <div className="min-h-0 flex-1 overflow-hidden">
+      <div data-home-mode={showHomeTabs || undefined} className="min-h-0 flex-1 overflow-hidden">
         <Routes>
           <Route path="/" element={<Navigate to="/voice-record" replace />} />
           <Route path="/voice-record" element={activeBabyId && !myPageLoading

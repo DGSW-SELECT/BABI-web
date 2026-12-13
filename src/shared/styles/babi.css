@@ -93,10 +93,28 @@ body{display:block;place-items:initial;min-width:0;margin:0;background:#E9ECEF;c
 }
 .babi-voice-mascot{position:absolute;top:10%;left:50%;width:180px;transform:translateX(-50%)}
 .babi-voice-mascot .babi-mascot{max-width:100%;margin:0}
-.babi-voice-tabs{position:absolute;z-index:10;top:7%;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:1fr 1fr;width:min(320px,calc(100% - 48px));height:48px;padding:2px;border:1px solid #d6d6d6;border-radius:18px;background:#fff}
-.babi-voice-tabs button{min-width:0;border:1px solid transparent;border-radius:15px;background:transparent;color:#68a9e8;font-family:inherit;font-size:15px;font-weight:600;line-height:1;cursor:pointer}
-.babi-voice-tabs button.is-active{border-color:#82bcfa;background:#e6f2fc;color:#55a0e8}
-.babi-voice-tabs button:focus-visible{outline:2px solid #5a9fe0;outline-offset:1px}
+.babi-voice-tabs {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  gap: clamp(8px, 4vw, 22px);
+  margin-top: 22px;
+}
+.babi-voice-tabs a {
+  display: grid;
+  min-height: 44px;
+  place-items: center;
+  padding-inline: 12px;
+  color: var(--app-muted);
+  font-size: 15px;
+  text-underline-offset: 7px;
+}
+.babi-voice-tabs a[aria-current="page"] {
+  color: var(--app-ink);
+  font-weight: 700;
+  text-decoration: underline 2px var(--app-blue);
+}
+.babi-voice-tabs a:focus-visible { outline: 2px solid var(--app-blue); }
 .babi-screen--voice-home .babi-voice-title {
   position:absolute;top:45%;left:20px;right:20px;margin:0;
   font-family:'BabiAggro',sans-serif;
