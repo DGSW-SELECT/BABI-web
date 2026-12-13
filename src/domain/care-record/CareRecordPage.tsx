@@ -1,3 +1,4 @@
+import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocation } from "react-router";
 import DateTimeSheet from "../../shared/components/DateTimeSheet";
@@ -165,14 +166,14 @@ export default function CareRecordPage({
                     category={item.name}
                     dateKey={dateKey}
                     pending={pending || !babyId}
-                    onSave={async (date, selection, value, memo) => {
+                    onSave={async (input) => {
                       if (!babyId || saving.current) return;
                       saving.current = true;
                       setPending(true);
                       setSaveError("");
                       try {
-                        await createCareRecord(babyId, item.name, date, selection, value, memo);
-                        setDateKey(recordDateKey(date));
+                        await createCareRecord(babyId, input);
+                        setDateKey(recordDateKey(input.category === "수면" ? input.start : input.date));
                         setRecords([]);
                         setLoading(true);
                         setListError("");
@@ -205,7 +206,6 @@ export default function CareRecordPage({
               setRecords([]); setListError(""); setLoading(Boolean(babyId)); setDateKey(key);
             }} />}
             {!babyId && <p role="status">로그인하고 아기를 등록하거나 선택해주세요.</p>}
-            {loading && <p role="status">기록을 불러오는 중이에요.</p>}
             {listError && <p role="alert">{listError}</p>}
             <nav
               className="record-category-tabs record-filters"
@@ -234,7 +234,7 @@ export default function CareRecordPage({
               aria-label="기록 목록"
               tabIndex={0}
             >
-              <div className="record-timeline">
+              {loading ? <LoadingSkeleton variant="list" label="육아 기록 로딩 중" /> : <div className="record-timeline">
                 {recordDates.map((date) => {
                   const group = visibleRecords.filter(
                     (record) => record.date === date,
@@ -281,7 +281,7 @@ export default function CareRecordPage({
                     )
                   );
                 })}
-              </div>
+              </div>}
             </div>
             <button
               className="record-add-button"

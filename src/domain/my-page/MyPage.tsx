@@ -1,3 +1,4 @@
+import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { logout, withdrawAccount } from '../auth/authApi'
@@ -22,7 +23,7 @@ type MyPageProps = {
   onCreateBaby: (input: BabyInput) => Promise<void>
   onGroupChanged: (left?: boolean) => void
 }
-type MyPageDialog = { type: 'baby' | 'create' | 'invite' | 'profile' | 'notifications' | 'about' } | { type: 'member'; userId: number } | { type: 'transfer' | 'leave' | 'withdraw' }
+type MyPageDialog = { type: 'baby' | 'create' | 'invite' | 'profile' | 'notifications' | 'about' | 'logout' } | { type: 'member'; userId: number } | { type: 'transfer' | 'leave' | 'withdraw' }
 const inputClass = 'mt-2 min-h-11 w-full min-w-0 rounded-xl border border-[#d6d6d6] bg-white px-3 py-2 text-base text-[#121212] outline-none placeholder:text-[#92979d] focus:border-[#7895bb] focus:ring-1 focus:ring-[#7895bb]'
 const smallButtonClass = 'flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 text-xs font-medium text-[#6687ad] focus-visible:outline-2 focus-visible:outline-[#7895bb]'
 
@@ -61,7 +62,7 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
   return (
     <main aria-label="마이페이지" className="mobile-my-page flex h-full min-h-0 flex-col bg-[#f7f8f9] text-[#121212]">
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-7 pb-8 max-[360px]:px-4">
-      <section aria-label="내 프로필" className="mb-5">
+      {!loading && <section aria-label="내 프로필" className="mb-5">
         <button type="button" className="mobile-profile-card w-full rounded-[17px] text-left" onClick={() => setDialog({ type: 'profile' })}>
           <div className="flex items-center gap-3.5">
             <Avatar name={deviceProfile.name || profile?.name || '나'} photoUrl={deviceProfile.photoUrl} />
@@ -74,8 +75,8 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
             <ChevronIcon />
           </div>
         </button>
-      </section>
-        {loading ? <p role="status" className="py-8 text-center text-sm text-[#78848f]">아기와 멤버 정보를 불러오는 중…</p>
+      </section>}
+        {loading ? <LoadingSkeleton variant="list" label="아기와 멤버 정보 로딩 중" />
           : error ? <div className="space-y-3 rounded-[17px] border border-[#d6d6d6] bg-white p-4">
             <p role="alert" className="text-sm text-red-700">{error}</p>
             {userId === null ? <Link to="/login" className={smallButtonClass}>로그인하기</Link> : <button type="button" onClick={onRetry} className={smallButtonClass}>다시 불러오기</button>}
@@ -119,18 +120,12 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
             <p className="text-sm text-[#8b9298]">아기를 등록하면 함께 돌보는 멤버를 관리할 수 있어요.</p>
             <button type="button" onClick={() => setDialog({ type: 'create' })} className="min-h-11 w-full rounded-xl bg-[#121212] text-sm text-white">아기 등록</button>
           </div>}
-        <section aria-label="설정" className="mt-6">
-          <h2 className="text-base font-semibold">설정</h2>
-          <button type="button" className="mobile-settings-row" onClick={() => setDialog({type: 'notifications'})}>알림 설정</button>
-          <button type="button" className="mobile-settings-row" onClick={() => setDialog({type: 'about'})}>앱 정보</button>
-        </section>
         <section aria-label="계정과 그룹 관리" className="mt-6 text-sm">
           <h2 className="text-base font-semibold">계정과 그룹 관리</h2>
           <Link to="/invite" className="mobile-settings-row">초대 코드로 다른 그룹 참여</Link>
-          {data && <Link to="/family/manage" className="mobile-settings-row">가족 계정 관리</Link>}
           {isAdmin && data && data.members.length > 1 && <button type="button" className={smallButtonClass} onClick={() => setDialog({ type: 'transfer' })}>관리자 이전</button>}
           {data && !isAdmin && <button type="button" className={smallButtonClass} onClick={() => setDialog({ type: 'leave' })}>그룹 나가기</button>}
-          <button type="button" className="mobile-settings-row" disabled={accountPending} onClick={signOut}>{accountPending ? '로그아웃 중…' : '로그아웃'}</button>
+          <button type="button" className="mobile-settings-row" disabled={accountPending} onClick={() => setDialog({ type: 'logout' })}>{accountPending ? '로그아웃 중…' : '로그아웃'}</button>
           {accountError && <p role="alert" className="text-xs text-red-700">{accountError}</p>}
           <button type="button" className="mobile-settings-row" onClick={() => setDialog({ type: 'withdraw' })}>회원 탈퇴</button>
         </section>
@@ -145,10 +140,18 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
       {dialog?.type === 'about' && <Modal title="앱 정보" variant="sheet" onClose={() => setDialog(null)}>
         <p className="text-sm">BABI · AI 공동육아비서</p>
       </Modal>}
+      {dialog?.type === 'logout' && <Modal title="로그아웃" onClose={() => setDialog(null)}>
+        <p className="text-sm leading-6 text-[#526687]">로그아웃할까요? 다시 이용하려면 로그인해야 해요.</p>
+        {accountError && <p role="alert" className="mt-3 text-sm text-red-700">{accountError}</p>}
+        <div className="mt-5 flex gap-3">
+          <button type="button" disabled={accountPending} onClick={() => setDialog(null)} className="min-h-11 flex-1 rounded-xl border border-[#d6e1f5] bg-white text-sm font-semibold text-[#526687] disabled:opacity-50">취소</button>
+          <button type="button" disabled={accountPending} onClick={signOut} className="min-h-11 flex-1 rounded-xl bg-[#405eae] text-sm font-semibold text-white disabled:opacity-50">{accountPending ? '로그아웃 중…' : '로그아웃'}</button>
+        </div>
+      </Modal>}
       {dialog?.type === 'baby' && data && isAdmin && <BabyDialog baby={data.baby} onClose={() => setDialog(null)} onSave={saveBaby} />}
       {dialog?.type === 'create' && <BabyDialog onClose={() => setDialog(null)} onSave={addBaby} />}
       {member && data && <Modal title="멤버 정보" subtitle={member.userId === data.ownerId ? '관리자' : '멤버'} onClose={() => setDialog(null)}>
-        <div className="mb-5 flex items-center gap-3"><Avatar name={member.name} photoUrl="" /><p className="text-base font-medium">{member.name}</p></div>
+        <div className="mb-5 flex items-center gap-3"><Avatar name={member.name} photoUrl={member.userId === userId ? deviceProfile.photoUrl : ''} /><p className="text-base font-medium">{member.name}</p></div>
         <dl className="space-y-4 text-sm">
           <InfoRow label="이메일" value={member.email || '미등록'} />
           <InfoRow label="관계·돌봄 시간" value="미등록" />
@@ -241,6 +244,7 @@ function BabyDialog({ baby, onClose, onSave }: { baby?: BabyProfileInput; onClos
     <form onSubmit={save} className="space-y-4">
       <fieldset disabled={pending || photoPending} className="space-y-4">
         {baby && <div className="flex flex-col items-center gap-3 pb-2">
+          {photoPending && <LoadingSkeleton variant="inline" label="사진 로딩 중" />}
           <button type="button" aria-label="아기 프로필 사진 변경" onClick={() => photoInput.current?.click()}
             className="relative cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-[#7895bb]">
             <Avatar name={baby.name} photoUrl={photoUrl} baby />
@@ -248,7 +252,7 @@ function BabyDialog({ baby, onClose, onSave }: { baby?: BabyProfileInput; onClos
           </button>
           <input ref={photoInput} type="file" accept="image/*" aria-label="아기 프로필 사진 선택" className="sr-only" onChange={(event) => void selectPhoto(event.target.files?.[0])} />
           <div className="flex items-center gap-4 text-xs text-[#6687ad]">
-            <button type="button" onClick={() => photoInput.current?.click()}>{photoPending ? '사진을 불러오는 중…' : '사진 변경'}</button>
+            <button type="button" onClick={() => photoInput.current?.click()}>사진 변경</button>
             {photoUrl && <button type="button" onClick={() => setPhotoUrl('')}>사진 삭제</button>}
           </div>
         </div>}
@@ -259,8 +263,8 @@ function BabyDialog({ baby, onClose, onSave }: { baby?: BabyProfileInput; onClos
         </div>
       </fieldset>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      <div className="flex gap-2 border-t border-[#eef0f2] pt-3">
-        <button type="button" onClick={close} disabled={pending || photoPending} className="min-h-11 flex-1 rounded-xl border border-[#d6d6d6] text-sm">취소</button>
+      <div className="grid grid-cols-[minmax(80px,1fr)_minmax(0,2fr)] gap-2 border-t border-[#eef0f2] pt-3">
+        <button type="button" onClick={close} disabled={pending || photoPending} className="rounded-[17px] border border-[#c9d5ed] bg-white text-sm font-semibold whitespace-nowrap">취소</button>
         <button type="submit" disabled={pending || photoPending} className="babi-primary">{pending ? '저장 중…' : baby ? '저장하기' : '등록'}</button>
       </div>
     </form>

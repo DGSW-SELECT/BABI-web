@@ -30,7 +30,7 @@ export default function GrowthPage({ records }: GrowthPageProps) {
             <button className="mobile-calendar-add" type="button" aria-label="성장 기록 추가" onClick={() => navigate('/growth/new')}>+</button>
           </div>
           {measurements.map(record => <button type="button" key={record.id} className="mobile-calendar-row"
-            onClick={() => navigate(`/growth/${record.id}/edit`)}>
+            onClick={() => navigate(`/growth/${record.id}`)}>
             <span>{formatMeasurementDate(record.date)}</span>
             <strong>{record[selectedType]} {growthLabels[selectedType].unit}</strong>
           </button>)}
@@ -116,8 +116,8 @@ function GrowthTooltip({ record, onClose }: { record: GrowthRecord; onClose: () 
       </dl>
       <p className="mt-2 font-semibold">메모</p>
       <p className="mt-1 max-h-20 overflow-y-auto overscroll-contain whitespace-pre-wrap wrap-anywhere text-[#657169]">{record.memo?.trim() || '메모 없음'}</p>
-      <button type="button" onClick={(event) => { event.stopPropagation(); navigate(`/growth/${record.id}/edit`) }}
-        className="mt-3 min-h-9 w-full cursor-pointer rounded-xl bg-[#121212] text-xs font-medium text-white hover:bg-[#292929] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#405eae]">수정하기</button>
+      <button type="button" onClick={(event) => { event.stopPropagation(); navigate(`/growth/${record.id}`) }}
+        className="mt-3 min-h-9 w-full cursor-pointer rounded-xl bg-[#121212] text-xs font-medium text-white hover:bg-[#292929] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#405eae]">상세 보기</button>
     </div>
   )
 }

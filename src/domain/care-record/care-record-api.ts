@@ -1,5 +1,5 @@
 import { request } from "../../global/api/sessionClient";
-import type { CareRecord, Category } from "./care-record-data";
+import type { CareRecord, CareRecordInput, Category } from "./care-record-data";
 import { formatRecordDate, recordDateKey } from "./record-date";
 
 export { recordDateKey } from "./record-date";
@@ -20,6 +20,7 @@ type ServerRecord = {
   authorNickname?: string;
   recordType: keyof typeof display;
   occurredAt: string;
+  sleepEndAt?: string | null;
   amountMl?: number;
   temperatureCelsius?: number;
   cryType?: string | null;
@@ -41,9 +42,18 @@ function recordDetails(item: ServerRecord) {
       return { value: detail, note: [selection, remaining].filter(Boolean).join(" · ") };
     }
   }
-  if (item.recordType === "SLEEP" && selection === "수면" && detail &&
-      /^(?:\d+시간(?: \d+분)?|\d+분)$/.test(detail)) {
-    return { value: detail, note: remaining };
+  if (item.recordType === "SLEEP") {
+    const minutes = item.sleepEndAt
+      ? Math.round((Date.parse(item.sleepEndAt) - Date.parse(item.occurredAt)) / 60000)
+      : NaN;
+    if (minutes > 0) {
+      const hours = Math.floor(minutes / 60);
+      const remainder = minutes % 60;
+      return { value: [hours ? `${hours}시간` : "", remainder ? `${remainder}분` : ""].filter(Boolean).join(" "), note };
+    }
+    if (selection === "수면" && detail && /^(?:\d+시간(?: \d+분)?|\d+분)$/.test(detail)) {
+      return { value: detail, note: remaining };
+    }
   }
   return { value: item.temperatureCelsius != null ? `${item.temperatureCelsius}°C` : "", note };
 }
@@ -73,25 +83,34 @@ export async function listCareRecords(babyId: number, date: string, signal: Abor
   }
 }
 
-export async function createCareRecord(
-  babyId: number, category: Category, date: Date, selection: string, value: string, memo: string,
-) {
-  const occurredAt = `${recordDateKey(date)}T${date.toTimeString().slice(0, 8)}`;
+function recordTimestamp(date: Date) {
+  return `${recordDateKey(date)}T${date.toTimeString().slice(0, 8)}`;
+}
+
+export async function createCareRecord(babyId: number, input: CareRecordInput) {
+  const { category, memo } = input;
+  const occurredAt = recordTimestamp(input.category === "수면" ? input.start : input.date);
   const body: Record<string, string | number> = { recordType: types[category], occurredAt };
-  if (category === "수유") {
-    const amount = value.match(/^(\d+)\s*(?:ml)?$/i);
-    if (selection === "분유" && (!amount || Number(amount[1]) <= 0)) throw new Error("분유량을 mL 단위로 입력해주세요.");
-    if (amount && Number(amount[1]) > 0) body.amountMl = Number(amount[1]);
-    body.feedingType = ({ 분유: "FORMULA", 모유: "BREAST_MILK", 이유식: "BABY_FOOD" } as Record<string, string>)[selection] ?? "OTHER";
+  if (input.category === "수면") {
+    if (!(input.end.getTime() > input.start.getTime())) throw new Error("종료 날짜와 시간은 시작보다 늦어야 해요.");
+    body.sleepEndAt = recordTimestamp(input.end);
+    body.note = memo;
+  } else {
+    const { selection, value } = input;
+    if (input.category === "수유") {
+      const amount = value.match(/^(\d+)\s*(?:ml)?$/i);
+      if (selection === "분유" && (!amount || Number(amount[1]) <= 0)) throw new Error("분유량을 mL 단위로 입력해주세요.");
+      if (amount && Number(amount[1]) > 0) body.amountMl = Number(amount[1]);
+      body.feedingType = ({ 분유: "FORMULA", 모유: "BREAST_MILK", 이유식: "BABY_FOOD" } as Record<string, string>)[selection] ?? "OTHER";
+    }
+    if (input.category === "체온") {
+      const match = value.match(/^(\d+(?:\.\d+)?)\s*(?:도|°C)?$/i);
+      const temperature = Number(match?.[1]);
+      if (!match || temperature < 30 || temperature > 45) throw new Error("체온은 30~45°C 사이로 입력해주세요.");
+      body.temperatureCelsius = temperature;
+    }
+    body.note = [selection, category === "울음" || (category === "수유" && body.amountMl == null) ? value : "", memo].filter(Boolean).join(" · ");
   }
-  if (category === "체온") {
-    const match = value.match(/^(\d+(?:\.\d+)?)\s*(?:도|°C)?$/i);
-    const temperature = Number(match?.[1]);
-    if (!match || temperature < 30 || temperature > 45) throw new Error("체온은 30~45°C 사이로 입력해주세요.");
-    body.temperatureCelsius = temperature;
-  }
-  // 양식의 자유 입력 항목은 구조화된 필드에 대응하지 않는 경우에도 보존한다.
-  body.note = [selection, category === "울음" || category === "수면" || (category === "수유" && body.amountMl == null) ? value : "", memo].filter(Boolean).join(" · ");
   await request<ServerRecord>(`/api/v1/babies/${babyId}/records`, {
     method: "POST", body: JSON.stringify(body), retryAuth: false,
   });

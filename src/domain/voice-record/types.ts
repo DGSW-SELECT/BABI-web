@@ -1,3 +1,5 @@
+export type VoiceItemType = "feeding" | "sleep" | "temperature" | "cry";
+
 export interface ParsedVoiceItem {
   type: string;
   label: string;

@@ -60,6 +60,10 @@ export default function useRecorder({ onBeforeStart, onAudioTrack, onStop, onErr
     startingRef.current = true;
     try {
       setError(null);
+      if (!window.isSecureContext) {
+        setError("이 주소에서는 마이크를 사용할 수 없어요. HTTPS 주소에서 앱을 열어주세요.");
+        return false;
+      }
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
         throw new Error("녹음을 지원하지 않는 환경이에요.");
       }

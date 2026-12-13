@@ -1,3 +1,4 @@
+import LoadingSkeleton from "../../../shared/components/LoadingSkeleton";
 import { useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import Modal from '../../../shared/components/Modal'
@@ -40,9 +41,10 @@ type HeaderProps = {
   onBabyChange?: (babyId: number) => void
   onHandoff?: () => void
   home?: boolean
+  babyLoading?: boolean
 }
 
-export default function Header({ baby, babies = [baby], notifications = [], onBabyChange, onHandoff, home = false }: HeaderProps) {
+export default function Header({ baby, babies = [baby], notifications = [], onBabyChange, onHandoff, home = false, babyLoading = false }: HeaderProps) {
   const [panel, setPanel] = useState<'notifications' | 'baby' | null>(null)
   const [readIds, setReadIds] = useState<Set<string>>(() => new Set())
   const hasUnread = notifications.some((item) => !item.isRead && !readIds.has(item.id))
@@ -50,7 +52,7 @@ export default function Header({ baby, babies = [baby], notifications = [], onBa
   return (
     <>
       <header className="babi-header flex shrink-0 items-center justify-between gap-3 px-8 max-[360px]:px-5">
-        <BabySwitcher baby={baby} babies={babies} onBabyChange={onBabyChange} avatar={baby.photoUrl ? <img src={baby.photoUrl} alt="" className="size-9 rounded-full object-cover" /> : <BabyIcon />} />
+        {babyLoading ? <LoadingSkeleton variant="inline" label="아기 정보 로딩 중" /> : <BabySwitcher baby={baby} babies={babies} onBabyChange={onBabyChange} avatar={baby.photoUrl ? <img src={baby.photoUrl} alt="" className="size-9 rounded-full object-cover" /> : <BabyIcon />} />}
         <div className="flex shrink-0 gap-[7px] max-[360px]:gap-1">
           <HeaderAction label="인수인계" onClick={onHandoff}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -59,7 +61,7 @@ export default function Header({ baby, babies = [baby], notifications = [], onBa
             </svg>
           </HeaderAction>
           <HeaderAction label="알림" unread={hasUnread} onClick={() => setPanel('notifications')}><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 16V9a7 7 0 0 1 14 0v7l2 3H3ZM9 20h6a3 3 0 0 1-6 0Z" /></svg></HeaderAction>
-          <HeaderAction label="아기 정보" onClick={() => setPanel('baby')}>{home ? (
+          <HeaderAction label="아기 정보" onClick={babyLoading ? undefined : () => setPanel('baby')}>{home ? (
             <svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7.5" r="4" /><path d="M4 21a8 8 0 0 1 16 0H4Z" /></svg>
           ) : <BabyIcon />}</HeaderAction>
         </div>

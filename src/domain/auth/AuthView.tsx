@@ -19,6 +19,8 @@ const policySections = {
   ],
 } as const;
 
+const signupSuccessNotice = "회원가입이 완료되었어요. 로그인해주세요.";
+
 type Fields = { nickname: string; email: string; password: string; passwordConfirm: string };
 
 export default function AuthView({ onLogin }: { onLogin: (email: string, password: string) => Promise<void> }) {
@@ -36,7 +38,7 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
   const [expiresAt, setExpiresAt] = useState(0);
   const [remaining, setRemaining] = useState(0);
   const busy = useRef(false);
-  const notice = typeof location.state?.notice === "string" ? location.state.notice : "";
+  const showSignupSuccess = !signup && location.state?.notice === signupSuccessNotice;
   const passwordsMatch = fields.passwordConfirm !== "" && fields.password === fields.passwordConfirm;
   const canSignUp = Boolean(fields.nickname.trim() && passwordsMatch && verificationToken && verificationEmail === fields.email.trim());
 
@@ -52,7 +54,7 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
   }, [expiresAt, verificationToken]);
 
   function changeScreen(value: boolean) {
-    navigate((value ? "/signup" : "/login") + location.search, { state: location.state });
+    navigate((value ? "/signup" : "/login") + location.search, { state: { ...location.state, notice: undefined } });
   }
 
   async function run(action: () => Promise<void>) {
@@ -108,7 +110,7 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
         await signupAccount({ ...fields, email, nickname: fields.nickname.trim(), verificationToken });
         navigate(`/login${location.search}`, {
           replace: true,
-          state: { notice: "회원가입이 완료되었어요. 로그인해주세요." },
+          state: { notice: signupSuccessNotice },
         });
       } else {
         await onLogin(email, fields.password);
@@ -155,7 +157,7 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
     <main className="auth-redesign auth-redesign--form">
       <header><Brand /></header>
       <form onSubmit={submit} aria-label={signup ? "회원가입" : "로그인"} className="auth-redesign-form">
-        {notice && <p role="status" className="auth-redesign-note">{notice}</p>}
+        {showSignupSuccess && <p role="status" className="auth-redesign-note">{signupSuccessNotice}</p>}
         {error && <p role="alert" className="auth-redesign-note auth-redesign-note--error">{error}</p>}
         <fieldset disabled={pending} className="auth-redesign-fields">
           {signup && field("nickname", "이름", "이름을 입력해주세요")}
@@ -195,15 +197,15 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
         <button type="submit" disabled={pending || (signup && !canSignUp)} className="auth-redesign-button auth-redesign-submit">
           {pending ? "처리 중…" : signup ? "회원가입" : "로그인"}
         </button>
-        {signup && <nav className="auth-policy-links" aria-label="약관 안내">
-          <button type="button" onClick={() => setPolicy("이용약관")}>이용약관</button>
-          <button type="button" onClick={() => setPolicy("개인정보 처리방침")}>개인정보 처리방침</button>
-        </nav>}
         <p className="auth-redesign-switch">
           {signup ? "이미 계정이 있으신가요?" : "아직 계정이 없으신가요?"}
           <button type="button" disabled={pending} onClick={() => changeScreen(!signup)}>{signup ? "로그인" : "회원가입"}</button>
         </p>
       </form>
+      {signup && <nav className="auth-policy-links" aria-label="약관 안내">
+        <button type="button" onClick={() => setPolicy("이용약관")}>이용약관</button>
+        <button type="button" onClick={() => setPolicy("개인정보 처리방침")}>개인정보 처리방침</button>
+      </nav>}
       {signup && policy && <Modal title={policy} variant="page" onClose={() => setPolicy(null)}>
         <p className="auth-policy-note">작성용 양식</p>
         {policySections[policy].map(([heading, guide], index) => <section key={heading} className="auth-policy-section">

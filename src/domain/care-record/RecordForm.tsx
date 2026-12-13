@@ -3,6 +3,7 @@ import DateTimeSheet from "../../shared/components/DateTimeSheet";
 import { dateTimeLabel } from "../../shared/components/date-time-labels";
 import { parseRecordDate } from "./record-date";
 import type { AddableCategory } from "./record-form-options";
+import type { CareRecordInput } from "./care-record-data";
 
 const feedingOptions = ["분유", "모유", "이유식", "기타"] as const;
 type FeedingOption = typeof feedingOptions[number];
@@ -50,7 +51,7 @@ export default function RecordForm({ category, dateKey, pending, onSave }: {
   category: AddableCategory;
   dateKey: string;
   pending: boolean;
-  onSave: (date: Date, selection: string, value: string, memo: string) => void;
+  onSave: (input: CareRecordInput) => void;
 }) {
   const [feeding, setFeeding] = useState<FeedingOption>("분유");
   const [values, setValues] = useState({ 분유: "160", 모유: "15", 이유식: "80", 체온: "36.5" });
@@ -80,17 +81,18 @@ export default function RecordForm({ category, dateKey, pending, onSave }: {
     setError("");
     const fields = new FormData(event.currentTarget);
     const memo = String(fields.get("memo") ?? "").trim();
-    const selection = category === "수유" ? feeding : category === "수면" ? "수면" : "측정 체온";
     if (category === "수면") {
-      const sleepMemo = `시작 ${dateTimeLabel(start)} · 종료 ${dateTimeLabel(at)}`;
-      onSave(at, selection, durationLabel, [sleepMemo, memo].filter(Boolean).join(" · "));
+      onSave({ category, start, end: at, memo });
     } else if (category === "수유" && mode === "기타") {
       const food = String(fields.get("food") ?? "").trim();
       if (!food) { setError("먹인 내용을 입력해주세요."); return; }
       const amount = String(fields.get("amount") ?? "").trim();
-      onSave(at, selection, "", [food, amount, memo].filter(Boolean).join(" · "));
+      onSave({ category, date: at, selection: feeding, value: "", memo: [food, amount, memo].filter(Boolean).join(" · ") });
     } else if (mode !== "기타") {
-      onSave(at, selection, `${values[mode]}${quantitySettings[mode].unit}`, memo);
+      onSave({
+        category, date: at, selection: category === "수유" ? feeding : "측정 체온",
+        value: `${values[mode]}${quantitySettings[mode].unit}`, memo,
+      });
     }
   }}>
     <section className="record-editor-card record-editor-value">

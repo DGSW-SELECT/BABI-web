@@ -1,3 +1,4 @@
+import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
 import { useEffect, useRef, useState } from "react";
 import Modal from "../../shared/components/Modal";
 import { useSession } from "../auth/useSession";
@@ -55,7 +56,8 @@ export default function FamilyInviteModal({ babyId, onClose, onInvited }: {
       <button type="button" onClick={() => change("email")}><strong>이메일로 초대</strong><small>이메일 주소로 초대장을 보내요</small></button>
     </div> : page === "code" ? <div className="invite-code">
       <p>가족이 초대 코드를 입력하면 함께 돌볼 수 있어요.</p>
-      <strong className="invite-code-value">{code || (error ? "—" : "불러오는 중…")}</strong>
+      {!code && !error && token ? <LoadingSkeleton variant="inline" label="초대 코드 로딩 중" />
+        : <strong className="invite-code-value">{code || "—"}</strong>}
       <div className="invite-code-actions"><button disabled={!code} type="button" onClick={() => void copy()}>복사</button><button disabled={!code} type="button" className="babi-primary" onClick={() => void share()}>공유</button></div>
     </div> : <form className="invite-email" onSubmit={async event => {
       event.preventDefault();
