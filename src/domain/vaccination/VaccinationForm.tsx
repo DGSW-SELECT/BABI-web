@@ -1,12 +1,12 @@
 import { useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import DateField from '../../shared/components/DateField'
-import { getVaccinationTitle, isValidDate } from './vaccinationData'
+import { getToday, getVaccinationTitle, isValidDate, vaccineOptions } from './vaccinationData'
 import type { VaccinationSchedule } from './vaccinationData'
 import type { VaccinationDraft } from './vaccinationApi'
 
 type VaccinationFormProps = {
-  schedule: VaccinationSchedule
+  schedule?: VaccinationSchedule
   onSave: (draft: VaccinationDraft) => Promise<void>
   onClose: () => void
 }
@@ -15,14 +15,20 @@ export default function VaccinationForm({ schedule, onSave, onClose }: Vaccinati
   const formId = useId()
   const busy = useRef(false)
   const [pending, setPending] = useState(false)
-  const [scheduledDate, setScheduledDate] = useState(schedule.scheduledDate)
-  const [institution, setInstitution] = useState(schedule.institution)
-  const [memo, setMemo] = useState(schedule.memo)
+  const [vaccineId, setVaccineId] = useState('')
+  const [scheduledDate, setScheduledDate] = useState(() => schedule?.scheduledDate ?? getToday())
+  const [institution, setInstitution] = useState(schedule?.institution ?? '')
+  const [memo, setMemo] = useState(schedule?.memo ?? '')
   const [error, setError] = useState('')
+  const vaccine = schedule ?? vaccineOptions.find((item) => String(item.vaccineId) === vaccineId)
 
   async function saveSchedule(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy.current) return
+    if (!vaccine) {
+      setError('접종할 백신을 선택해주세요.')
+      return
+    }
     if (!isValidDate(scheduledDate)) {
       setError('올바른 접종 예정일을 선택해주세요.')
       return
@@ -32,7 +38,7 @@ export default function VaccinationForm({ schedule, onSave, onClose }: Vaccinati
     setError('')
     try {
       await onSave({
-        vaccineId: schedule.vaccineId, doseNumber: schedule.doseNumber,
+        vaccineId: vaccine.vaccineId, doseNumber: vaccine.doseNumber,
         scheduledDate, institution: institution.trim(), memo: memo.trim(),
       })
     } catch (failure) {
@@ -52,15 +58,28 @@ export default function VaccinationForm({ schedule, onSave, onClose }: Vaccinati
           className="absolute left-2.5 flex size-11 cursor-pointer items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-[#aa83ff]">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><path d="m4 4 16 16M20 4 4 20" /></svg>
         </button>
-        <h1 className="text-[22px] font-bold">접종 일정 수정</h1>
+        <h1 className="text-[22px] font-bold">{schedule ? '접종 일정 수정' : '예방 접종 일정 추가'}</h1>
       </header>
       <div data-input-scroll-container className="min-h-0 flex-1 overflow-y-auto overscroll-none px-5 pt-3 pb-5 max-[360px]:px-3" style={{ scrollPaddingBlock: 24 }}>
         <form id={formId} onSubmit={saveSchedule} className="rounded-[17px] border border-[#d6d6d6] bg-white px-5 py-5" aria-label="예방접종 일정 입력">
           <fieldset disabled={pending} className="space-y-4">
-            <div>
+            {schedule ? <div>
               <p className="mb-2 text-sm font-bold">접종 백신</p>
               <p>{getVaccinationTitle(schedule)}{schedule.doseNumber === 1 && ' 1차'}</p>
-            </div>
+            </div> : <>
+              <div>
+                <label htmlFor={`${formId}-vaccine`} className="mb-2 block text-sm font-bold">접종 백신</label>
+                <select id={`${formId}-vaccine`} value={vaccineId} required className={fieldClass}
+                  onChange={event => { setVaccineId(event.target.value); setError('') }}>
+                  <option value="" disabled>백신을 선택해주세요</option>
+                  {vaccineOptions.map((item) => <option key={item.vaccineId} value={item.vaccineId}>{item.vaccineName}</option>)}
+                </select>
+              </div>
+              <div>
+                <p className="mb-2 text-sm font-bold">접종 차수</p>
+                <p className="text-[#526687]" aria-live="polite">{vaccine ? `${vaccine.doseNumber}차` : '백신을 선택하면 표시돼요'}</p>
+              </div>
+            </>}
             <div>
               <p className="mb-2 text-sm font-bold">접종 예정일</p>
               <DateField label="예정일 선택" value={scheduledDate} onChange={date => { setScheduledDate(date); setError('') }} />

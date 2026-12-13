@@ -68,3 +68,50 @@ test('로그인으로 받은 JWT를 다음 요청에 사용한다', async () => 
   }
   await client.request('/babies')
 })
+
+test('아기 사진 조회는 인증된 PNG를 반환하고 사진이 없으면 null을 반환한다', async () => {
+  const { getBabyPhoto } = await loadApi('../../domain/family/familyApi.ts')
+  client.setAccessToken('existing-token')
+  const signal = new AbortController().signal
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, '/backend/babies/1/photo')
+    assert.equal(options.headers.get('Authorization'), 'Bearer existing-token')
+    assert.match(options.headers.get('Accept'), /image\/png/)
+    assert.equal(options.signal, signal)
+    return new Response(Uint8Array.of(137, 80, 78, 71), { headers: { 'Content-Type': 'image/png' } })
+  }
+  const photo = await getBabyPhoto(1, signal)
+  assert.equal(photo.type, 'image/png')
+  assert.deepEqual(new Uint8Array(await photo.arrayBuffer()), Uint8Array.of(137, 80, 78, 71))
+
+  globalThis.fetch = async () => Response.json({
+    success: false, message: '아기 사진이 없어요.', error: { code: 'BABY_PHOTO_NOT_FOUND' },
+  }, { status: 404 })
+  assert.equal(await getBabyPhoto(1, signal), null)
+  globalThis.fetch = async () => Response.json({
+    success: false, message: '조회 권한이 없어요.', error: { code: 'BABY_MEMBER_NOT_FOUND' },
+  }, { status: 404 })
+  await assert.rejects(getBabyPhoto(1, signal), { code: 'BABY_MEMBER_NOT_FOUND' })
+})
+
+test('아기 사진은 multipart의 file로 저장하고 같은 경로에서 삭제한다', async () => {
+  const { uploadBabyPhoto, deleteBabyPhoto } = await loadApi('../../domain/family/familyApi.ts')
+  client.setAccessToken('existing-token')
+  const photo = new Blob(['picture'], { type: 'image/jpeg' })
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, '/backend/babies/1/photo')
+    assert.equal(options.method, 'POST')
+    assert.equal(options.headers.get('Authorization'), 'Bearer existing-token')
+    assert.equal(options.headers.has('Content-Type'), false)
+    assert.equal(await options.body.get('file').text(), 'picture')
+    return Response.json({ success: true, data: null })
+  }
+  await uploadBabyPhoto(1, photo)
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, '/backend/babies/1/photo')
+    assert.equal(options.method, 'DELETE')
+    assert.equal(options.headers.get('Authorization'), 'Bearer existing-token')
+    return Response.json({ success: true, data: null })
+  }
+  await deleteBabyPhoto(1)
+})

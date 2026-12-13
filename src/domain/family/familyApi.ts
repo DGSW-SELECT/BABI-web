@@ -1,4 +1,4 @@
-import { request } from '../../global/api/sessionClient'
+import { ApiError, request } from '../../global/api/sessionClient'
 
 export type Baby = { babyId: number; name: string; birthDate: string }
 export type BabyInput = Pick<Baby, 'name' | 'birthDate'>
@@ -23,6 +23,25 @@ export function getBaby(babyId: number) {
 
 export function updateBaby(babyId: number, input: Partial<BabyInput>) {
   return request<Baby>(`/babies/${babyId}`, { method: 'PATCH', body: JSON.stringify(input) })
+}
+
+export async function getBabyPhoto(babyId: number, signal?: AbortSignal): Promise<Blob | null> {
+  try {
+    return await request<Blob>(`/babies/${babyId}/photo`, { signal, responseFormat: 'png', cache: 'no-store' })
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404 && error.code === 'BABY_PHOTO_NOT_FOUND') return null
+    throw error
+  }
+}
+
+export function uploadBabyPhoto(babyId: number, photo: Blob) {
+  const body = new FormData()
+  body.set('file', photo, 'baby.jpg')
+  return request<null>(`/babies/${babyId}/photo`, { method: 'POST', body })
+}
+
+export function deleteBabyPhoto(babyId: number) {
+  return request<null>(`/babies/${babyId}/photo`, { method: 'DELETE' })
 }
 
 export function getBabyMembers(babyId: number) {
