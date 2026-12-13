@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import type { FormEvent, PointerEvent } from 'react'
+import type { FormEvent } from 'react'
+import DateField from '../../shared/components/DateField'
 import { growthLabels, growthTypes } from './growthData'
-import type { GrowthErrors, GrowthInput, GrowthRecord, GrowthType } from './growthData'
+import type { GrowthErrors, GrowthInput, GrowthRecord } from './growthData'
 
 type GrowthFormProps = {
   record?: GrowthRecord
@@ -12,14 +13,11 @@ type GrowthFormProps = {
 export default function GrowthForm({ record, onSave, onClose }: GrowthFormProps) {
   const formId = useId()
   const titleRef = useRef<HTMLHeadingElement>(null)
-  const dateRef = useRef<HTMLInputElement>(null)
   const [input, setInput] = useState<GrowthInput>(() => ({
     date: record?.date ?? getToday(), height: record?.height?.toString() ?? '', weight: record?.weight?.toString() ?? '',
   }))
-  const [selectedType, setSelectedType] = useState<GrowthType>(record?.height === undefined && record?.weight !== undefined ? 'weight' : 'height')
   const [memo, setMemo] = useState(record?.memo ?? '')
   const [errors, setErrors] = useState<GrowthErrors>({})
-  const { name, unit } = growthLabels[selectedType]
 
   useEffect(() => { titleRef.current?.focus() }, [])
 
@@ -27,86 +25,45 @@ export default function GrowthForm({ record, onSave, onClose }: GrowthFormProps)
     event.preventDefault()
     const newErrors = checkGrowthInput(input)
     setErrors(newErrors)
-    if (Object.keys(newErrors).length > 0) {
-      if (newErrors.height) setSelectedType('height')
-      else if (newErrors.weight) setSelectedType('weight')
-      return
-    }
+    if (Object.keys(newErrors).length > 0) return
     const savedRecord: GrowthRecord = { id: record?.id ?? Date.now(), date: input.date, memo: memo.trim() }
     if (input.height.trim()) savedRecord.height = Number(input.height)
     if (input.weight.trim()) savedRecord.weight = Number(input.weight)
     onSave(savedRecord)
   }
 
-  function updateValue(value: string) {
-    const newInput = { ...input, [selectedType]: value }
-    setInput(newInput)
-    setErrors({ ...errors, [selectedType]: value.trim() ? checkGrowthInput(newInput)[selectedType] : undefined })
-  }
-
-  function changeValue(change: number) {
-    updateValue(changeGrowthValue(input[selectedType], change))
-  }
-
-  function openDatePicker() {
-    try { dateRef.current?.showPicker() }
-    catch { dateRef.current?.focus() }
-  }
-
-  function keepKeyboardOpen(event: PointerEvent<HTMLFormElement>) {
-    const field = document.activeElement
-    if (!(event.target instanceof Element) || !event.target.closest('button')) return
-    if (field instanceof HTMLElement && event.currentTarget.contains(field)
-      && field.matches('input[type="number"], textarea')) event.preventDefault()
-  }
-
   return (
-    <main className="flex h-full min-h-0 flex-col overflow-hidden bg-[#f7f8f9] text-sm text-[#121212]" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+    <main className="mobile-form flex h-full min-h-0 flex-col overflow-hidden bg-[#f7f8f9] text-sm text-[#121212]" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
       <header className="relative z-10 flex min-h-14 shrink-0 items-center justify-center bg-[#f7f8f9] px-5">
         <button type="button" onClick={onClose} aria-label="성장 기록으로 돌아가기"
           className="absolute left-2.5 flex size-11 cursor-pointer items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-[#63c980]">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><path d="m4 4 16 16M20 4 4 20" /></svg>
         </button>
-        <h1 ref={titleRef} tabIndex={-1} className="text-[22px] font-bold outline-none">{record ? '성장 기록 수정' : '기록 추가'}</h1>
+        <h1 ref={titleRef} tabIndex={-1} className="text-[22px] font-bold outline-none">{record ? '성장 기록 수정' : '성장 기록 추가'}</h1>
       </header>
       <div data-input-scroll-container className="min-h-0 flex-1 overflow-y-auto overscroll-none px-5 pt-3 pb-6 max-[360px]:px-3" style={{ scrollPaddingBlock: 24 }}>
-        <form onSubmit={handleSubmit} onPointerDown={keepKeyboardOpen} noValidate aria-label="성장 기록 입력" className="rounded-[17px] border border-[#d6d6d6] bg-white px-5 py-4">
-          <label htmlFor={`${formId}-date`} className="mb-1.5 block text-sm font-bold">날짜</label>
-          <input ref={dateRef} id={`${formId}-date`} type="date" required value={input.date} onClick={openDatePicker}
-            onInput={(event) => setInput({ ...input, date: event.currentTarget.value })} aria-invalid={Boolean(errors.date)}
-            aria-describedby={errors.date ? `${formId}-date-error` : undefined}
-            className="min-h-11 w-full min-w-0 cursor-pointer rounded-2xl border border-[#d6d6d6] bg-transparent px-3 text-base font-medium outline-none focus:outline-2 focus:outline-[#63c980]" />
-          {errors.date && <p id={`${formId}-date-error`} role="alert" className="mt-1 text-xs text-red-700">{errors.date}</p>}
-          <fieldset className="mt-4">
-            <legend className="mb-2.5 text-sm font-bold">측정 항목</legend>
-            <div className="grid grid-cols-2 gap-4 px-2.5 max-[360px]:gap-3 max-[360px]:px-0">
-              {growthTypes.map((type) => <button key={type} type="button" aria-pressed={selectedType === type} onClick={() => setSelectedType(type)}
-                className={`min-h-14.5 cursor-pointer rounded-[14px] border text-base font-bold ${selectedType === type ? 'border-[#63c980] bg-[#f0f8f2]' : 'border-[#d6d6d6] bg-white'}`}>{growthLabels[type].name}</button>)}
+        <form id={formId} onSubmit={handleSubmit} noValidate aria-label="성장 기록 입력" className="rounded-[17px] border border-[#d6d6d6] bg-white px-5 py-4">
+          <p className="mb-1.5 text-sm font-bold">측정일</p>
+          <DateField label="측정일 선택" value={input.date} onChange={date => setInput(previous => ({ ...previous, date }))} />
+          {errors.date && <p role="alert" className="mt-1 text-xs text-red-700">{errors.date}</p>}
+          {growthTypes.map((type) => <div key={type} className="mt-4">
+            <label htmlFor={`${formId}-${type}`} className="mb-1.5 block text-sm font-bold">{growthLabels[type].name}</label>
+            <div className="mobile-unit-field">
+              <input id={`${formId}-${type}`} type="number" inputMode="decimal" min="0.1" step="0.1"
+                placeholder={`${growthLabels[type].name}를 입력해 주세요`} value={input[type]}
+                aria-invalid={Boolean(errors[type])} aria-describedby={errors[type] ? `${formId}-${type}-error` : undefined}
+                onChange={event => { const value = event.currentTarget.value; setInput(previous => ({ ...previous, [type]: value })); setErrors(previous => ({ ...previous, [type]: undefined })); }} />
+              <span>{growthLabels[type].unit}</span>
             </div>
-            <p className="mt-1.5 text-[11px] text-[#92979d]">키 또는 몸무게 중 하나만 입력해도 추가할 수 있어요.</p>
-          </fieldset>
-          <label htmlFor={`${formId}-value`} className="mt-4.5 mb-1.5 block text-sm font-bold">측정 값<span className="sr-only"> ({name})</span></label>
-          <div className="flex min-h-11 items-center gap-2 rounded-2xl border border-[#d6d6d6] pr-1.5 pl-3 focus-within:outline-2 focus-within:outline-[#63c980]">
-            <input id={`${formId}-value`} type="number" inputMode="decimal" enterKeyHint="done" min="0.1" step="0.1" value={input[selectedType]}
-              placeholder={selectedType === 'height' ? '80.0' : '10.0'} onChange={(event) => updateValue(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur() }
-                if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); changeValue(event.key === 'ArrowUp' ? 1 : -1) }
-              }}
-              aria-invalid={Boolean(errors[selectedType])} aria-describedby={`${formId}-precision${errors[selectedType] ? ` ${formId}-value-error` : ''}`}
-              className="min-w-0 flex-1 appearance-none bg-transparent text-base font-medium outline-none placeholder:text-[#92979d] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
-            <span aria-hidden="true" className="text-sm text-[#92979d]">{unit}</span>
-            <button type="button" onClick={() => changeValue(-1)} disabled={!input[selectedType].trim() || Number(input[selectedType]) <= 0.1} aria-label={`${name} 1 줄이기`} className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-lg hover:bg-[#f0f8f2] disabled:cursor-default disabled:opacity-40">−</button>
-            <button type="button" onClick={() => changeValue(1)} aria-label={`${name} 1 늘리기`} className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-lg hover:bg-[#f0f8f2]">+</button>
-          </div>
-          <p id={`${formId}-precision`} className="mt-1.5 text-xs text-[#92979d]">0보다 큰 값을 소수점 첫째 자리까지 입력해주세요.</p>
-          {errors[selectedType] && <p id={`${formId}-value-error`} role="alert" className="mt-1 text-xs text-red-700">{errors[selectedType]}</p>}
-          <label htmlFor={`${formId}-memo`} className="mt-4.5 mb-1.5 block text-sm font-bold">메모</label>
-          <textarea id={`${formId}-memo`} value={memo} rows={2} placeholder="메모를 입력하세요" onChange={(event) => setMemo(event.target.value)}
+            {errors[type] && <p id={`${formId}-${type}-error`} role="alert" className="mt-1 text-xs text-red-700">{errors[type]}</p>}
+          </div>)}
+          <p className="mt-3 text-xs text-[#526687]">키와 몸무게 중 하나만 입력해도 돼요.</p>
+          <label htmlFor={`${formId}-memo`} className="mt-4.5 mb-1.5 block text-sm font-bold">메모 (선택)</label>
+          <textarea id={`${formId}-memo`} value={memo} rows={2} placeholder="특이사항을 입력해 주세요" onChange={(event) => setMemo(event.target.value)}
             className="block h-16 w-full resize-none rounded-2xl border border-[#d6d6d6] px-3 py-2 text-base outline-none placeholder:text-[#92979d] focus:outline-2 focus:outline-[#63c980]" />
-          <button type="submit" className="mt-4 min-h-11.5 w-full cursor-pointer rounded-[17px] bg-[#121212] text-base font-medium text-white">{record ? '수정 저장' : '추가'}</button>
         </form>
       </div>
+      <div className="mobile-form-save"><button form={formId} type="submit" className="babi-primary">저장하기</button></div>
     </main>
   )
 }
@@ -138,10 +95,4 @@ function checkGrowthInput(input: GrowthInput): GrowthErrors {
     errors.weight = errors.height
   }
   return errors
-}
-
-function changeGrowthValue(value: string, change: number) {
-  const number = Number(value)
-  if (!value.trim() || !Number.isFinite(number)) return change > 0 ? '1' : ''
-  return String(Math.max(0.1, Number((number + change).toFixed(1))))
 }

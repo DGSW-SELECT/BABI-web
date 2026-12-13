@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import CalendarTabs from '../../global/navigation/CalendarTabs'
+import CareToast from '../../shared/components/CareToast'
+import DateField from '../../shared/components/DateField'
 import Modal from '../../shared/components/Modal'
 import { formatVaccinationDate, getDayLabel, getRecommendedPeriod, getToday, getVaccinationTitle, isValidDate } from './vaccinationData'
 import type { VaccinationSchedule } from './vaccinationData'
@@ -17,68 +19,75 @@ export default function VaccinationPage({ schedules, onChangeStatus }: Vaccinati
     function updateToday() { setToday(getToday()) }
     const timer = window.setInterval(updateToday, 60000)
     window.addEventListener('focus', updateToday)
-    return () => { window.clearInterval(timer); window.removeEventListener('focus', updateToday) }
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', updateToday)
+    }
   }, [])
+  const [view, setView] = useState<'pending' | 'completed'>('pending')
+  const [completedCount, setCompletedCount] = useState(0)
   const [selectedId, setSelectedId] = useState<number | null>(null)
-  const selectedSchedule = schedules.find((item) => item.vaccinationScheduleId === selectedId)
-  const completed = schedules.filter((item) => item.completed)
+  const selectedSchedule = schedules.find(item => item.vaccinationScheduleId === selectedId)
+  const completed = schedules.filter(item => item.completed)
     .sort((first, second) => (second.completedDate ?? '').localeCompare(first.completedDate ?? ''))
-  const pending = schedules.filter((item) => !item.completed)
+  const pending = schedules.filter(item => !item.completed)
     .sort((first, second) => first.scheduledDate.localeCompare(second.scheduledDate))
-  const nextSchedule = pending.find((item) => item.scheduledDate >= today)
+  const nextSchedule = pending.find(item => item.scheduledDate >= today)
+
+  function open(schedule: VaccinationSchedule) {
+    setSelectedId(schedule.vaccinationScheduleId)
+  }
 
   return (
-    <main className="calendar-tab-page page-content-start flex h-full min-h-0 flex-col overflow-hidden bg-[#f7f8f9] text-sm text-[#121212]">
-      <div className="shrink-0 px-5 max-[360px]:px-3">
-        <CalendarTabs />
-      </div>
-      <div data-input-scroll-container className="min-h-0 flex-1 overflow-y-auto overscroll-none px-5 pb-6 max-[360px]:px-3">
-        <section aria-label="다음 접종 예정" className="min-h-[166px] rounded-[17px] border border-[#aa83ff] bg-[#f0edf8] px-[30px] py-[18px] max-[360px]:px-5">
-          <h2 className="text-sm font-bold">다음 접종 예정</h2>
-          {nextSchedule ? <>
-            <div className="mt-5 flex items-center justify-between gap-3">
-              <h3 className="text-[22px] leading-7 font-bold">{getVaccinationTitle(nextSchedule)}</h3>
-              <span className="shrink-0 text-2xl font-medium text-[#aa83ff]">{getDayLabel(nextSchedule.scheduledDate, today)}</span>
+    <main className="calendar-tab-page page-content-start flex h-full min-h-0 flex-col overflow-hidden">
+      <div className="mobile-calendar-inset"><CalendarTabs /></div>
+      <div data-input-scroll-container className="mobile-calendar-inset min-h-0 flex-1 overflow-y-auto pb-6">
+        <div className="mobile-calendar-subtabs" role="group" aria-label="접종 상태">
+          <button type="button" aria-pressed={view === 'pending'} onClick={() => setView('pending')}>예정</button>
+          <button type="button" aria-pressed={view === 'completed'} onClick={() => setView('completed')}>완료</button>
+        </div>
+        {view === 'pending' ? <>
+          <section className="mobile-vaccine-next">
+            <h2>가장 가까운 접종</h2>
+            {nextSchedule
+              ? <VaccinationCard schedule={nextSchedule} today={today} onClick={() => open(nextSchedule)} />
+              : <p className="app-empty">다가오는 접종 일정이 없어요.</p>}
+          </section>
+          <section className="mobile-calendar-separated">
+            <div className="mobile-calendar-title">
+              <h2>예정 내역</h2>
+              <button type="button" className="mobile-calendar-add" aria-label="예방 접종 일정 추가" onClick={() => navigate('/vaccination/new')}>+</button>
             </div>
-            <p className="mt-1 text-sm font-medium">{getRecommendedPeriod(nextSchedule)}</p>
-            <p className="mt-2 text-base text-[#92979d]">{formatVaccinationDate(nextSchedule.scheduledDate)} 예정</p>
-          </> : <div className="mt-5">
-            <p className="text-lg font-bold">다음 접종 예정이 없어요</p>
-            <p className="mt-2 text-sm leading-6 text-[#92979d]">{pending.length ? '예정일이 지난 접종 일정을 확인해주세요.' : '새로운 예방접종 일정을 추가해주세요.'}</p>
-          </div>}
-        </section>
-        <section aria-label="접종 완료" className="mt-4">
-          <h2 className="mb-2.5 text-sm font-bold">접종 완료</h2>
-          {completed.length ? <div className="space-y-2.5">{completed.map((item) => <VaccinationCard key={item.vaccinationScheduleId} schedule={item} today={today} onClick={() => setSelectedId(item.vaccinationScheduleId)} />)}</div>
-            : <p className="rounded-2xl border border-[#d6d6d6] bg-white p-5 text-sm text-[#92979d]">아직 완료한 접종이 없어요.</p>}
-        </section>
-        <section aria-label="접종 예정" className="mt-4">
-          <h2 className="mb-2.5 text-sm font-bold">접종 예정</h2>
-          {pending.length ? <div className="space-y-2.5">{pending.map((item) => <VaccinationCard key={item.vaccinationScheduleId} schedule={item} today={today} onClick={() => setSelectedId(item.vaccinationScheduleId)} />)}</div>
-            : <p className="rounded-2xl border border-[#d6d6d6] bg-white p-5 text-sm text-[#92979d]">등록된 접종 예정이 없어요.</p>}
-        </section>
-        <button type="button" onClick={() => navigate('/vaccination/new')}
-          className="mt-5 min-h-[42px] w-full cursor-pointer rounded-2xl border border-[#aa83ff] bg-[#f0edf8] text-sm font-semibold text-[#aa83ff] hover:bg-[#e9e1fa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7952bf]">예방 접종 추가</button>
+            {pending.filter(item => item !== nextSchedule).map(item => <VaccinationCard key={item.vaccinationScheduleId}
+              schedule={item} today={today} onClick={() => open(item)} />)}
+            {!pending.length && <p className="app-empty">등록된 접종 일정이 없어요.</p>}
+          </section>
+        </> : <section>
+          <div className="mobile-calendar-title"><h2>완료 내역</h2></div>
+          {completed.map(item => <VaccinationCard key={item.vaccinationScheduleId} schedule={item} today={today} onClick={() => open(item)} />)}
+          {!completed.length && <p className="app-empty">완료된 접종이 없어요.</p>}
+        </section>}
       </div>
+      {completedCount > 0 && <CareToast key={completedCount} tone="success" message="접종 완료로 기록했어요" />}
       {selectedSchedule && <VaccinationDetail key={selectedSchedule.vaccinationScheduleId} schedule={selectedSchedule} onClose={() => setSelectedId(null)}
         onEdit={() => navigate(`/vaccination/${selectedSchedule.vaccinationScheduleId}/edit`)}
-        onChangeStatus={(date) => { onChangeStatus(selectedSchedule.vaccinationScheduleId, date); setSelectedId(null) }} />}
+        onChangeStatus={date => {
+          onChangeStatus(selectedSchedule.vaccinationScheduleId, date)
+          setSelectedId(null)
+          setView(date ? 'completed' : 'pending')
+          if (date) setCompletedCount(count => count + 1)
+        }} />}
     </main>
   )
 }
 
 function VaccinationCard({ schedule, today, onClick }: { schedule: VaccinationSchedule; today: string; onClick: () => void }) {
+  const date = schedule.completedDate ?? schedule.scheduledDate
   return (
-    <button type="button" onClick={onClick} aria-label={`${getVaccinationTitle(schedule)} ${schedule.completed ? '완료' : '예정'} 상세`}
-      className="flex min-h-[83px] w-full cursor-pointer items-center justify-between gap-3 rounded-[17px] border border-[#d6d6d6] bg-white px-5 py-3 text-left hover:bg-[#fcfaff] focus-visible:outline-2 focus-visible:outline-[#aa83ff]">
-      <span className="min-w-0">
-        <span className="block text-sm font-medium">{getVaccinationTitle(schedule)}</span>
-        <span className="mt-0.5 block text-xs text-[#92979d]">{getRecommendedPeriod(schedule)}</span>
-        <span className="mt-1 block text-xs text-[#92979d]">{formatVaccinationDate(schedule.completedDate ?? schedule.scheduledDate)}</span>
-      </span>
-      <span className={`shrink-0 text-base font-medium ${schedule.completed ? 'text-[#63c980]' : 'text-[#aa83ff]'}`}>
-        {schedule.completed ? '완료' : getDayLabel(schedule.scheduledDate, today)}
-      </span>
+    <button type="button" onClick={onClick} className="mobile-calendar-row mobile-vaccine-row"
+      aria-label={`${getVaccinationTitle(schedule)} ${schedule.completed ? '완료' : '예정'} 상세`}>
+      <span><strong>{getVaccinationTitle(schedule)}</strong><small>{formatVaccinationDate(date)}</small></span>
+      <span className="mobile-vaccine-day">{getDayLabel(date, today)}{!schedule.completed && <span aria-hidden="true"> ›</span>}</span>
     </button>
   )
 }
@@ -96,8 +105,10 @@ function VaccinationDetail({ schedule, onClose, onEdit, onChangeStatus }: { sche
   }
 
   return (
-    <Modal title="예방접종 상세" subtitle={getVaccinationTitle(schedule)} onClose={onClose}>
-      <dl className="space-y-3 rounded-2xl bg-[#f7f3fc] p-4 text-sm">
+    <Modal title={schedule.completed ? "접종 상세" : "접종 완료"} onClose={onClose} variant="sheet">
+      <h3 className="mb-1 text-xl font-bold">{getVaccinationTitle(schedule)}</h3>
+      <p className="mb-2 text-xs text-[#566988]">{getRecommendedPeriod(schedule)}</p>
+      <dl className="space-y-2 rounded-xl bg-[#f4f7fc] p-3 text-sm">
         <div><dt className="text-xs text-[#7c7589]">접종 예정일</dt><dd className="mt-1 font-medium">{formatVaccinationDate(schedule.scheduledDate)}</dd></div>
         {schedule.completedDate && <div><dt className="text-xs text-[#7c7589]">접종 완료일</dt><dd className="mt-1 font-medium">{formatVaccinationDate(schedule.completedDate)}</dd></div>}
         <div><dt className="text-xs text-[#7c7589]">접종 기관</dt><dd className="mt-1 wrap-anywhere">{schedule.institution || '미입력'}</dd></div>
@@ -108,13 +119,13 @@ function VaccinationDetail({ schedule, onClose, onEdit, onChangeStatus }: { sche
       {schedule.completed ? <button type="button" onClick={() => onChangeStatus(null)}
         className="mt-4 min-h-11 w-full cursor-pointer rounded-xl border border-[#aa83ff] text-sm font-semibold text-[#7952bf]">접종 예정으로 되돌리기</button>
         : <div className="mt-4">
-          <label htmlFor="vaccination-completed-date" className="mb-2 block text-sm font-semibold">실제 접종일</label>
-          <input id="vaccination-completed-date" type="date" value={completedDate} max={getToday()}
-            onInput={(event) => { setCompletedDate(event.currentTarget.value); setError('') }} aria-invalid={Boolean(error)}
-            aria-describedby={error ? 'vaccination-completed-error' : undefined}
-            className="min-h-11 w-full min-w-0 cursor-pointer rounded-xl border border-[#d6d6d6] bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-[#aa83ff]" />
+          <p className="mb-2 text-sm font-semibold">실제 접종일</p>
+          <DateField label="실제 접종일 선택" value={completedDate} max={getToday()} onChange={date => {
+            setCompletedDate(date)
+            setError('')
+          }} />
           {error && <p id="vaccination-completed-error" role="alert" className="mt-1 text-xs text-red-700">{error}</p>}
-          <button type="button" onClick={completeVaccination} className="mt-4 min-h-11 w-full cursor-pointer rounded-xl bg-[#aa83ff] text-sm font-semibold text-white hover:bg-[#966ce9]">접종 완료로 변경</button>
+          <button type="button" onClick={completeVaccination} className="babi-primary mt-3 w-full">접종 완료</button>
         </div>}
     </Modal>
   )

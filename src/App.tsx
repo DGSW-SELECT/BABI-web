@@ -17,6 +17,7 @@ import FamilyAccountManagement from "./domain/family/FamilyAccountManagement";
 import AiReportHistoryPage from "./domain/ai-report/AiReportHistoryPage";
 import { login } from "./global/api/auth";
 import AuthView from "./domain/auth/AuthView";
+import WelcomeView, { SplashView } from "./domain/auth/WelcomeView";
 import GrowthPage from "./domain/growth/GrowthPage";
 import CareRecordPage from "./domain/care-record/CareRecordPage";
 import VoiceRecordView from "./domain/voice-record/VoiceRecordView";
@@ -47,9 +48,12 @@ import Footer from "./global/navigation/Footer";
 import { useInputViewport } from "./shared/hooks/useInputViewport";
 import "./App.css";
 import "./shared/styles/babi.css";
+import "./domain/voice-record/voice-home.css";
+import "./shared/styles/mobile-refresh.css";
+import CareToast from "./shared/components/CareToast";
 
 const ENABLE_HEADER_PREVIEW = true;
-const headerPreviewPaths = ["/care-record", "/family", "/schedule", "/growth", "/vaccination", "/ai-report/records"];
+const headerPreviewPaths = ["/care-record", "/schedule", "/growth", "/vaccination", "/ai-report/records"];
 
 export default function App() {
   return <HashRouter><AppRoutes /></HashRouter>;
@@ -67,7 +71,7 @@ function AppRoutes() {
   const code = new URLSearchParams(location.search).get("code") ?? new URLSearchParams(window.location.search).get("code");
   if (code && !["/invite", "/login", "/signup"].includes(location.pathname)) return <Navigate to={`/invite?code=${encodeURIComponent(code)}`} replace />;
   return <Routes>
-    <Route path="/" element={<Navigate to="/voice-record" replace />} />
+    <Route path="/" element={<SessionBoundary loadingView={<SplashView />}>{userId === null ? <WelcomeView /> : <Navigate to="/voice-record" replace />}</SessionBoundary>} />
     <Route path="/login" element={userId === null ? <AuthView key="login" onLogin={handleLogin} /> : <Navigate to={returnPath} replace />} />
     <Route path="/signup" element={userId === null ? <AuthView key="signup" onLogin={handleLogin} /> : <Navigate to={returnPath} replace />} />
     <Route path="/invite" element={<SessionBoundary><RequireSession><InvitationPage key={userId} /></RequireSession></SessionBoundary>} />
@@ -86,6 +90,7 @@ function AppLayout() {
   const [schedules, setSchedules] = useState<Schedule[]>(createSchedules);
   const [selectedDate, setSelectedDate] = useState(getDateKey);
   const [showHandoff, setShowHandoff] = useState(false);
+  const [handoffToast, setHandoffToast] = useState(0);
   const [myPageData, setMyPageData] = useState<MyPageData | null>(null);
   const [babies, setBabies] = useState<Baby[]>([]);
   const [selectedBabyId, setSelectedBabyId] = useState<number | null>(() => { const id = Number(new URLSearchParams(search).get("babyId")); return Number.isSafeInteger(id) && id > 0 ? id : null; });
@@ -156,7 +161,10 @@ function AppLayout() {
   }
 
   const showHeaderPreview = ENABLE_HEADER_PREVIEW && headerPreviewPaths.includes(pathname);
-  const showHeader = pathname === "/voice-record" || pathname === "/cry-analysis" || pathname.startsWith("/ai-report") || showHeaderPreview;
+  const showMobileTitle = pathname === "/family";
+  const isCalendarForm = ["/schedule", "/growth", "/vaccination"].some(path => pathname.startsWith(path + "/"));
+  const redesignCare = ["/voice-record", "/cry-analysis", "/care-record"].includes(pathname);
+  const showHeader = redesignCare || pathname.startsWith("/ai-report") || showHeaderPreview;
   const activeBaby = myPageData?.baby ?? (selectedBabyId === null ? babies[0] : babies.find((baby) => baby.babyId === selectedBabyId));
   const activeBabyId = userId === null ? undefined : activeBaby?.babyId;
   const { height, offsetTop, hideFooter, finishEditing } =
@@ -233,7 +241,9 @@ function AppLayout() {
   return (
     <div
       ref={containerRef}
+      data-babi-layout
       data-header-preview={showHeaderPreview || undefined}
+      data-redesign-home={redesignCare || undefined}
       className="fixed right-0 left-0 mx-auto flex w-full max-w-[402px] flex-col overflow-hidden bg-[#f7f8f9] shadow-[0_0_24px_rgba(0,0,0,0.08)]"
       style={{ top: offsetTop, height: height || "100dvh" }}
     >
@@ -244,8 +254,11 @@ function AppLayout() {
           onBabyChange={selectBaby}
           notifications={aiReportNotifications}
           onHandoff={() => setShowHandoff(true)}
+          home={redesignCare}
         />
       </div>
+      {showMobileTitle && <header className="mobile-page-heading"><h1>마이페이지</h1></header>}
+      {handoffToast > 0 && <CareToast key={handoffToast} message="인계 내용을 전달했어요" tone="success" />}
       <div className="min-h-0 flex-1 overflow-hidden">
         <Routes>
           <Route path="/" element={<Navigate to="/voice-record" replace />} />
@@ -349,8 +362,8 @@ function AppLayout() {
           />
         </Routes>
       </div>
-      {!hideFooter && (
-        <div className="relative h-[87px] shrink-0">
+      {!hideFooter && !isCalendarForm && (
+        <div data-app-footer className="relative shrink-0">
           <Footer />
         </div>
       )}
@@ -358,6 +371,7 @@ function AppLayout() {
         <HandoffDialog
           babyId={userId === null ? undefined : myPageData?.baby.babyId ?? babies.find((baby) => baby.babyId === selectedBabyId)?.babyId}
           onClose={closeHandoff}
+          onDelivered={() => { closeHandoff(); setHandoffToast(value => value + 1); }}
           height={height}
           offsetTop={offsetTop}
         />

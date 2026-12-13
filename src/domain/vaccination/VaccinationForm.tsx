@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import type { FormEvent } from 'react'
+import DateField from '../../shared/components/DateField'
 import { getToday, isValidDate, vaccineOptions } from './vaccinationData'
 import type { VaccinationSchedule } from './vaccinationData'
 
@@ -51,16 +52,16 @@ export default function VaccinationForm({ schedules, schedule, onSave, onClose }
   const fieldClass = 'min-h-12 w-full min-w-0 rounded-2xl border border-[#d6d6d6] bg-white px-3 text-base outline-none focus-visible:outline-2 focus-visible:outline-[#aa83ff]'
 
   return (
-    <main className="flex h-full min-h-0 flex-col overflow-hidden bg-[#f7f8f9] text-sm text-[#121212]" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+    <main className="mobile-form flex h-full min-h-0 flex-col overflow-hidden bg-[#f7f8f9] text-sm text-[#121212]" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
       <header className="relative z-10 flex min-h-14 shrink-0 items-center justify-center bg-[#f7f8f9] px-5">
         <button type="button" onClick={onClose} aria-label="예방접종 일정으로 돌아가기"
           className="absolute left-2.5 flex size-11 cursor-pointer items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-[#aa83ff]">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><path d="m4 4 16 16M20 4 4 20" /></svg>
         </button>
-        <h1 className="text-[22px] font-bold">{schedule ? '접종 일정 수정' : '기록 추가'}</h1>
+        <h1 className="text-[22px] font-bold">{schedule ? '접종 일정 수정' : '예방 접종 일정 추가'}</h1>
       </header>
       <div data-input-scroll-container className="min-h-0 flex-1 overflow-y-auto overscroll-none px-5 pt-3 pb-5 max-[360px]:px-3" style={{ scrollPaddingBlock: 24 }}>
-        <form onSubmit={saveSchedule} noValidate className="space-y-4 rounded-[17px] border border-[#d6d6d6] bg-white px-5 py-5" aria-label="예방접종 일정 입력">
+        <form id={formId} onSubmit={saveSchedule} noValidate className="space-y-4 rounded-[17px] border border-[#d6d6d6] bg-white px-5 py-5" aria-label="예방접종 일정 입력">
           <div>
             <label htmlFor={`${formId}-vaccine`} className="mb-2 block text-sm font-bold">접종 백신</label>
             <div className="relative">
@@ -91,10 +92,7 @@ export default function VaccinationForm({ schedules, schedule, onSave, onClose }
           </div>
           <div>
             <label htmlFor={`${formId}-date`} className="mb-2 block text-sm font-bold">접종 예정일</label>
-            <input id={`${formId}-date`} type="date" value={scheduledDate} required
-              onInput={(event) => { setScheduledDate(event.currentTarget.value); setErrors({ ...errors, date: undefined }) }}
-              aria-invalid={Boolean(errors.date)} aria-describedby={errors.date ? `${formId}-date-error` : undefined}
-              className={`${fieldClass} cursor-pointer`} />
+            <DateField label="예정일 선택" value={scheduledDate} onChange={date => { setScheduledDate(date); setErrors(previous => ({ ...previous, date: undefined })); }} />
             {errors.date && <p id={`${formId}-date-error`} role="alert" className="mt-1 text-xs text-red-700">{errors.date}</p>}
           </div>
           {schedule?.completed && <div>
@@ -116,9 +114,9 @@ export default function VaccinationForm({ schedules, schedule, onSave, onClose }
             <textarea id={`${formId}-memo`} value={memo} rows={1} maxLength={255} onChange={(event) => setMemo(event.target.value)}
               placeholder="메모를 입력하세요" className={`${fieldClass} resize-none py-3 placeholder:text-[#92979d]`} />
           </div>
-          <button type="submit" className="min-h-[50px] w-full cursor-pointer rounded-2xl bg-[#121212] text-base font-medium text-white hover:bg-[#292929] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#aa83ff]">{schedule ? '수정 저장' : '추가'}</button>
         </form>
       </div>
+      <div className="mobile-form-save"><button form={formId} type="submit" className="babi-primary">저장하기</button></div>
     </main>
   )
 }

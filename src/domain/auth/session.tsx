@@ -5,7 +5,7 @@ import { ApiError, getCurrentUserId } from '../../global/api/sessionClient'
 import { useSession } from './useSession'
 import { refreshLogin } from './authApi'
 
-export function SessionBoundary({ children }: { children: ReactNode }) {
+export function SessionBoundary({ children, loadingView }: { children: ReactNode; loadingView?: ReactNode }) {
   const [state, setState] = useState<'loading' | 'ready' | 'error'>(() => getCurrentUserId() === null ? 'loading' : 'ready')
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
@@ -17,6 +17,7 @@ export function SessionBoundary({ children }: { children: ReactNode }) {
     return () => { active = false }
   }, [attempt])
   if (state === 'ready') return children
+  if (state === 'loading' && loadingView) return loadingView
   return <main className="mx-auto flex min-h-dvh max-w-[402px] flex-col items-center justify-center gap-4 bg-[#f7f8f9] px-6 text-center text-sm">
     {state === 'loading' ? <p role="status">로그인 상태를 확인하고 있어요…</p> : <>
       <p role="alert">서버에 연결하지 못했어요. 네트워크를 확인해주세요.</p>

@@ -6,6 +6,7 @@ import FamilyInviteModal from '../family/FamilyInviteModal'
 import '../family/FamilyAccount.css'
 import { Link } from 'react-router'
 import Modal from '../../shared/components/Modal'
+import DateField from '../../shared/components/DateField'
 import { getBabyAge, getToday } from './myPageData'
 import type { BabyProfileInput, MyPageData } from './myPageData'
 import type { BabyInput } from '../family/familyApi'
@@ -21,18 +22,18 @@ type MyPageProps = {
   onCreateBaby: (input: BabyInput) => Promise<void>
   onGroupChanged: (left?: boolean) => void
 }
-type MyPageDialog = { type: 'baby' | 'create' | 'invite' } | { type: 'member'; userId: number } | { type: 'transfer' | 'leave' | 'withdraw' }
+type MyPageDialog = { type: 'baby' | 'create' | 'invite' | 'profile' | 'notifications' | 'about' } | { type: 'member'; userId: number } | { type: 'transfer' | 'leave' | 'withdraw' }
 const inputClass = 'mt-2 min-h-11 w-full min-w-0 rounded-xl border border-[#d6d6d6] bg-white px-3 py-2 text-base text-[#121212] outline-none placeholder:text-[#92979d] focus:border-[#7895bb] focus:ring-1 focus:ring-[#7895bb]'
 const smallButtonClass = 'flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 text-xs font-medium text-[#6687ad] focus-visible:outline-2 focus-visible:outline-[#7895bb]'
 
 export default function MyPage({ data, userId, email, loading, error, onRetry, onSaveBaby, onCreateBaby, onGroupChanged }: MyPageProps) {
   const accountBusy = useRef(false)
+  const [deviceProfile, setDeviceProfile] = useState(() => readDeviceProfile(userId))
   const [accountPending, setAccountPending] = useState(false)
   const [accountError, setAccountError] = useState('')
   const [dialog, setDialog] = useState<MyPageDialog | null>(null)
   const [message, setMessage] = useState('')
   const profile = data?.members.find((member) => member.userId === userId)
-  const owner = data?.members.find((member) => member.userId === data.ownerId)
   const isAdmin = userId !== null && data?.ownerId === userId
   const member = dialog?.type === 'member' ? data?.members.find((item) => item.userId === dialog.userId) : undefined
 
@@ -58,22 +59,22 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
   }
 
   return (
-    <main aria-label="마이페이지" className="page-content-start flex h-full min-h-0 flex-col bg-[#f7f8f9] text-[#121212]">
-      <section aria-label="내 프로필" className="shrink-0 px-5 max-[360px]:px-4">
-        <div className="rounded-[17px] border border-[#d6d6d6] bg-white p-4">
+    <main aria-label="마이페이지" className="mobile-my-page flex h-full min-h-0 flex-col bg-[#f7f8f9] text-[#121212]">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-7 pb-8 max-[360px]:px-4">
+      <section aria-label="내 프로필" className="mb-5">
+        <button type="button" className="mobile-profile-card w-full rounded-[17px] text-left" onClick={() => setDialog({ type: 'profile' })}>
           <div className="flex items-center gap-3.5">
-            <Avatar name={profile?.name ?? '나'} photoUrl="" />
+            <Avatar name={deviceProfile.name || profile?.name || '나'} photoUrl={deviceProfile.photoUrl} />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="truncate text-lg font-semibold">{profile?.name ?? (userId !== null ? '내 계정' : '로그인이 필요해요')}</h2>
-                {profile && <RoleBadge admin={isAdmin} />}
+                <h2 className="truncate text-lg font-semibold">{deviceProfile.name || profile?.name || (userId !== null ? '내 계정' : '로그인이 필요해요')}</h2>
               </div>
               <p className="mt-1 truncate text-xs text-[#8b9298]">{email || '로그인 이메일 정보가 없어요.'}</p>
             </div>
+            <ChevronIcon />
           </div>
-        </div>
+        </button>
       </section>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-6 pb-8 max-[360px]:px-4">
         {loading ? <p role="status" className="py-8 text-center text-sm text-[#78848f]">아기와 멤버 정보를 불러오는 중…</p>
           : error ? <div className="space-y-3 rounded-[17px] border border-[#d6d6d6] bg-white p-4">
             <p role="alert" className="text-sm text-red-700">{error}</p>
@@ -82,49 +83,35 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
           : data ? <>
             {message && <p role="status" className="mb-6 rounded-xl bg-[#edf4fb] px-3 py-2 text-xs leading-5 text-[#587797]">{message}</p>}
             <section aria-labelledby="my-baby-title">
-              <div className="mb-2 flex min-h-10 items-center justify-between gap-2">
-                <h2 id="my-baby-title" className="text-base font-semibold">우리 아기</h2>
-                {isAdmin ? <button type="button" aria-label="아기 정보 수정" onClick={() => setDialog({ type: 'baby' })} className={smallButtonClass}>정보 수정 <EditIcon /></button>
-                  : <span className="flex items-center gap-1 text-[11px] text-[#92979d]"><LockIcon /> 조회 전용</span>}
-              </div>
+              <h2 id="my-baby-title" className="sr-only">우리 아기</h2>
               <button type="button" disabled={!isAdmin} aria-label={`${data.baby.name} 아기 정보 수정`} onClick={() => setDialog({ type: 'baby' })}
-                className="block w-full rounded-[17px] border border-[#d6e4f1] bg-[#eff5fb] px-4 pt-4 pb-3 text-left enabled:cursor-pointer enabled:hover:bg-[#e6f0f9] focus-visible:outline-2 focus-visible:outline-[#7895bb]">
+                className="mobile-profile-card block w-full rounded-[17px] text-left enabled:cursor-pointer enabled:hover:bg-[#e6f0f9] focus-visible:outline-2 focus-visible:outline-[#7895bb]">
                 <div className="flex items-center gap-3.5">
                   <Avatar name={data.baby.name} photoUrl={data.baby.photoUrl ?? ''} baby />
                   <div className="min-w-0 flex-1">
                     <h3 className="truncate text-lg font-semibold">{data.baby.name}</h3>
-                    <p className="mt-1 text-[13px] text-[#6687a5]">{getBabyAge(data.baby.birthDate)}</p>
-                    <p className="mt-1 text-xs text-[#8b9298]">{data.baby.birthDate.replaceAll('-', '. ')} 출생</p>
+                    <p className="mt-1 text-[13px] text-[#526687]">{getBabyAge(data.baby.birthDate)} · {data.baby.birthDate.replaceAll('-', '. ')} 출생</p>
                   </div>
+                  {isAdmin ? <ChevronIcon /> : <LockIcon />}
                 </div>
-                <p className="mt-3 border-t border-[#dce7f1] pt-2.5 text-[11px] text-[#7d8e9e]">그룹 관리자 · {owner?.name ?? '확인 필요'}</p>
               </button>
             </section>
             <section aria-labelledby="group-members-title" className="mt-6">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h2 id="group-members-title" className="flex items-center gap-2 text-base font-semibold">함께 돌보는 멤버 <span className="text-sm font-normal text-[#7895bb]">{data.members.length}</span></h2>
-                <span className="text-[11px] text-[#92979d]">멤버 정보 조회</span>
               </div>
-              <ul className="divide-y divide-[#eef0f2] overflow-hidden rounded-[17px] border border-[#d6d6d6] bg-white">
+              <ul className="mobile-member-list divide-y divide-[#d6e1f5]">
                 {data.members.map((item) => <li key={item.userId}>
                   <button type="button" onClick={() => setDialog({ type: 'member', userId: item.userId })} aria-label={`${item.name} 멤버 정보 조회`}
                     className="flex min-h-[82px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left hover:bg-[#f9fbfd] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#7895bb]">
-                    <Avatar name={item.name} photoUrl="" small />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <h3 className="truncate text-sm font-medium">{item.name}</h3>
-                        {item.userId === userId && <span className="text-[10px] text-[#92979d]">나</span>}
-                        {item.userId === data.ownerId && <RoleBadge admin />}
-                      </div>
-                      <p className="mt-1 text-xs text-[#8b9298]">{item.userId === data.ownerId ? '관리자' : '멤버'}</p>
-                    </div>
-                    <span className="shrink-0 text-[#98a7b5]"><ChevronIcon /></span>
+                    <span className="min-w-0 flex-1">{item.name}{item.userId === userId ? ' (나)' : ''} · {item.userId === data.ownerId ? '관리자' : '멤버'}</span>
+                    <ChevronIcon />
                   </button>
                 </li>)}
               </ul>
-              {isAdmin && <button type="button" onClick={() => setDialog({ type: 'invite' })}
+              {isAdmin && <button data-primary type="button" onClick={() => setDialog({ type: 'invite' })}
                 className="mt-3 flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#7895bb] bg-white text-sm font-semibold text-[#6687ad] hover:bg-[#edf4fc] focus-visible:outline-2 focus-visible:outline-[#7895bb]">
-                <span aria-hidden="true" className="text-xl leading-none">+</span> 멤버 추가
+                멤버 추가 <span aria-hidden="true">+</span>
               </button>}
             </section>
           </> : <div className="space-y-4 rounded-[17px] border border-[#d6d6d6] bg-white p-5 text-center">
@@ -132,18 +119,32 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
             <p className="text-sm text-[#8b9298]">아기를 등록하면 함께 돌보는 멤버를 관리할 수 있어요.</p>
             <button type="button" onClick={() => setDialog({ type: 'create' })} className="min-h-11 w-full rounded-xl bg-[#121212] text-sm text-white">아기 등록</button>
           </div>}
-        <section aria-label="계정과 그룹 관리" className="mt-6 space-y-3 border-t border-[#e5e9ed] pt-5 text-sm">
-          <Link to="/invite" className="block rounded-xl border border-[#d6d6d6] bg-white px-4 py-3">초대 코드로 다른 그룹 참여</Link>
-          {data && <Link to="/family/manage" className="block rounded-xl border border-[#d6d6d6] bg-white px-4 py-3">가족 계정 관리</Link>}
+        <section aria-label="설정" className="mt-6">
+          <h2 className="text-base font-semibold">설정</h2>
+          <button type="button" className="mobile-settings-row" onClick={() => setDialog({type: 'notifications'})}>알림 설정</button>
+          <button type="button" className="mobile-settings-row" onClick={() => setDialog({type: 'about'})}>앱 정보</button>
+        </section>
+        <section aria-label="계정과 그룹 관리" className="mt-6 text-sm">
+          <h2 className="text-base font-semibold">계정과 그룹 관리</h2>
+          <Link to="/invite" className="mobile-settings-row">초대 코드로 다른 그룹 참여</Link>
+          {data && <Link to="/family/manage" className="mobile-settings-row">가족 계정 관리</Link>}
           {isAdmin && data && data.members.length > 1 && <button type="button" className={smallButtonClass} onClick={() => setDialog({ type: 'transfer' })}>관리자 이전</button>}
           {data && !isAdmin && <button type="button" className={smallButtonClass} onClick={() => setDialog({ type: 'leave' })}>그룹 나가기</button>}
-          <button type="button" className={smallButtonClass} disabled={accountPending} onClick={signOut}>{accountPending ? '로그아웃 중…' : '로그아웃'}</button>
+          <button type="button" className="mobile-settings-row" disabled={accountPending} onClick={signOut}>{accountPending ? '로그아웃 중…' : '로그아웃'}</button>
           {accountError && <p role="alert" className="text-xs text-red-700">{accountError}</p>}
-          <button type="button" className="min-h-10 text-xs text-[#92979d] underline" onClick={() => setDialog({ type: 'withdraw' })}>회원 탈퇴</button>
+          <button type="button" className="mobile-settings-row" onClick={() => setDialog({ type: 'withdraw' })}>회원 탈퇴</button>
         </section>
       </div>
       {(dialog?.type === 'transfer' || dialog?.type === 'leave' || dialog?.type === 'withdraw') && <AccountActionDialog action={dialog.type} data={data} userId={userId} onClose={() => setDialog(null)} onChanged={(left) => { setDialog(null); onGroupChanged(left) }} />}
-      {dialog?.type === 'invite' && isAdmin && data && <FamilyInviteModal onClose={() => setDialog(null)} />}
+      {dialog?.type === 'invite' && isAdmin && data && <FamilyInviteModal babyId={data.baby.babyId} onClose={() => setDialog(null)} onInvited={() => { setDialog(null); setMessage("초대장을 보냈어요."); }} />}
+      {dialog?.type === 'profile' && <ProfileDialog initial={{ name: deviceProfile.name || profile?.name || '', photoUrl: deviceProfile.photoUrl }} onClose={() => setDialog(null)}
+        onSave={next => { localStorage.setItem(`babi-device-profile-${userId}`, JSON.stringify(next)); setDeviceProfile(next); setDialog(null); setMessage('이 기기의 프로필을 저장했어요.'); }} />}
+      {dialog?.type === 'notifications' && <Modal title="알림 설정" variant="sheet" onClose={() => setDialog(null)}>
+        <p className="text-sm">기기 알림 권한은 기기의 앱 설정에서 확인할 수 있어요.</p>
+      </Modal>}
+      {dialog?.type === 'about' && <Modal title="앱 정보" variant="sheet" onClose={() => setDialog(null)}>
+        <p className="text-sm">BABI · AI 공동육아비서</p>
+      </Modal>}
       {dialog?.type === 'baby' && data && isAdmin && <BabyDialog baby={data.baby} onClose={() => setDialog(null)} onSave={saveBaby} />}
       {dialog?.type === 'create' && <BabyDialog onClose={() => setDialog(null)} onSave={addBaby} />}
       {member && data && <Modal title="멤버 정보" subtitle={member.userId === data.ownerId ? '관리자' : '멤버'} onClose={() => setDialog(null)}>
@@ -157,6 +158,48 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
   )
 }
 
+type DeviceProfile = { name: string; photoUrl: string }
+
+function readDeviceProfile(userId: number | null): DeviceProfile {
+  if (userId === null) return { name: '', photoUrl: '' }
+  try {
+    const data = JSON.parse(localStorage.getItem(`babi-device-profile-${userId}`) ?? '{}')
+    return { name: typeof data.name === 'string' ? data.name : '', photoUrl: typeof data.photoUrl === 'string' ? data.photoUrl : '' }
+  } catch { return { name: '', photoUrl: '' } }
+}
+
+function ProfileDialog({ initial, onClose, onSave }: { initial: DeviceProfile; onClose: () => void; onSave: (value: DeviceProfile) => void }) {
+  const [name, setName] = useState(initial.name)
+  const [photoUrl, setPhotoUrl] = useState(initial.photoUrl)
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  return <Modal title="프로필 수정" variant="sheet" onClose={onClose}>
+    <form className="space-y-5" onSubmit={event => {
+      event.preventDefault()
+      if (!name.trim() || loading) return
+      try { onSave({ name: name.trim(), photoUrl }) }
+      catch { setError('이 기기에 프로필을 저장하지 못했어요.') }
+    }}>
+      <div className="flex flex-col items-center gap-3">
+        <Avatar name={name || '나'} photoUrl={photoUrl} />
+        <button type="button" className="text-[#405eae]" disabled={loading} onClick={() => input.current?.click()}>사진 변경</button>
+        <input ref={input} type="file" accept="image/*" className="sr-only" aria-label="프로필 사진 선택" onChange={async event => {
+          const file = event.currentTarget.files?.[0]
+          if (!file) return
+          setLoading(true); setError('')
+          try { setPhotoUrl(await readBabyPhoto(file)) } catch { setError('사진을 열지 못했어요.') }
+          finally { setLoading(false); if (input.current) input.current.value = '' }
+        }} />
+      </div>
+      <label className="block text-sm font-medium">닉네임<input className={inputClass} required maxLength={50} value={name} onChange={event => setName(event.currentTarget.value)} /></label>
+      <p className="text-xs text-[#526687]">이 기기의 마이페이지에 표시돼요.</p>
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      <button type="submit" className="babi-primary" disabled={!name.trim() || loading}>저장하기</button>
+    </form>
+  </Modal>
+}
+
 function BabyDialog({ baby, onClose, onSave }: { baby?: BabyProfileInput; onClose: () => void; onSave: (input: BabyProfileInput) => Promise<void> }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -164,6 +207,7 @@ function BabyDialog({ baby, onClose, onSave }: { baby?: BabyProfileInput; onClos
   const photoBusy = useRef(false)
   const [photoPending, setPhotoPending] = useState(false)
   const [photoUrl, setPhotoUrl] = useState(baby?.photoUrl ?? '')
+  const [birthDate, setBirthDate] = useState(baby?.birthDate ?? "")
   const photoInput = useRef<HTMLInputElement>(null)
 
   async function selectPhoto(file?: File) {
@@ -184,7 +228,6 @@ function BabyDialog({ baby, onClose, onSave }: { baby?: BabyProfileInput; onClos
     if (busy.current || photoBusy.current) return
     const form = new FormData(event.currentTarget)
     const name = String(form.get('name') ?? '').trim()
-    const birthDate = String(form.get('birthDate') ?? '')
     if (!name || getBabyAge(birthDate) === '생일을 확인해주세요') { setError('이름과 올바른 생년월일을 입력해주세요.'); return }
     busy.current = true
     setPending(true)
@@ -194,7 +237,7 @@ function BabyDialog({ baby, onClose, onSave }: { baby?: BabyProfileInput; onClos
     finally { busy.current = false; setPending(false) }
   }
   function close() { if (!busy.current && !photoBusy.current) onClose() }
-  return <Modal title={baby ? '아기 정보 수정' : '아기 등록'} subtitle="이름과 생년월일을 입력해주세요." onClose={close}>
+  return <Modal title={baby ? '아기 정보 수정' : '아기 등록'} variant="sheet" onClose={close}>
     <form onSubmit={save} className="space-y-4">
       <fieldset disabled={pending || photoPending} className="space-y-4">
         {baby && <div className="flex flex-col items-center gap-3 pb-2">
@@ -211,12 +254,14 @@ function BabyDialog({ baby, onClose, onSave }: { baby?: BabyProfileInput; onClos
         </div>}
 
         <label className="block text-sm font-medium">아기 이름<input name="name" required maxLength={50} defaultValue={baby?.name ?? ''} className={inputClass} /></label>
-        <label className="block text-sm font-medium">생년월일<input name="birthDate" required type="date" max={getToday()} defaultValue={baby?.birthDate ?? ''} className={inputClass} /></label>
+        <div className="space-y-2"><p className="text-sm font-medium">생년월일</p>
+          <DateField label="생년월일 선택" value={birthDate} max={getToday()} onChange={setBirthDate} />
+        </div>
       </fieldset>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <div className="flex gap-2 border-t border-[#eef0f2] pt-3">
         <button type="button" onClick={close} disabled={pending || photoPending} className="min-h-11 flex-1 rounded-xl border border-[#d6d6d6] text-sm">취소</button>
-        <button type="submit" disabled={pending || photoPending} className="min-h-11 flex-1 rounded-xl bg-[#121212] text-sm text-white disabled:opacity-50">{pending ? '저장 중…' : baby ? '저장' : '등록'}</button>
+        <button type="submit" disabled={pending || photoPending} className="babi-primary">{pending ? '저장 중…' : baby ? '저장하기' : '등록'}</button>
       </div>
     </form>
   </Modal>
@@ -276,10 +321,6 @@ function Avatar({ name, photoUrl, baby = false, small = false }: { name: string;
   return <span aria-hidden="true" className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full ${small ? 'size-10 text-sm' : 'size-14 text-xl'} ${baby ? 'bg-white' : 'bg-[#edf3fa] text-[#7895bb]'}`}>
     {photoUrl ? <img src={photoUrl} alt="" className="h-full w-full object-cover" /> : baby ? <img src="/ai-report-mascot.svg" alt="" className="h-12 w-11 object-contain" /> : name.trim().slice(0, 1)}
   </span>
-}
-
-function RoleBadge({ admin }: { admin: boolean }) {
-  return <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] leading-4 font-medium ${admin ? 'bg-[#edf4fc] text-[#6687ad]' : 'bg-[#f1f2f4] text-[#8b9298]'}`}>{admin ? '관리자' : '멤버'}</span>
 }
 
 function InfoRow({ label, value }: { label: string; value: string }) {

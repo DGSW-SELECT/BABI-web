@@ -1,4 +1,8 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
+import DateTimeSheet from '../../shared/components/DateTimeSheet'
+import { displayDate } from '../../shared/components/date-time-labels'
+import { parseRecordDate } from '../care-record/record-date'
 import { ApiError } from '../../global/api/sessionClient'
 import { getDailyReport } from './aiReportApi'
 import { listCareRecords, recordDateKey } from '../care-record/care-record-api'
@@ -41,10 +45,15 @@ function formatMinutes(minutes: number) {
   return [hours ? `${hours}시간` : '', remaining || !hours ? `${remaining}분` : ''].filter(Boolean).join(' ')
 }
 
+function numericValue(record: CareRecord) {
+  if (record.category === '수유' && !/^\d+(?:\.\d+)?\s*mL$/i.test(record.value)) return Number.NaN
+  return Number.parseFloat(record.value)
+}
+
 function reportItems(records: CareRecord[], status: string): AiReportItem[] {
   return aiReportData.map((item) => {
     const entries = records.filter((record) => record.category === item.name)
-    const values = entries.map((record) => Number.parseFloat(record.value)).filter(Number.isFinite)
+    const values = entries.map(numericValue).filter(Number.isFinite)
     let value = '—'
     let description = entries.length ? `오늘 기록 ${entries.length}회` : status
     if (item.type === 'feeding' && values.length) {
@@ -74,6 +83,134 @@ const cardColors = {
   crying: 'border-[#ffa58b] bg-[#faf2ee] text-[#ffa58b]',
 }
 
+const reportTabs = [
+  { key: 'all', label: '전체' }, { key: 'sleep', label: '수면' },
+  { key: 'feeding', label: '수유' }, { key: 'temperature', label: '체온' },
+] as const
+type ReportTab = typeof reportTabs[number]['key']
+type Metric = Exclude<ReportTab, 'all'>
+const metrics: Record<Metric, { label: string; summary: string; chart: string; unit: string }> = {
+  sleep: { label: '수면', summary: '수면 시간', chart: '일별 수면 시간', unit: '시간' },
+  feeding: { label: '수유', summary: '수유량', chart: '일별 수유량', unit: 'mL' },
+  temperature: { label: '체온', summary: '평균 체온', chart: '일별 평균 체온', unit: '°C' },
+}
+const metricOrder: Metric[] = ['sleep', 'feeding', 'temperature']
+
+function dailyMetric(records: CareRecord[], metric: Metric): number | null {
+  const label = metrics[metric].label
+  const values = records.filter(r => r.category === label).map(r => metric === 'sleep' ? sleepMinutes(r) : numericValue(r))
+    .filter((value): value is number => value !== null && Number.isFinite(value))
+  if (!values.length) return null
+  const total = values.reduce((sum, value) => sum + value, 0)
+  return metric === 'temperature' ? total / values.length : total
+}
+
+function metricLabel(value: number | null, metric: Metric) {
+  if (value === null) return '—'
+  if (metric === 'sleep') return formatMinutes(Math.round(value))
+  return metric === 'temperature' ? `${value.toFixed(1)} °C` : `${Math.round(value)} mL`
+}
+
+function ReportChart({ metric, days }: { metric: Metric; days: { date: Date; records?: CareRecord[] }[] }) {
+  const values = days.map(day => dailyMetric(day.records ?? [], metric))
+  const numberValues = values.filter((v): v is number => v !== null)
+  const scale = metric === 'sleep' ? 60 : 1
+  const max = metric === 'temperature' ? Math.max(38, Math.ceil(Math.max(...numberValues))) : Math.max(metric === 'sleep' ? 16 : 800, Math.ceil(Math.max(...numberValues) / scale / 4) * 4)
+  const min = metric === 'temperature' ? Math.min(36, Math.floor(Math.min(...numberValues))) : 0
+  const y = (value: number) => 197 - (value / scale - min) * 162 / (max - min)
+  return <section className="daily-chart">
+    <header><h2>{metrics[metric].chart}</h2><small>{displayDate(days[0].date)} ~ {displayDate(days.at(-1)!.date)}</small></header>
+    <svg viewBox="0 0 340 229" role="img" aria-label={`${metrics[metric].chart}. ${days.map((d, i) => `${displayDate(d.date)} ${metricLabel(values[i], metric)}`).join(', ')}`}>
+      <text x="8" y="18" className="chart-text">{metrics[metric].unit}</text>
+      {[0, 1, 2, 3, 4].map(i => {
+        const tick = min + (max - min) * i / 4
+        const at = y(tick * scale)
+        return <g key={i}><path d={`M34 ${at}H326`} stroke="#d7e3f7" /><text x="29" y={at + 4} textAnchor="end" className="chart-text">{Number(tick.toFixed(1))}</text></g>
+      })}
+      {days.map(({date}, i) => {
+        const x = 56 + 41 * i, value = values[i], last = i === days.length - 1
+        const color = last ? '#405eae' : '#a4b8e1'
+        return <g key={recordDateKey(date)}>
+          {value !== null && (metric === 'temperature'
+            ? <circle cx={x} cy={y(value)} r="4.7" fill={color} />
+            : <rect x={x - 9} y={y(value)} width="18" height={Math.max(2, 197 - y(value))} rx="4" fill={color} />)}
+          {last && value !== null && <text x={x} y={Math.max(15, y(value) - 9)} textAnchor="middle" className="chart-latest">{metricLabel(value, metric)}</text>}
+          <text x={x} y="221" textAnchor="middle" className={last ? "chart-latest" : "chart-text"}>{date.getDate()}</text>
+        </g>
+      })}
+    </svg>
+  </section>
+}
+
+function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: string }) {
+  const [date, setDate] = useState(() => new Date())
+  const [encouragement] = useState(() => encouragements[Math.floor(Math.random() * encouragements.length)])
+  const [picker, setPicker] = useState(false)
+  const [tab, setTab] = useState<ReportTab>('all')
+  const [data, setData] = useState<{ key: string; records: Record<string, CareRecord[]>; status: string }>({ key: '', records: {}, status: '' })
+  const [summary, setSummary] = useState<{ key: string; text: string } | null>(null)
+  const selected = recordDateKey(date)
+  const key = `${babyId ?? 'none'}:${selected}`
+  const days = Array.from({length: 7}, (_, i) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - 6 + i))
+  useEffect(() => {
+    if (babyId === undefined) return
+    const controller = new AbortController()
+    const selectedDate = parseRecordDate(selected)!
+    const keys = Array.from({length: 7}, (_, i) => recordDateKey(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate() - 6 + i)))
+    void Promise.allSettled(keys.map(day => listCareRecords(babyId, day, controller.signal))).then(results => {
+      if (controller.signal.aborted) return
+      const records: Record<string, CareRecord[]> = {}
+      results.forEach((result, i) => {
+        if (result.status === 'fulfilled') records[keys[i]] = result.value
+      })
+      setData({key, records, status: results.some(r => r.status === 'rejected') ? '일부 기록을 불러오지 못했어요.' : ''})
+    })
+    void getDailyReport(babyId, selected).then(report => {
+      if (!controller.signal.aborted) setSummary({ key, text: report.summary })
+    }).catch(() => {})
+    return () => controller.abort()
+  }, [babyId, key, selected])
+  const records = data.key === key ? (data.records[selected] ?? []) : []
+  const current = data.key === key
+  const label = displayDate(date)
+  return <main className="daily-report" aria-label={`${babyName} 육아 리포트`}>
+    <header className="daily-report-header"><h1>육아 리포트</h1><button type="button" onClick={() => setPicker(true)}>{label} ⌄</button></header>
+    <div className="mobile-tabs" aria-label="리포트 항목">{reportTabs.map(item =>
+      <button type="button" key={item.key} aria-pressed={tab === item.key} onClick={() => setTab(item.key)}>{item.label}</button>)}</div>
+    {babyId === undefined ? <p className="app-empty">아기를 선택하면 리포트를 확인할 수 있어요.</p>
+      : !current ? <p className="app-empty" role="status">리포트를 불러오는 중이에요.</p> : <>
+        {data.status && <p className="app-empty" role="status">{data.status}</p>}
+        {tab === 'all' ? <>
+          <section className="daily-report-card">
+            <h2>돌봄 요약</h2>
+            <dl>{metricOrder.map(metric => <div key={metric}><dt>{metrics[metric].summary}</dt><dd>{metricLabel(dailyMetric(records, metric), metric)}</dd></div>)}</dl>
+          </section>
+          <section className="daily-report-records"><h2>이날의 돌봄 기록</h2>
+            {records.length ? <ul>{[...records].sort((a,b) => Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,3).map(record => <li key={record.id}><div><small>{record.category}</small><p>{record.value || record.note || record.title}</p></div><span>{record.time}</span></li>)}</ul>
+              : <p className="app-empty">이 날짜에 남긴 기록이 없어요.</p>}
+            <Link to={`/care-record?date=${selected}`}>{label} 기록 모두 보기</Link>
+          </section>
+          <section className="daily-report-ai" aria-label="BABI의 한마디"><h2>BABI의 한마디</h2><p>{encouragement}</p></section>
+          {summary?.key === key && summary.text && <section className="daily-report-ai"><h2>BABI 요약</h2><p>{summary.text}</p></section>}
+        </> : <>
+          <section className="daily-report-card">
+            <h2>{metrics[tab].label} 요약</h2>
+            <div className="daily-stat-grid">
+              <div><small>최근 7일간 {tab === 'temperature' ? '평균 체온' : '하루 평균'}</small>
+                <strong>{(() => {
+                  const known = days.map(day => dailyMetric(data.records[recordDateKey(day)] ?? [], tab)).filter((v): v is number => v !== null)
+                  return metricLabel(known.length ? known.reduce((a,b) => a + b, 0) / known.length : null, tab)
+                })()}</strong></div>
+              <div><small>{label} {tab === 'temperature' ? '평균 체온' : '총 ' + metrics[tab].summary}</small><strong>{metricLabel(dailyMetric(records, tab), tab)}</strong></div>
+            </div>
+          </section>
+          <ReportChart metric={tab} days={days.map(day => ({ date: day, records: data.records[recordDateKey(day)] }))} />
+        </>}
+      </>}
+    {picker && <DateTimeSheet title="리포트 날짜 선택" value={date} onClose={() => setPicker(false)} onSelect={value => { setDate(value); setPicker(false) }} />}
+  </main>
+}
+
 type AiReportPageProps = {
   items?: AiReportItem[]
   babyName?: string
@@ -84,7 +221,11 @@ type AiReportPageProps = {
   babyId?: number
 }
 
-export default function AiReportPage({ items = aiReportData, babyName = aiReportBaby.name, date = aiReportDate, comment = aiReportComment, period, onBack, babyId }: AiReportPageProps = {}) {
+export default function AiReportPage(props: AiReportPageProps) {
+  return props.onBack ? <ArchivedReportPage {...props} /> : <DailyReportView babyId={props.babyId} babyName={props.babyName ?? '아기'} />
+}
+
+function ArchivedReportPage({ items = aiReportData, babyName = aiReportBaby.name, date = aiReportDate, comment = aiReportComment, period, onBack, babyId }: AiReportPageProps = {}) {
   const [encouragement] = useState(() => encouragements[Math.floor(Math.random() * encouragements.length)])
   const [careRecords, setCareRecords] = useState<CareRecord[]>([])
   const [recordsStatus, setRecordsStatus] = useState('기록을 불러오는 중이에요.')
