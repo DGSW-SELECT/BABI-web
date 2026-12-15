@@ -115,14 +115,13 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
           </div>
           : data ? <>
             {message && <p role="status" className="mb-6 rounded-xl bg-[#edf4fb] px-3 py-2 text-xs leading-5 text-[#587797]">{message}</p>}
-            <section aria-labelledby="my-baby-title">
-              <h2 id="my-baby-title" className="sr-only">우리 아기</h2>
+            <section aria-labelledby="my-baby-name">
               <button type="button" disabled={!isAdmin} aria-label={`${data.baby.name} 아기 정보 수정`} onClick={() => setDialog({ type: 'baby' })}
                 className="mobile-profile-card mobile-profile-row block w-full text-left enabled:cursor-pointer enabled:hover:bg-[#e6f0f9] focus-visible:outline-2 focus-visible:outline-[#7895bb]">
                 <div className="flex items-center gap-3.5">
                   <Avatar name={data.baby.name} photoUrl={data.baby.photoUrl ?? ''} baby />
                   <div className="min-w-0 flex-1">
-                    <h3 className="truncate text-lg font-semibold">{data.baby.name}</h3>
+                    <h2 id="my-baby-name" className="truncate text-lg font-semibold">{data.baby.name}</h2>
                     <p className="mt-1 text-[13px] text-[#526687]">{getBabyAge(data.baby.birthDate)} · {data.baby.birthDate.replaceAll('-', '. ')} 출생</p>
                   </div>
                   {isAdmin ? <ChevronIcon /> : <LockIcon />}
