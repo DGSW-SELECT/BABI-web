@@ -2,14 +2,12 @@ import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocation } from "react-router";
 import DateTimeSheet from "../../shared/components/DateTimeSheet";
-import { displayDate } from "../../shared/components/date-time-labels";
 import CareToast from "../../shared/components/CareToast";
 import RecordForm from "./RecordForm";
 import { isAddableCategory, type AddableCategory } from "./record-form-options";
 import type { CareRecord, Category } from "./care-record-data";
 import { createCareRecord, listCareRecords, recordDateKey } from "./care-record-api";
 import {
-  getRecordDateLabel,
   parseRecordDate,
 } from "./record-date";
 import "./care-record.css";
@@ -76,6 +74,13 @@ export default function CareRecordPage({
       (parseRecordDate(b)?.getTime() ?? 0) -
       (parseRecordDate(a)?.getTime() ?? 0),
   );
+
+  function dateHeading(date: string) {
+    const day = parseRecordDate(date);
+    const label = day ? day.toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "long" }) : date;
+    return <h2><button type="button" className="record-date-heading" aria-label={`조회 날짜 선택, ${label}`} aria-haspopup="dialog"
+      onClick={() => setShowDatePicker(true)}>{label}</button></h2>;
+  }
 
   return (
     <div className="record-app relative w-full" data-adding={adding || undefined}>
@@ -196,9 +201,6 @@ export default function CareRecordPage({
           </>
         ) : (
           <>
-            <button type="button" className="record-list-date" onClick={() => setShowDatePicker(true)}>
-              <span>조회 날짜</span><strong>{displayDate(parseRecordDate(dateKey) ?? new Date())} ⌄</strong>
-            </button>
             {showDatePicker && <DateTimeSheet title="기록 날짜 선택" value={parseRecordDate(dateKey) ?? new Date()} onClose={() => setShowDatePicker(false)} onSelect={(date) => {
               const key = recordDateKey(date);
               setShowDatePicker(false);
@@ -234,7 +236,15 @@ export default function CareRecordPage({
               aria-label="기록 목록"
               tabIndex={0}
             >
-              {loading ? <LoadingSkeleton variant="list" label="육아 기록 로딩 중" /> : <div className="record-timeline">
+              {loading ? <LoadingSkeleton variant="list" label="육아 기록 로딩 중" />
+                : visibleRecords.length === 0 ? (
+                  babyId && !listError && <section className="record-day">
+                    {dateHeading(dateKey)}
+                    <p className="record-empty" role="status">
+                      {filter === "전체" ? "이 날짜에 남긴 기록이 없어요." : `이 날짜에 남긴 ${filter} 기록이 없어요.`}
+                    </p>
+                  </section>
+                ) : <div className="record-timeline">
                 {recordDates.map((date) => {
                   const group = visibleRecords.filter(
                     (record) => record.date === date,
@@ -246,7 +256,7 @@ export default function CareRecordPage({
                         key={date}
                         aria-label={`${date} 기록`}
                       >
-                        <h2>{getRecordDateLabel(date)}</h2>
+                        {dateHeading(date)}
                         <ul>
                           {group.map((record) => (
                             <li className="record-entry" key={record.id}>
@@ -264,13 +274,13 @@ export default function CareRecordPage({
                                   <h3>{record.title}</h3>
                                   <span>{record.time}</span>
                                 </div>
-                                <p>{record.value}</p>
+                                <p className="record-card-value">{record.value}</p>
                                 {record.note && (
                                   <p className="record-card-note">
                                     {record.note}
                                   </p>
                                 )}
-                                <p className="record-card-author">
+                                <p className="record-card-author" data-author-tone={Array.from(record.authorId).reduce((sum, character) => sum + character.charCodeAt(0), 0) % 4}>
                                   {record.authorName || "보호자"}
                                 </p>
                               </article>

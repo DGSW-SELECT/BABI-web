@@ -18,6 +18,7 @@
   content: ""; position: absolute; inset: auto 0 -21px; height: 22px; pointer-events: none;
   background: var(--app-wave) center / 100% 100% no-repeat;
   filter: drop-shadow(0 5px 6px #304d921b);
+  clip-path: inset(0 -16px -20px);
 }
 [data-babi-layout] [data-app-header] { z-index: 20; }
 [data-babi-layout] [data-app-header] .babi-header {
@@ -41,7 +42,11 @@
   min-height: 49px; width: 100%; border: 0; border-radius: 17px; background: var(--app-blue);
   color: white; font-size: 16px; font-weight: 700; box-shadow: inset 0 3px 4px #fff4, 0 4px 9px #314f9c22;
 }
-.babi-primary:disabled { opacity: .58; }
+.babi-secondary {
+  min-height: 49px; width: 100%; border: 1px solid var(--app-border); border-radius: 17px;
+  background: #fff; color: var(--app-ink); font-size: 16px; font-weight: 700; box-shadow: var(--app-shadow);
+}
+.babi-primary:disabled, .babi-secondary:disabled { opacity: .58; }
 .mobile-tabs { display: flex; gap: 8px; }
 .mobile-tabs button { flex: 1; min-width: 0; min-height: 38px; border-radius: 999px; background: white; box-shadow: var(--app-shadow); color: var(--app-muted); font-weight: 700; }
 .mobile-tabs button[aria-pressed="true"] { background: var(--app-blue); color: white; box-shadow: inset 0 3px 4px #fff4, var(--app-shadow); }
@@ -52,47 +57,135 @@
 .babi-sheet-handle { width: 36px; height: 4px; border-radius: 3px; margin: 0 auto; background: #cbd5e9; }
 .babi-sheet-heading { position: relative; min-height: 39px; display: grid; place-items: center; }
 .babi-sheet-heading h2 { margin: 0; font-size: 20px; font-weight: 750; }
-.babi-sheet-heading button { position: absolute; inset-inline-end: 0; min-width: 36px; min-height: 36px; font-size: 23px; }
 .date-sheet-month { display: flex; align-items: center; justify-content: space-between; font-size: 17px; font-weight: 670; }
-.date-sheet-month button { width: 35px; height: 34px; font-size: 25px; color: var(--app-muted); }
+.date-sheet-month button { display: grid; place-items: center; width: 35px; height: 34px; color: var(--app-blue); }
+.date-time-sheet [data-direction="left"] { transform: rotate(90deg); }
+.date-time-sheet [data-direction="right"] { transform: rotate(-90deg); }
+.date-time-sheet [data-direction="up"] { transform: rotate(180deg); }
 .date-sheet-grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; align-items: center; }
 .date-sheet-weekday { font-size: 12px; color: var(--app-muted); padding: 4px; }
 .date-sheet-grid button { min-height: 36px; margin: 1px 3px; border-radius: 999px; font-size: 16px; }
 .date-sheet-grid button[aria-pressed="true"] { color: #fff; background: var(--app-blue); }
 .date-sheet-grid button:disabled { color: #8b93a4; }
 .date-sheet-time { display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; border-radius: 13px; background: var(--app-field); font-size: 14px; }
-.date-sheet-time strong { color: var(--app-blue); font-size: 13px; }
+.date-sheet-time strong { display: inline-flex; align-items: center; gap: 4px; color: var(--app-blue); font-size: 13px; font-weight: 400; }
 .date-sheet-controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; border-radius: 14px; background: var(--app-field); }
-.date-sheet-controls select { min-width: 0; min-height: 37px; border: 0; background: #e5edfe; border-radius: 9px; text-align: center; }
+.date-sheet-wheel {
+  --time-row-height: 26px;
+  position: relative;
+  min-width: 0;
+}
+.date-sheet-wheel::before {
+  content: "";
+  position: absolute;
+  inset: var(--time-row-height) 0 auto;
+  height: var(--time-row-height);
+  border-radius: 9px;
+  background: #e5edfe;
+  pointer-events: none;
+}
+.date-sheet-time-column {
+  position: relative;
+  height: calc(3 * var(--time-row-height));
+  padding-block: var(--time-row-height);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  touch-action: pan-y;
+  user-select: none;
+}
+.date-sheet-time-column::-webkit-scrollbar { display: none; }
+.date-sheet-time-column:focus-visible { outline: 2px solid var(--app-blue); border-radius: 9px; }
+.date-sheet-time-column [role="option"] {
+  display: grid;
+  place-items: center;
+  height: var(--time-row-height);
+  scroll-snap-align: center;
+  color: var(--app-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.date-sheet-time-column [aria-selected="true"] { color: var(--app-ink); font-size: 14px; font-weight: 700; }
 
 [data-babi-layout] .record-app { color: var(--app-ink); background: transparent; }
-[data-babi-layout] .record-main { padding: 27px 24px 0; }
+[data-babi-layout] .record-main:not(.record-add) {
+  padding: 28px clamp(16px, 6.2vw, 26px) 0;
+  font-family: "ONE Mobile", "BABI Pretendard", sans-serif;
+  background: linear-gradient(to bottom, #f3f7ff, #fefcff 55%, #f1edfa);
+}
 [data-babi-layout] .record-main.record-add { padding: 0; }
 .record-add .record-header { min-height: 104px; height: auto; padding: max(45px, env(safe-area-inset-top)) 28px 15px; }
 .record-add .record-header .record-close { position: absolute; left: 29px; top: auto; width: 38px; height: 38px; }
 [data-babi-layout] .record-add .record-header h1 { font-size: 22px; font-weight: 750; }
 [data-babi-layout] .record-category-tabs { margin: 14px 0; gap: 8px; padding: 0; justify-content: center; }
-[data-babi-layout] .record-add .record-category-tabs { margin: 39px 24px 20px; }
+[data-babi-layout] .record-add .record-category-tabs { margin: 28px 24px 20px; }
 [data-babi-layout] .record-category-tabs button { display: inline-flex; justify-content: center; align-items: center; gap: 4px; padding: 0 12px; width: auto; min-width: 0; height: 35px; border: 0; border-radius: 22px; background: #fff; color: var(--app-muted); box-shadow: var(--app-shadow); font-size: 13px; }
 [data-babi-layout] .record-category-tabs button.selected { background: var(--app-blue); color: white; }
 [data-babi-layout] .record-category-tabs button img { width: 19px; height: 20px; margin: 0; object-fit: contain; }
-[data-babi-layout] .record-filters button { flex: 1; padding-inline: 3px; }
-.record-list-date { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0; color: var(--app-muted); font-size: 12px; }
-.record-list-date strong { background: #edf2fc; color: var(--app-blue); padding: 5px 9px; border-radius: 7px; }
-[data-babi-layout] .record-timeline { --timeline-axis: 38px; gap: 25px; background-image: linear-gradient(#a9bcdf,#a9bcdf); }
-[data-babi-layout] .record-day h2 { margin: 0 0 14px 73px; color: var(--app-muted); font-size: 13px; font-weight: 650; }
-[data-babi-layout] .record-day ul { gap: 15px; }
-[data-babi-layout] .record-entry { grid-template-columns: 58px minmax(0, 1fr); gap: 15px; }
+[data-babi-layout] .record-filters { margin: 0 0 12px; }
+[data-babi-layout] .record-filters button {
+  flex: 1;
+  max-width: 64px;
+  padding-inline: 3px;
+  height: 32px;
+  min-height: 32px;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 2px 6px #4263b521;
+}
+[data-babi-layout] .record-timeline { --timeline-axis: 36px; gap: 28px; background: none; }
+[data-babi-layout] .record-day h2 { margin: 4px 0 16px 73px; color: #556482; font-size: 12px; font-weight: 700; line-height: 15px; }
+.record-date-heading { text-align: left; }
+[data-babi-layout] .record-day ul { gap: 18px; position: relative; }
+.record-entry { position: relative; }
+.record-entry:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 20px;
+  left: calc(var(--timeline-axis) - 1px);
+  bottom: -38px;
+  width: 2px;
+  background: #a9bcdf;
+}
+.record-marker { position: relative; }
+[data-babi-layout] .record-entry { grid-template-columns: 55px minmax(0, 1fr); gap: 18px; }
 [data-babi-layout] .record-entry:first-child:has(.record-card-feed) { margin: 0; }
-[data-babi-layout] .record-card { border: 0; border-radius: 17px; padding: 13px 14px; box-shadow: var(--app-shadow); }
+[data-babi-layout] .record-card { border: 0; border-radius: 16px; padding: 13px; min-height: 84px; line-height: 1.2; box-shadow: 0 3px 8px #4263b51a; }
+[data-babi-layout] .record-card h3,
+[data-babi-layout] .record-card-heading > span,
+[data-babi-layout] .record-card .record-card-note { font-size: 12px; }
+[data-babi-layout] .record-card h3 { font-weight: 650; }
+.record-card .record-card-value { font-size: 16px; font-weight: 700; margin-top: 5px; }
+.record-card .record-card-value:empty { display: none; }
+.record-card-author[data-author-tone="0"] { --record-author-color: #eea0ae; }
+.record-card-author[data-author-tone="1"] { --record-author-color: #8cbbea; }
+.record-card-author[data-author-tone="2"] { --record-author-color: #baa7dc; }
+.record-card-author[data-author-tone="3"] { --record-author-color: #84c9af; }
+[data-babi-layout] .record-card .record-card-author::before { background: var(--record-author-color); }
 [data-babi-layout] .record-card h3, [data-babi-layout] .record-card p { color: var(--app-ink); }
 [data-babi-layout] .record-card-heading span, [data-babi-layout] .record-card .record-card-author { color: var(--app-muted); }
-[data-babi-layout] .record-add-button { bottom: 14px; right: 5px; background: var(--app-blue); }
-.record-editor { display: grid; gap: 16px; padding: 4px 32px 20px; min-height: 100%; align-content: start; }
+[data-babi-layout] .record-add-button {
+  bottom: 14px;
+  right: 30px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--app-blue);
+  box-shadow: inset 0 3px 4px #fff4, 0 4px 9px #314f9c22;
+}
+[data-babi-layout] .record-add-button img { filter: brightness(0) invert(1); }
+.record-empty { padding: 24px 0; text-align: center; font-size: 14px; color: var(--app-muted); }
+.record-editor { display: flex; flex-direction: column; gap: 16px; padding: 4px clamp(20px, 8vw, 32px) 20px; min-height: 100%; }
 .record-editor-card { background: #fff; border-radius: 24px; padding: 23px 17px 21px; box-shadow: var(--app-shadow); min-width: 0; }
-.record-editor-value { min-height: 228px; }
+.record-editor-value { min-height: 268px; display: flex; flex-direction: column; justify-content: space-between; }
+.record-editor-value:has(.record-quantity > small) { justify-content: center; }
+.record-editor-memo { min-height: 196px; padding-top: 13px; padding-bottom: 15px; }
+.record-editor-memo textarea { min-height: 70px; }
+.record-editor-memo:has(textarea[rows="4"]) { padding-top: 18px; }
+.record-editor-memo textarea[rows="4"] { min-height: 123px; }
 .record-editor label { display: grid; gap: 7px; font-size: 14px; font-weight: 650; }
-.record-editor label input:not([type="number"]), .record-editor textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--app-border); border-radius: 12px; font-weight: 400; background: var(--app-field); resize: vertical; }
+.record-editor label input:not([type="number"]), .record-editor textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--app-border); border-radius: 12px; font-weight: 400; background: var(--app-field); }
 .record-feeding-options, .record-presets { display: flex; gap: 6px; }
 .record-feeding-options { border: 1px solid var(--app-border); border-radius: 14px; padding: 3px; }
 .record-feeding-options button { flex: 1; min-height: 33px; border-radius: 11px; color: var(--app-muted); font-size: 13px; }
@@ -113,7 +206,24 @@
 .record-date-row button span { margin-left: 6px; }
 .record-sleep-duration { display: grid; gap: 8px; justify-items: center; margin: 7px 0 25px; }
 .record-sleep-duration strong { font-size: 31px; }
-.record-editor-save { margin-top: clamp(8px, 4dvh, 40px); }
+[data-babi-layout] .record-editor-save { margin-top: auto; flex-shrink: 0; min-height: 54px; }
+[data-babi-layout] .record-form-scroll { padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+[data-babi-layout] .record-add .record-category-tabs button { min-width: 78px; }
+.record-feeding-options button + button { position: relative; }
+.record-feeding-options button + button::before {
+  content: "";
+  position: absolute;
+  top: 25%;
+  bottom: 25%;
+  left: -4px;
+  border-left: 1px solid var(--app-border);
+}
+.record-editor .record-other-food input:not([type="number"]) { background: #fff; }
+.record-editor .record-amount { align-items: baseline; gap: 6px; }
+.record-amount-edit { align-self: center; flex: none; }
+.record-date-row strong { font-size: 13px; font-weight: 500; color: var(--app-muted); }
+.record-date-row button { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: min(174px, 60%); }
+.record-date-row button img { flex: none; }
 
 [data-babi-layout] .care-view, [data-babi-layout] .babi-screen--voice-home { background: transparent; color: var(--app-ink); }
 [data-babi-layout] .care-view { padding: 64px 32px 20px; }
@@ -177,7 +287,11 @@
 @media (max-height: 760px) {
   [data-babi-layout] [data-app-header] .babi-header { padding-top: max(24px, env(safe-area-inset-top)); min-height: 74px; }
   .record-add .record-header { min-height: 75px; padding-top: max(26px, env(safe-area-inset-top)); }
-  .record-editor { padding-inline: 24px; }
+  .record-editor-value { min-height: 244px; padding-top: 16px; padding-bottom: 16px; }
+  .record-editor-memo { min-height: 188px; }
+  .record-editor-memo textarea[rows="4"] { min-height: 112px; }
+  .record-sleep-duration { margin-bottom: 16px; }
+
 }
 
 .daily-report { height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 48px 28px 22px; color: var(--app-ink); }
@@ -223,8 +337,8 @@
 .invite-code-value { color: var(--app-blue); background: #eef4ff; font-size: 22px; text-align: center; padding: 13px 8px; border-radius: 14px; user-select: all; }
 .invite-code-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .invite-code-actions button:first-child { box-shadow: var(--app-shadow); border-radius: 17px; }
-.invite-email { display: grid; gap: 14px; }
-.invite-email input { width: 100%; padding: 11px 12px; border-radius: 12px; min-height: 46px; }
+:is(.invite-email, .invite-join-form) { display: grid; gap: 14px; }
+:is(.invite-email, .invite-join-form) input { width: 100%; padding: 11px 12px; border-radius: 12px; min-height: 46px; }
 .calendar-tab-page { color: var(--app-ink); }
 [data-babi-layout] .calendar-tab-page { background: transparent; }
 .mobile-calendar-inset { padding-inline: clamp(18px,7vw,28px); }
@@ -263,10 +377,6 @@
   background: transparent;
   height: 37px;
 }
-.date-sheet-time-column { display: grid; grid-template-rows: repeat(3, minmax(26px, auto)); }
-.date-sheet-time-column button { color: var(--app-muted); font-size: 13px; }
-.date-sheet-time-column select { width: 100%; min-height: 26px; appearance: none; text-align: center; text-align-last: center; font-size: 14px; }
-.date-sheet-time-column select:focus-visible { outline: 2px solid var(--app-blue); }
 .care-item-preview .care-result-icon img { width: 100%; height: 100%; background: transparent; object-fit: contain; }
 
 .babi-sheet[open][data-closing="true"] {
@@ -316,7 +426,7 @@
   .mobile-calendar-subtabs::after { transition: none; }
 }
 
-textarea { resize: none; }
+input, textarea, select, [contenteditable="true"] { resize: none; }
 
 .mobile-calendar-empty {
   padding: 16px 2px 20px;
@@ -344,18 +454,6 @@ textarea { resize: none; }
 }
 
 .mobile-my-page .mobile-settings-row--action::after { content: none; }
-
-.invite-join-description { color: var(--app-muted); font-size: 13px; }
-.invite-join-form { display: grid; gap: 14px; margin-top: 14px; }
-.invite-join-form label { color: var(--app-ink); font-size: 13px; }
-.invite-join-form input {
-  min-height: 54px;
-  border: 0;
-  border-radius: 14px;
-  background: #eef4ff;
-  text-align: center;
-  font-size: 18px;
-}
 
 .mobile-my-page .mobile-profile-row {
   padding: 12px 0;
@@ -388,8 +486,8 @@ textarea { resize: none; }
   padding: 3px 24px max(24px, env(safe-area-inset-bottom));
 }
 
-.member-invite-sheet .invite-options button { gap: 3px; padding: 12px 0; }
-.member-invite-sheet .invite-options button::after { content: none; }
+.member-invite-sheet .invite-options button { gap: 3px; padding: 12px 20px 12px 0; }
+.member-invite-sheet .invite-options button::after { top: 50%; transform: translateY(-50%); }
 .member-invite-sheet .invite-options strong { font-size: 16px; }
 .member-invite-sheet .invite-options small,
 .member-invite-sheet .invite-code > p { font-size: 12px; }
@@ -403,10 +501,12 @@ textarea { resize: none; }
 }
 
 .member-invite-sheet .invite-code-actions button,
-.member-invite-sheet .invite-email .babi-primary { min-height: 48px; }
+.member-invite-sheet :is(.invite-email, .invite-join-form) .babi-primary { min-height: 48px; }
 
-.member-invite-sheet .invite-email input {
+.member-invite-sheet :is(.invite-email, .invite-join-form) input {
   background: var(--app-field);
   border-radius: 14px;
   font-size: 15px;
 }
+
+[data-home-mode] .babi-screen--voice-idle { touch-action: pan-y pinch-zoom; }

@@ -69,13 +69,14 @@ export async function listCareRecords(babyId: number, date: string, signal: Abor
       const style = display[item.recordType];
       if (!style || item.recordType === "DIAPER") continue;
       const [category, icon] = style;
-      const date = new Date(item.occurredAt);
+      const occurredAt = new Date(item.occurredAt);
+      if (recordDateKey(occurredAt) !== date) continue;
       records.push({
         id: String(item.recordId), babyId: item.babyId,
         authorId: String(item.authorMemberId), authorName: item.authorNickname,
-        createdAt: item.occurredAt, date: formatRecordDate(date),
+        createdAt: item.occurredAt, date: formatRecordDate(occurredAt),
         category: category as Category, title: category, icon,
-        time: date.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" }),
+        time: occurredAt.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" }),
         ...recordDetails(item),
       });
     }

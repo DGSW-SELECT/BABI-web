@@ -154,7 +154,7 @@ export default function Footer() {
   let activeTab: FooterTab | null = null;
   if (pathname === "/voice-record" || pathname === "/cry-analysis") activeTab = "홈";
   if (pathname === "/care-record") activeTab = "기록";
-  if (pathname === "/family") activeTab = "마이페이지";
+  if (pathname === "/family" || pathname.startsWith("/family/")) activeTab = "마이페이지";
   if (pathname === "/ai-report" || pathname.startsWith("/ai-report/")) activeTab = "AI";
   if (
     pathname === "/schedule" || pathname.startsWith("/schedule/") ||
@@ -193,9 +193,9 @@ export default function Footer() {
         <FooterItem
           label="리포트"
           active={activeTab === "AI"}
-          icon={({ filled }) => <svg width="25" height="25" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <rect x="4" y="2.5" width="16" height="19" rx="4" fill={filled ? NAV_ICON_COLOR : "none"} stroke={NAV_ICON_COLOR} strokeWidth="2.2" />
-            <path d="M8 16v-3m4 3V9m4 7V6" stroke={filled ? "white" : NAV_ICON_COLOR} strokeWidth="1.8" strokeLinecap="round" />
+          icon={({ filled }) => <svg width="27" height="27" viewBox="0 0 56 56" fill="none" aria-hidden="true">
+            <rect x="7" y="3" width="42" height="50" rx="10" fill={filled ? NAV_ICON_COLOR : "none"} stroke={NAV_ICON_COLOR} strokeWidth="6" />
+            <path d="M18 38v-8m10 8V22m10 16V15" stroke={filled ? "white" : NAV_ICON_COLOR} strokeWidth="4.5" strokeLinecap="round" />
           </svg>}
           onClick={() => changeTab("AI")}
         />

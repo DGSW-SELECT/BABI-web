@@ -1,6 +1,6 @@
 import LoadingSkeleton from "./shared/components/LoadingSkeleton";
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { PointerEvent, ReactNode } from "react";
 import {
   HashRouter,
   Link,
@@ -94,6 +94,7 @@ function AppRoutes() {
 
 function AppLayout() {
   const containerRef = useRef<HTMLDivElement>(null);
+  const homeSwipe = useRef<{ id: number; x: number; y: number } | null>(null);
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const { token, userId } = useSession();
@@ -204,6 +205,28 @@ function AppLayout() {
   const { height, offsetTop, hideFooter, finishEditing } =
     useInputViewport(containerRef);
 
+  function startHomeSwipe(event: PointerEvent<HTMLDivElement>) {
+    homeSwipe.current = null;
+    if (!showHomeTabs || event.pointerType !== "touch" || !event.isPrimary) return;
+    const target = event.target;
+    if (!(target instanceof Element) ||
+      !target.closest(".babi-screen--voice-idle") ||
+      target.closest("button, a, input, textarea, select, [contenteditable]")) return;
+    homeSwipe.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  }
+
+  function endHomeSwipe(event: PointerEvent<HTMLDivElement>) {
+    const start = homeSwipe.current;
+    homeSwipe.current = null;
+    if (!start || start.id !== event.pointerId) return;
+
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (dx < 0 && pathname === "/voice-record") navigate("/cry-analysis", { replace: true });
+    if (dx > 0 && pathname === "/cry-analysis") navigate("/voice-record", { replace: true });
+  }
+
   function closeGrowthForm() {
     finishEditing();
     navigate("/growth", { replace: true });
@@ -269,7 +292,13 @@ function AppLayout() {
       )}
       {showMobileTitle && <header className="mobile-page-heading"><h1>마이페이지</h1></header>}
       {handoffToast > 0 && <CareToast key={handoffToast} message="인계 내용을 전달했어요" tone="success" />}
-      <div data-home-mode={showHomeTabs || undefined} className="min-h-0 flex-1 overflow-hidden">
+      <div
+        data-home-mode={showHomeTabs || undefined}
+        className="min-h-0 flex-1 overflow-hidden"
+        onPointerDown={startHomeSwipe}
+        onPointerUp={endHomeSwipe}
+        onPointerCancel={() => { homeSwipe.current = null; }}
+      >
         <Routes>
           <Route path="/" element={<Navigate to="/voice-record" replace />} />
           <Route path="/voice-record" element={activeBabyId && !myPageLoading
