@@ -240,7 +240,7 @@ function ArchivedReportPage({ items = [], babyName = '아기', date = aiReportDa
     if (onBack || babyId === undefined) return
     const controller = new AbortController()
     listCareRecords(babyId, date, controller.signal).then((records) => {
-      if (!controller.signal.aborted) { setCareRecords(records.filter((record) => recordDateKey(new Date(record.createdAt)) === date)); setRecordsStatus('기록이 없어요.') }
+      if (!controller.signal.aborted) { setCareRecords(records); setRecordsStatus('기록이 없어요.') }
     }).catch(() => {
       if (!controller.signal.aborted) setRecordsStatus('기록을 불러오지 못했어요.')
     })
