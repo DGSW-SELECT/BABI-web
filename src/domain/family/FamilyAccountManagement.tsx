@@ -1,36 +1,11 @@
 import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
 import { getCurrentUserId } from "../../global/api/sessionClient";
 import { Link } from "react-router";
-import FamilyPageHeader from "./FamilyPageHeader";
 import { useEffect, useState, type FormEvent } from "react";
 import FamilyJoinForm from "./FamilyJoinForm";
 import FamilyInviteModal from "./FamilyInviteModal";
 import { createBaby, listBabies, listMembers, type Baby, type Member } from "./family-api";
 import "./FamilyAccount.css";
-
-const encouragements = [
-  "보호자님, 오늘도 수고 많으셨어요! 💙",
-  "보호자님, 언제나 바비가 응원해요! 💙",
-  "함께하는 오늘도 충분히 잘하고 있어요!",
-  "가족과 함께하는 매일을 응원할게요!",
-  "잠시 쉬어 가도 괜찮아요. 힘내세요!",
-];
-
-const colors = [
-  { borderColor: "#5fa8e8", backgroundColor: "#5fa8e81a" },
-  { borderColor: "#a88be8", backgroundColor: "#a88be81a" },
-  { borderColor: "#72c58a", backgroundColor: "#72c58a1a" },
-];
-
-function ChatIcon({ first = false }: { first?: boolean }) {
-  return (
-    <span className="relative block h-[21.78px] w-[25.2px]" aria-hidden="true">
-      <img src={first ? "/family/chat.svg" : "/family/member-chat.svg"} alt="" />
-      <img src={first ? "/family/chat-tail.svg" : "/family/member-chat-tail.svg"} alt="" className="absolute left-[13.86px] top-[15px]" />
-      <span className="absolute left-[5px] top-[-5px] text-[17px] tracking-[1px] text-white">···</span>
-    </span>
-  );
-}
 
 function errorMessage(error: unknown) {
   return error instanceof Error ? error.message : "다시 시도해주세요.";
@@ -59,13 +34,18 @@ const roleLabels: Record<string, string> = {
 
 export default function FamilyAccountManagement({ token, selectedBabyId, onBabyChange }: { token: string; selectedBabyId?: number; onBabyChange?: (id: number) => void }) {
   return (
-    <section className="flex h-full min-h-0 flex-col bg-[#f8f9fa]" style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
-      <FamilyPageHeader title="가족계정관리" />
+    <section className="mobile-my-page flex h-full min-h-0 flex-col">
+      <header className="mobile-page-heading relative shrink-0">
+        <Link to="/family" aria-label="마이페이지로 돌아가기" className="absolute bottom-1 left-4 grid size-11 place-items-center">
+          <img src="/redesign/auth-back.svg" alt="" className="size-5" />
+        </Link>
+        <h1>가족 계정 관리</h1>
+      </header>
       <div className="min-h-0 flex-1">
         {token ? (
           <ConnectedFamily token={token} selectedBabyId={selectedBabyId} onBabyChange={onBabyChange} />
         ) : (
-          <main className="family-view h-full overflow-y-auto bg-[#f8f9fa] pb-6" data-input-scroll-container>
+          <main className="family-view h-full overflow-y-auto pb-6" data-input-scroll-container>
             <BabyMembers token="" />
           </main>
         )}
@@ -112,7 +92,7 @@ function ConnectedFamily({ token, selectedBabyId, onBabyChange }: { token: strin
   }
 
   return (
-    <main className="family-view h-full overflow-y-auto bg-[#f8f9fa] pb-6" data-input-scroll-container>
+    <main className="family-view h-full overflow-y-auto pb-6" data-input-scroll-container>
       {error || !selectedBaby ? (
         <div className="px-[30px] pt-8">
           {error ? (
@@ -175,7 +155,6 @@ function BabyMembers({ baby, token }: {
   baby?: Baby;
   token: string;
 }) {
-  const [encouragement] = useState(() => encouragements[Math.floor(Math.random() * encouragements.length)]);
   const babyId = baby?.babyId;
   const [members, setMembers] = useState<Member[] | null>(null);
   const [addingMember, setAddingMember] = useState(false);
@@ -200,10 +179,9 @@ function BabyMembers({ baby, token }: {
           <button
             type="button"
             onClick={() => setAddingMember(true)}
-            className="family-primary mt-[39px] flex h-[49px] w-full items-center justify-center gap-[9px] rounded-[13.4px] border border-[#d7d7d7] bg-black text-[13.5px] text-white hover:bg-[#303030]"
+            className="babi-primary mt-6"
           >
-            <img src="/family/add.svg" alt="" />
-            육아 멤버 추가하기
+            육아 멤버 추가하기 <span aria-hidden="true">+</span>
           </button>
           ) : !token ? (
             <Link to="/login" state={{ fromFamily: true }} className="mt-4 flex h-[49px] items-center justify-center gap-[9px] rounded-[13.4px] border border-[#d7d7d7] bg-black text-[13.5px] text-white">
@@ -215,49 +193,19 @@ function BabyMembers({ baby, token }: {
             : error ? <p role="alert" className="mt-5">{error} <button className="underline" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>다시 시도</button></p>
             : members === null ? <LoadingSkeleton variant="list" label="보호자 목록 로딩 중" />
             : members.length === 0 && <p className="mt-5">표시할 보호자가 없어요.</p>}
-          <ul className="mt-5 space-y-[15px]" aria-label="보호자 목록">
-            {members?.map((member, index) => (
-              <li
-                key={member.userId}
-                style={colors[index % colors.length]}
-                className="flex h-[72px] items-center gap-6 rounded-[13.4px] border px-5"
-              >
-                <img
-                  src="/family/avatar.png"
-                  alt=""
-                  className="size-[58.5px] shrink-0"
-                />
-                <div className="min-w-0 flex-1 tracking-[-0.58px]">
-                  <h2 className="truncate text-[21.6px] leading-[28.34px] text-[#4a3d3c]">
-                    {member.nickname}
-                  </h2>
-                  <p className="whitespace-nowrap text-[18px] leading-[28.34px] text-[#979797] max-[360px]:text-[15px]">
-                    {roleLabels[member.role] ?? member.role}
-                  </p>
+          <ul className="mt-5 divide-y divide-[#d6e1f5]" aria-label="보호자 목록">
+            {members?.map((member) => (
+              <li key={member.userId} className="flex min-h-[72px] items-center gap-3 py-3">
+                <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-[#e5ecfa] text-[#405eae]">
+                  {member.nickname.slice(0, 1)}
+                </span>
+                <div className="min-w-0">
+                  <h2 className="truncate text-base font-semibold">{member.nickname}</h2>
+                  <p className="mt-0.5 text-sm text-[#526687]">{roleLabels[member.role] ?? member.role}</p>
                 </div>
-                <button
-                  type="button"
-                  disabled aria-label={`${member.nickname}에게 메시지 보내기`}
-                  className="shrink-0 rounded"
-                >
-                  <ChatIcon first={index === 0} />
-                </button>
               </li>
             ))}
           </ul>
-          <section className="relative mt-[50px] flex h-[145px] items-center overflow-hidden rounded-[13.4px] border border-[#d7d7d7] bg-white pl-5 pr-3">
-            <div className="relative z-10 min-w-0 flex-1">
-              <h2 className="mb-2 text-center text-base leading-6 font-medium text-[#399fff] max-[360px]:text-sm">BABI의 한마디</h2>
-              <p className="relative rounded-[32px] bg-[#f7f8f9] px-3 py-3 text-center text-xs leading-6 break-keep text-black after:absolute after:top-1/2 after:-right-2 after:-translate-y-1/2 after:border-y-[7px] after:border-l-[12px] after:border-y-transparent after:border-l-[#f7f8f9] max-[360px]:px-2 max-[360px]:text-[11px]">
-                {encouragement}
-              </p>
-            </div>
-            <img
-              src="/family/mascot.png"
-              alt="BABI 캐릭터"
-              className="ml-[10px] h-[110px] w-[100px] shrink-0 object-cover max-[360px]:ml-1 max-[360px]:w-[78px] max-[360px]:object-contain"
-            />
-          </section>
 
       </div>
       {addingMember && babyId !== undefined && members?.some((member) => member.userId === getCurrentUserId() && member.role === "OWNER") && (

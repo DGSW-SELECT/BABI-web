@@ -154,7 +154,7 @@ export default function Footer() {
   let activeTab: FooterTab | null = null;
   if (pathname === "/voice-record" || pathname === "/cry-analysis") activeTab = "홈";
   if (pathname === "/care-record") activeTab = "기록";
-  if (pathname === "/family") activeTab = "마이페이지";
+  if (pathname === "/family" || pathname.startsWith("/family/")) activeTab = "마이페이지";
   if (pathname === "/ai-report" || pathname.startsWith("/ai-report/")) activeTab = "AI";
   if (
     pathname === "/schedule" || pathname.startsWith("/schedule/") ||
