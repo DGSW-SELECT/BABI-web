@@ -66,7 +66,43 @@
 .date-sheet-time { display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; border-radius: 13px; background: var(--app-field); font-size: 14px; }
 .date-sheet-time strong { display: inline-flex; align-items: center; gap: 4px; color: var(--app-blue); font-size: 13px; font-weight: 400; }
 .date-sheet-controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; border-radius: 14px; background: var(--app-field); }
-.date-sheet-controls select { min-width: 0; min-height: 37px; border: 0; background: #e5edfe; border-radius: 9px; text-align: center; }
+.date-sheet-wheel {
+  --time-row-height: 26px;
+  position: relative;
+  min-width: 0;
+}
+.date-sheet-wheel::before {
+  content: "";
+  position: absolute;
+  inset: var(--time-row-height) 0 auto;
+  height: var(--time-row-height);
+  border-radius: 9px;
+  background: #e5edfe;
+  pointer-events: none;
+}
+.date-sheet-time-column {
+  position: relative;
+  height: calc(3 * var(--time-row-height));
+  padding-block: var(--time-row-height);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  touch-action: pan-y;
+  user-select: none;
+}
+.date-sheet-time-column::-webkit-scrollbar { display: none; }
+.date-sheet-time-column:focus-visible { outline: 2px solid var(--app-blue); border-radius: 9px; }
+.date-sheet-time-column [role="option"] {
+  display: grid;
+  place-items: center;
+  height: var(--time-row-height);
+  scroll-snap-align: center;
+  color: var(--app-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.date-sheet-time-column [aria-selected="true"] { color: var(--app-ink); font-size: 14px; font-weight: 700; }
 
 [data-babi-layout] .record-app { color: var(--app-ink); background: transparent; }
 [data-babi-layout] .record-main:not(.record-add) {
@@ -337,10 +373,6 @@
   background: transparent;
   height: 37px;
 }
-.date-sheet-time-column { display: grid; grid-template-rows: repeat(3, minmax(26px, auto)); }
-.date-sheet-time-column button { color: var(--app-muted); font-size: 13px; }
-.date-sheet-time-column select { width: 100%; min-height: 26px; appearance: none; text-align: center; text-align-last: center; font-size: 14px; font-weight: 700; }
-.date-sheet-time-column select:focus-visible { outline: 2px solid var(--app-blue); }
 .care-item-preview .care-result-icon img { width: 100%; height: 100%; background: transparent; object-fit: contain; }
 
 .babi-sheet[open][data-closing="true"] {
