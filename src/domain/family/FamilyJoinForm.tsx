@@ -37,18 +37,19 @@ export default function FamilyJoinForm({ token, onJoined, initialCode = "", expa
     }
   }
 
+  const validCode = /^[A-Za-z0-9]{6}$/.test(code);
   const form = (
       <form className={sheet ? "invite-join-form" : "mt-3 space-y-3"} onSubmit={submit}>
-        <label className="block">초대 코드
+        <label className="block"><span className={sheet ? "sr-only" : undefined}>초대 코드</span>
           <input
-            className="family-input mt-1 w-full"
+            className={sheet ? undefined : "family-input mt-1 w-full"}
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
             required
             maxLength={6}
             pattern="[A-Za-z0-9]{6}"
-            placeholder="영문·숫자 6자리"
+            placeholder={sheet ? "초대 코드 6자리를 입력해 주세요" : "영문·숫자 6자리"}
             value={code}
             disabled={pending}
             onChange={(event) => {
@@ -60,7 +61,7 @@ export default function FamilyJoinForm({ token, onJoined, initialCode = "", expa
         </label>
         {checked && <p role="status">{checked.name}의 보호자로 참여할 수 있어요.</p>}
         {error && <p role="alert" className="text-red-700">{error}</p>}
-        <button type="submit" disabled={pending} className={sheet ? "babi-primary" : "w-full rounded-[10px] bg-[#111] py-3 text-white disabled:opacity-60"}>
+        <button type="submit" disabled={pending || (sheet && !validCode)} className={sheet ? "babi-primary" : "w-full rounded-[10px] bg-[#111] py-3 text-white disabled:opacity-60"}>
           {pending ? "처리 중…" : checked ? "초대 수락" : "코드 확인"}
         </button>
       </form>

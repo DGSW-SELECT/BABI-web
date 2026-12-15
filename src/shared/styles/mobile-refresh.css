@@ -333,8 +333,8 @@
 .invite-code-value { color: var(--app-blue); background: #eef4ff; font-size: 22px; text-align: center; padding: 13px 8px; border-radius: 14px; user-select: all; }
 .invite-code-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .invite-code-actions button:first-child { box-shadow: var(--app-shadow); border-radius: 17px; }
-.invite-email { display: grid; gap: 14px; }
-.invite-email input { width: 100%; padding: 11px 12px; border-radius: 12px; min-height: 46px; }
+:is(.invite-email, .invite-join-form) { display: grid; gap: 14px; }
+:is(.invite-email, .invite-join-form) input { width: 100%; padding: 11px 12px; border-radius: 12px; min-height: 46px; }
 .calendar-tab-page { color: var(--app-ink); }
 [data-babi-layout] .calendar-tab-page { background: transparent; }
 .mobile-calendar-inset { padding-inline: clamp(18px,7vw,28px); }
@@ -451,18 +451,6 @@ input, textarea, select, [contenteditable="true"] { resize: none; }
 
 .mobile-my-page .mobile-settings-row--action::after { content: none; }
 
-.invite-join-description { color: var(--app-muted); font-size: 13px; }
-.invite-join-form { display: grid; gap: 14px; margin-top: 14px; }
-.invite-join-form label { color: var(--app-ink); font-size: 13px; }
-.invite-join-form input {
-  min-height: 54px;
-  border: 0;
-  border-radius: 14px;
-  background: #eef4ff;
-  text-align: center;
-  font-size: 18px;
-}
-
 .mobile-my-page .mobile-profile-row {
   padding: 12px 0;
   border-radius: 0;
@@ -509,9 +497,9 @@ input, textarea, select, [contenteditable="true"] { resize: none; }
 }
 
 .member-invite-sheet .invite-code-actions button,
-.member-invite-sheet .invite-email .babi-primary { min-height: 48px; }
+.member-invite-sheet :is(.invite-email, .invite-join-form) .babi-primary { min-height: 48px; }
 
-.member-invite-sheet .invite-email input {
+.member-invite-sheet :is(.invite-email, .invite-join-form) input {
   background: var(--app-field);
   border-radius: 14px;
   font-size: 15px;

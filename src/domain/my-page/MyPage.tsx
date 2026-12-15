@@ -172,8 +172,7 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
       </div>
       {(dialog?.type === 'transfer' || dialog?.type === 'leave' || dialog?.type === 'withdraw') && <AccountActionDialog action={dialog.type} data={data} userId={userId} onClose={() => setDialog(null)} onChanged={(left) => { setDialog(null); onGroupChanged(left) }} />}
       {dialog?.type === 'invite' && isAdmin && data && <FamilyInviteModal babyId={data.baby.babyId} onClose={() => setDialog(null)} onInvited={() => { setDialog(null); setMessage("초대장을 보냈어요."); }} />}
-      {dialog?.type === 'join' && <Modal title="초대 코드로 참여" variant="sheet" onClose={() => setDialog(null)}>
-        <p className="invite-join-description">받은 초대 코드를 입력하면 함께 돌볼 수 있어요.</p>
+      {dialog?.type === 'join' && <Modal title="초대 코드로 참여" variant="sheet" className="member-invite-sheet" onClose={() => setDialog(null)}>
         <FamilyJoinForm token={token} sheet onJoined={baby => { setDialog(null); onJoined(baby.babyId); }} />
       </Modal>}
       {dialog?.type === 'profile' && <ProfileDialog initial={{ name: ownName, photoUrl: deviceProfile.photoUrl }} onClose={() => setDialog(null)} onSave={saveProfile} />}
