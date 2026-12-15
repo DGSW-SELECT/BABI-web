@@ -36,12 +36,16 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
   const accountBusy = useRef(false)
   const profileRequest = useRef<AbortController | null>(null)
   const [serverNickname, setServerNickname] = useState<string | null>(null)
+  const [serverEmail, setServerEmail] = useState('')
   useEffect(() => {
     if (userId === null) return
     const controller = new AbortController()
     profileRequest.current = controller
     void getProfile(controller.signal).then(profile => {
-      if (!controller.signal.aborted && profile.userId === userId) setServerNickname(profile.nickname)
+      if (!controller.signal.aborted && profile.userId === userId) {
+        setServerNickname(profile.nickname)
+        setServerEmail(profile.email?.trim() ?? '')
+      }
     }).catch(() => { /* Fall back to the family member name. */ })
     return () => controller.abort()
   }, [userId])
@@ -102,7 +106,7 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="truncate text-lg font-semibold">{ownName || (userId !== null ? '내 계정' : '로그인이 필요해요')}</h2>
               </div>
-              <p className="mt-1 truncate text-xs text-[#8b9298]">{email || '로그인 이메일 정보가 없어요.'}</p>
+              <p className="mt-1 truncate text-xs text-[#8b9298]">{serverEmail || email || '로그인 이메일 정보가 없어요.'}</p>
             </div>
             <ChevronIcon />
           </div>
