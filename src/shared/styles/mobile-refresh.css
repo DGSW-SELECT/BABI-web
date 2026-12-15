@@ -410,3 +410,5 @@ textarea { resize: none; }
   border-radius: 14px;
   font-size: 15px;
 }
+
+[data-home-mode] .babi-screen--voice-idle { touch-action: pan-y pinch-zoom; }
