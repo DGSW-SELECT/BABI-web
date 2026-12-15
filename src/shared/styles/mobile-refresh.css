@@ -18,6 +18,7 @@
   content: ""; position: absolute; inset: auto 0 -21px; height: 22px; pointer-events: none;
   background: var(--app-wave) center / 100% 100% no-repeat;
   filter: drop-shadow(0 5px 6px #304d921b);
+  clip-path: inset(0 -16px -20px);
 }
 [data-babi-layout] [data-app-header] { z-index: 20; }
 [data-babi-layout] [data-app-header] .babi-header {
