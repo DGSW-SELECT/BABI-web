@@ -234,7 +234,12 @@ export default function CareRecordPage({
               aria-label="기록 목록"
               tabIndex={0}
             >
-              {loading ? <LoadingSkeleton variant="list" label="육아 기록 로딩 중" /> : <div className="record-timeline">
+              {loading ? <LoadingSkeleton variant="list" label="육아 기록 로딩 중" />
+                : visibleRecords.length === 0 ? (
+                  babyId && !listError && <p className="record-empty" role="status">
+                    {filter === "전체" ? "이 날짜에 남긴 기록이 없어요." : `이 날짜에 남긴 ${filter} 기록이 없어요.`}
+                  </p>
+                ) : <div className="record-timeline">
                 {recordDates.map((date) => {
                   const group = visibleRecords.filter(
                     (record) => record.date === date,
