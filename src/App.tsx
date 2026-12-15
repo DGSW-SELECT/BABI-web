@@ -61,11 +61,12 @@ const ENABLE_HEADER_PREVIEW = true;
 const headerPreviewPaths = ["/care-record", "/schedule", "/growth", "/vaccination", "/ai-report/records"];
 
 export default function App() {
-  return <HashRouter><AppRoutes /></HashRouter>;
+  return <HashRouter useTransitions={false}><AppRoutes /></HashRouter>;
 }
 
 function AppRoutes() {
   const location = useLocation();
+  const [initialLocation] = useState(location);
   const { userId } = useSession();
   const returnPath = location.state?.fromFamily === true ? "/family/manage" : getReturnPath(location.search);
   async function handleLogin(email: string, password: string) {
@@ -75,8 +76,15 @@ function AppRoutes() {
   // 이메일의 일반 URL과 기존 #/family?code=... 링크를 모두 받는다.
   const code = new URLSearchParams(location.search).get("code") ?? new URLSearchParams(window.location.search).get("code");
   if (code && !["/invite", "/login", "/signup"].includes(location.pathname)) return <Navigate to={`/invite?code=${encodeURIComponent(code)}`} replace />;
+  const isInviteFlow = location.pathname === "/invite" ||
+    (["/login", "/signup"].includes(location.pathname) && returnPath.split("?")[0] === "/invite");
+  // 앱 최초 진입은 홈에서 시작하고 이후 화면 이동은 그대로 처리한다.
+  if (location === initialLocation && location.pathname !== "/" && !isInviteFlow) {
+    return <Navigate to="/" replace />;
+  }
+  const homeEntry = userId === null ? <WelcomeView /> : <Navigate to="/voice-record" replace />;
   return <Routes>
-    <Route path="/" element={<SessionBoundary loadingView={<SplashView />}>{userId === null ? <WelcomeView /> : <Navigate to="/voice-record" replace />}</SessionBoundary>} />
+    <Route path="/" element={location.state?.skipSplash === true ? homeEntry : <SessionBoundary loadingView={<SplashView />}>{homeEntry}</SessionBoundary>} />
     <Route path="/login" element={userId === null ? <AuthView key="login" onLogin={handleLogin} /> : <Navigate to={returnPath} replace />} />
     <Route path="/signup" element={userId === null ? <AuthView key="signup" onLogin={handleLogin} /> : <Navigate to={returnPath} replace />} />
     <Route path="/invite" element={<SessionBoundary><RequireSession><InvitationPage key={userId} /></RequireSession></SessionBoundary>} />
@@ -277,7 +285,7 @@ function AppLayout() {
           <Route path="/cry-analysis" element={<CryAnalysisView key={activeBabyId} babyId={activeBabyId} />} />
           <Route path="/ai-report" element={myPageLoading ? <div className="loading-page-body"><LoadingSkeleton label="육아 리포트 로딩 중" /></div> : <AiReportPage key={myPageData?.baby.babyId ?? selectedBabyId ?? "no-baby"} babyId={userId === null ? undefined : myPageData?.baby.babyId ?? babies.find((baby) => baby.babyId === selectedBabyId)?.babyId} babyName={myPageData?.baby.name} />} />
           <Route path="/ai-report/records" element={myPageLoading ? <div className="loading-page-body"><LoadingSkeleton label="리포트 기록 로딩 중" /></div> : <AiReportHistoryPage babyId={myPageData?.baby.babyId} babyName={myPageData?.baby.name} />} />
-          <Route path="/family" element={<SessionBoundary><RequireSession><MyPage key={myPageData?.baby.babyId ?? "no-baby"} onGroupChanged={(left) => { if (left) setSelectedBabyId(null); reloadMyPage(); }} data={myPageData} userId={userId} email={email} loading={myPageLoading} error={myPageError} onRetry={reloadMyPage} onSaveBaby={saveBaby} onCreateBaby={registerBaby} /></RequireSession></SessionBoundary>} />
+          <Route path="/family" element={<SessionBoundary><RequireSession><MyPage key={myPageData?.baby.babyId ?? "no-baby"} onGroupChanged={(left) => { if (left) setSelectedBabyId(null); reloadMyPage(); }} onJoined={(babyId) => { setSelectedBabyId(babyId); reloadMyPage(); }} data={myPageData} userId={userId} email={email} loading={myPageLoading} error={myPageError} onRetry={reloadMyPage} onSaveBaby={saveBaby} onCreateBaby={registerBaby} /></RequireSession></SessionBoundary>} />
           <Route path="/family/integration" element={<Navigate to="/family/manage" replace />} />
           <Route path="/family/manage" element={<FamilyAccountManagement token={token} onBabyChange={selectBaby} selectedBabyId={selectedBabyId ?? myPageData?.baby.babyId} />} />
           <Route

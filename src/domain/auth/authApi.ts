@@ -1,5 +1,15 @@
 import { ApiError, clearAccessToken, getCurrentUserId, getSessionRevision, request, setAccessToken, setSessionRecovery } from '../../global/api/sessionClient'
 
+type Profile = { userId: number; email: string; nickname: string }
+
+export function getProfile(signal?: AbortSignal) {
+  return request<Profile>('/auth/profile', { signal })
+}
+
+export function updateProfile(nickname: string) {
+  return request<Profile>('/auth/profile', { method: 'PATCH', body: JSON.stringify({ nickname }) })
+}
+
 export type LoginResult = { accessToken: string }
 let loginEmail = ''
 let loginUserId: number | null = null

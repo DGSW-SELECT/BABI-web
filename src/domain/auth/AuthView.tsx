@@ -3,21 +3,17 @@ import type { FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { sendSignupVerification, signup as signupAccount, verifySignupEmail } from "../../global/api/auth";
 import Modal from "../../shared/components/Modal";
-import { Brand } from "./WelcomeView";
+import { authPolicies } from "./authPolicies";
+import { transitionAuthPage } from "./authTransition";
+import "./auth-redesign.css";
 
-const policySections = {
-  이용약관: [
-    ["서비스 소개", "서비스의 목적과 적용 범위를 입력하세요."],
-    ["계정 및 서비스 이용", "가입과 서비스 이용에 관한 내용을 입력하세요."],
-    ["문의처", "문의 방법과 담당 연락처를 입력하세요."],
-  ],
-  "개인정보 처리방침": [
-    ["수집하는 개인정보", "수집하는 항목을 입력하세요."],
-    ["개인정보 이용 목적", "항목별 이용 목적을 입력하세요."],
-    ["보유 기간과 파기", "보유 기간과 파기 방법을 입력하세요."],
-    ["개인정보 문의처", "담당 부서와 연락처를 입력하세요."],
-  ],
-} as const;
+const signupTitles = [
+  "반가워요! 시작하기 전에\n약관을 확인해 주세요",
+  "사용할 이메일을\n알려주세요",
+  "받은 인증번호\n6자리를 적어주세요",
+  "안전한 기록을 위해\n비밀번호를 만들어 주세요",
+  "바비에서 사용할\n닉네임을 정해 주세요",
+];
 
 const signupSuccessNotice = "회원가입이 완료되었어요. 로그인해주세요.";
 
@@ -28,7 +24,9 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
   const location = useLocation();
   const signup = location.pathname === "/signup";
   const [fields, setFields] = useState<Fields>({ nickname: "", email: "", password: "", passwordConfirm: "" });
-  const [policy, setPolicy] = useState<keyof typeof policySections | null>(null);
+  const [policy, setPolicy] = useState<keyof typeof authPolicies | null>(null);
+  const [step, setStep] = useState(0);
+  const [accepted, setAccepted] = useState({ terms: false, privacy: false });
   const [pending, setPending] = useState(false);
   const [visiblePasswords, setVisiblePasswords] = useState({ password: false, passwordConfirm: false });
   const [error, setError] = useState("");
@@ -40,7 +38,12 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
   const busy = useRef(false);
   const showSignupSuccess = !signup && location.state?.notice === signupSuccessNotice;
   const passwordsMatch = fields.passwordConfirm !== "" && fields.password === fields.passwordConfirm;
-  const canSignUp = Boolean(fields.nickname.trim() && passwordsMatch && verificationToken && verificationEmail === fields.email.trim());
+  const acceptedAll = accepted.terms && accepted.privacy;
+  const validPassword = /^[!-~]{8,20}$/.test(fields.password);
+  const verifiedEmail = Boolean(verificationToken && verificationEmail === fields.email.trim());
+  const canProceed = signup
+    ? [acceptedAll, Boolean(fields.email.trim()), Boolean(verifiedEmail || (code.length === 6 && remaining > 0)), validPassword && passwordsMatch, Boolean(fields.nickname.trim() && verifiedEmail && acceptedAll && validPassword && passwordsMatch)][step]
+    : Boolean(fields.email.trim() && fields.password);
 
   useEffect(() => {
     if (!expiresAt || verificationToken) return;
@@ -54,7 +57,7 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
   }, [expiresAt, verificationToken]);
 
   function changeScreen(value: boolean) {
-    navigate((value ? "/signup" : "/login") + location.search, { state: { ...location.state, notice: undefined } });
+    transitionAuthPage(() => navigate((value ? "/signup" : "/login") + location.search, { state: { ...location.state, notice: undefined } }));
   }
 
   async function run(action: () => Promise<void>) {
@@ -81,6 +84,7 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
       setCode("");
       setRemaining(120);
       setExpiresAt(Date.now() + 120_000);
+      transitionAuthPage(() => setStep(2));
     });
   }
 
@@ -91,6 +95,7 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
         throw new Error("이메일 인증을 완료하지 못했어요. 인증번호를 확인해주세요.");
       }
       setVerificationToken(result.verificationToken);
+      transitionAuthPage(() => setStep(3));
     });
   }
 
@@ -99,14 +104,27 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
     setVerificationToken("");
     setCode("");
     setExpiresAt(0);
+    setRemaining(0);
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!canProceed || busy.current) return;
+    if (signup && step < 4) {
+      setError("");
+      if (step === 1 && !verifiedEmail && (verificationEmail !== fields.email.trim() || remaining === 0)) {
+        void sendCode();
+      } else if (step === 2 && !verifiedEmail) {
+        void verifyCode();
+      } else {
+        transitionAuthPage(() => setStep(step + 1));
+      }
+      return;
+    }
+
     void run(async () => {
       const email = fields.email.trim();
       if (signup) {
-        if (!canSignUp) return;
         await signupAccount({ ...fields, email, nickname: fields.nickname.trim(), verificationToken });
         navigate(`/login${location.search}`, {
           replace: true,
@@ -116,6 +134,16 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
         await onLogin(email, fields.password);
       }
     });
+  }
+
+  function back() {
+    if (busy.current) return;
+    if (signup && step > 0) {
+      setError("");
+      transitionAuthPage(() => setStep(step - 1), "back");
+    } else {
+      transitionAuthPage(() => navigate(`/${location.search}`, { state: { ...location.state, skipSplash: true } }), "back");
+    }
   }
 
   function field(name: keyof Fields, label: string, placeholder: string, type = "text") {
@@ -136,6 +164,7 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
         value={fields[name]}
         onChange={(event) => {
           const value = event.target.value;
+          if (name === "email" && signup && value.trim() !== fields.email.trim()) resetVerification();
           setFields((previous) => ({ ...previous, [name]: value }));
         }}
       />
@@ -147,70 +176,92 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
         {input}
         <button type="button" aria-pressed={visiblePasswords[name]} aria-label={visiblePasswords[name] ? `${label} 숨기기` : `${label} 보기`}
           onClick={() => setVisiblePasswords((previous) => ({ ...previous, [name]: !previous[name] }))}>
-          <img src="/auth/eye.png" width="20" height="20" alt="" />
+          <img src="/redesign/auth-eye.svg" width="18" height="18" alt="" />
         </button>
       </div>
     );
   }
 
+  function agreement(key: "terms" | "privacy", label: keyof typeof authPolicies) {
+    return (
+      <div className="auth-step-agreement">
+        <label>
+          <input type="checkbox" checked={accepted[key]} onChange={(event) => {
+            const checked = event.target.checked;
+            setAccepted((previous) => ({ ...previous, [key]: checked }));
+          }} />
+          {label} 동의 (필수)
+        </label>
+        <button type="button" aria-label={`${label} 보기`} onClick={() => setPolicy(label)}>보기</button>
+      </div>
+    );
+  }
+
   return (
-    <main className="auth-redesign auth-redesign--form">
-      <header><Brand /></header>
-      <form onSubmit={submit} aria-label={signup ? "회원가입" : "로그인"} className="auth-redesign-form">
+    <main key={step} className={`auth-redesign auth-redesign--steps ${signup ? "" : "auth-redesign--login"}`}>
+      <header className="auth-step-header">
+        <button type="button" className="auth-step-back" aria-label="뒤로가기" disabled={pending} onClick={back}>
+          <img src="/redesign/auth-back.svg" alt="" />
+        </button>
+        {signup && <div className="auth-step-progress" role="progressbar" aria-label="회원가입 진행 단계" aria-valuemin={1} aria-valuemax={5} aria-valuenow={step + 1}>
+          {signupTitles.map((title, index) => <span key={title} data-complete={index <= step} />)}
+        </div>}
+        <h1>{signup ? signupTitles[step] : "이메일과 비밀번호로\n로그인해 주세요"}</h1>
+      </header>
+      <form onSubmit={submit} aria-label={signup ? "회원가입" : "로그인"} className="auth-step-form">
+        <fieldset key={signup ? step : "login"} disabled={pending} className="auth-redesign-fields">
+          {!signup && <>
+            {field("email", "이메일", "이메일", "email")}
+            {field("password", "비밀번호", "비밀번호", "password")}
+          </>}
+          {signup && step === 0 && <div className="auth-step-agreements">
+            <div className="auth-step-agreement auth-step-agreement--all">
+              <label>
+                <input type="checkbox" checked={acceptedAll} onChange={(event) => setAccepted({
+                  terms: event.target.checked, privacy: event.target.checked,
+                })} />
+                약관 전체 동의
+              </label>
+            </div>
+            {agreement("terms", "이용약관")}
+            {agreement("privacy", "개인정보 처리방침")}
+          </div>}
+          {signup && step === 1 && field("email", "이메일", "이메일", "email")}
+          {signup && step === 2 && <div>
+            <div className="auth-step-code">
+              <input aria-label="인증번호" className="auth-redesign-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6자리 숫자" readOnly={verifiedEmail} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} />
+              {!verifiedEmail && <span role="timer" aria-label="인증번호 남은 시간">
+                {`${String(Math.floor(remaining / 60)).padStart(2, "0")}:${String(remaining % 60).padStart(2, "0")}`}
+              </span>}
+            </div>
+            <div className="auth-redesign-meta">
+              <span>{verifiedEmail ? "인증이 완료되었어요." : remaining === 0 ? "인증번호가 만료됐어요." : "번호가 오지 않았나요?"}</span>
+              {!verifiedEmail && <button type="button" onClick={sendCode}>재전송</button>}
+            </div>
+          </div>}
+          {signup && step === 3 && <>
+            <div>
+              {field("password", "비밀번호", "비밀번호", "password")}
+              <p className="auth-redesign-note">공백 없이 8~20자 (영문·숫자·특수문자 사용 가능)</p>
+            </div>
+            {field("passwordConfirm", "비밀번호 확인", "비밀번호 확인", "password")}
+            {fields.passwordConfirm && !passwordsMatch && <p className="auth-redesign-note auth-redesign-note--error">비밀번호가 일치하지 않아요.</p>}
+          </>}
+          {signup && step === 4 && field("nickname", "닉네임", "닉네임")}
+        </fieldset>
         {showSignupSuccess && <p role="status" className="auth-redesign-note">{signupSuccessNotice}</p>}
         {error && <p role="alert" className="auth-redesign-note auth-redesign-note--error">{error}</p>}
-        <fieldset disabled={pending} className="auth-redesign-fields">
-          {signup && field("nickname", "이름", "이름을 입력해주세요")}
-          {signup ? (
-            <div>
-              {verificationEmail ? (
-                <>
-                  <div className="auth-redesign-row">
-                    <input aria-label="인증번호" className="auth-redesign-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="인증번호를 입력해주세요" readOnly={Boolean(verificationToken)} value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))} />
-                    <button type="button" className="auth-redesign-button" disabled={code.length !== 6 || remaining === 0 || Boolean(verificationToken)} onClick={verifyCode}>인증하기</button>
-                  </div>
-                  <div className="auth-redesign-meta">
-                    <span role="status">{verificationToken ? "인증 완료 되었습니다." : remaining > 0 ? `남은 시간 ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}` : "인증번호가 만료됐어요."}</span>
-                    {!verificationToken && <button type="button" onClick={sendCode}>재발송하기</button>}
-                    <button type="button" onClick={resetVerification}>이메일 변경</button>
-                  </div>
-                </>
-              ) : (
-                <div className="auth-redesign-row">
-                  {field("email", "이메일", "이메일을 입력해주세요", "email")}
-                  <button type="button" className="auth-redesign-button" onClick={(event) => {
-                    const emailInput = event.currentTarget.form?.elements.namedItem("email");
-                    if (emailInput instanceof HTMLInputElement && emailInput.reportValidity()) void sendCode();
-                  }}>인증번호 발송</button>
-                </div>
-              )}
-            </div>
-          ) : field("email", "이메일", "이메일을 입력해주세요", "email")}
-          {field("password", "비밀번호", "비밀번호를 입력해주세요", "password")}
-          {signup && (
-            <div>
-              {field("passwordConfirm", "비밀번호 확인", "비밀번호를 다시 입력해주세요", "password")}
-              {fields.passwordConfirm && <p className={`auth-redesign-note ${passwordsMatch ? "" : "auth-redesign-note--error"}`}>{passwordsMatch ? "비밀번호가 일치합니다" : "비밀번호가 일치하지 않아요"}</p>}
-            </div>
-          )}
-        </fieldset>
-        <button type="submit" disabled={pending || (signup && !canSignUp)} className="auth-redesign-button auth-redesign-submit">
-          {pending ? "처리 중…" : signup ? "회원가입" : "로그인"}
-        </button>
-        <p className="auth-redesign-switch">
-          {signup ? "이미 계정이 있으신가요?" : "아직 계정이 없으신가요?"}
-          <button type="button" disabled={pending} onClick={() => changeScreen(!signup)}>{signup ? "로그인" : "회원가입"}</button>
-        </p>
+        <div className="auth-step-actions">
+          {!signup && <p className="auth-redesign-switch">처음이신가요?<button type="button" disabled={pending} onClick={() => changeScreen(true)}>회원가입</button></p>}
+          <button type="submit" disabled={pending || !canProceed} className="auth-redesign-button auth-redesign-submit">
+            {pending ? "처리 중…" : !signup ? "로그인" : step === 4 ? "가입하기" : "다음"}
+          </button>
+        </div>
       </form>
-      {signup && <nav className="auth-policy-links" aria-label="약관 안내">
-        <button type="button" onClick={() => setPolicy("이용약관")}>이용약관</button>
-        <button type="button" onClick={() => setPolicy("개인정보 처리방침")}>개인정보 처리방침</button>
-      </nav>}
       {signup && policy && <Modal title={policy} variant="page" onClose={() => setPolicy(null)}>
-        <p className="auth-policy-note">작성용 양식</p>
-        {policySections[policy].map(([heading, guide], index) => <section key={heading} className="auth-policy-section">
-          <h3>{String(index + 1).padStart(2, "0")} {heading}</h3>
-          <p>[{guide}]</p>
+        {authPolicies[policy].map(({ heading, body }) => <section key={heading} className="auth-policy-section">
+          <h3>{heading}</h3>
+          <p>{body}</p>
         </section>)}
       </Modal>}
     </main>

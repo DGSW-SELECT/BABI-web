@@ -49,8 +49,12 @@ export default function FamilyInviteModal({ babyId, onClose, onInvited }: {
     catch (error) { if (!(error instanceof DOMException && error.name === "AbortError")) setError("공유하지 못했어요. 복사를 이용해주세요."); }
   }
 
-  return <Modal title={title} variant="sheet" onClose={() => { if (!sending.current) onClose(); }}>
-    {page !== "menu" && <button type="button" className="invite-back" disabled={pending} aria-label="멤버 초대로 돌아가기" onClick={() => change("menu")}>‹</button>}
+  return <Modal title={title} variant="sheet" className="member-invite-sheet" closeDisabled={pending} onClose={onClose}
+    leadingAction={page !== "menu" && (
+      <button type="button" className="invite-back" disabled={pending} aria-label="멤버 초대로 돌아가기" onClick={() => change("menu")}>
+        <img src="/redesign/auth-back.svg" width="20" height="20" alt="" />
+      </button>
+    )}>
     {page === "menu" ? <div className="invite-options">
       <button type="button" onClick={() => change("code")}><strong>초대 코드 공유</strong><small>코드를 복사하거나 가족에게 공유해요</small></button>
       <button type="button" onClick={() => change("email")}><strong>이메일로 초대</strong><small>이메일 주소로 초대장을 보내요</small></button>

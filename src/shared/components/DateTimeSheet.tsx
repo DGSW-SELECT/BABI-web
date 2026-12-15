@@ -20,6 +20,27 @@ export default function DateTimeSheet({ value, title, withTime = false, max, onS
   const [draft, setDraft] = useState(() => new Date(value));
   const [month, setMonth] = useState(() => new Date(value.getFullYear(), value.getMonth(), 1));
   const [showTime, setShowTime] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const closeAction = useRef<(() => void) | null>(null);
+  function finishClose() {
+    const action = closeAction.current;
+    closeAction.current = null;
+    action?.();
+  }
+  function dismiss(action: () => void) {
+    if (closeAction.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      action();
+      return;
+    }
+    closeAction.current = action;
+    setClosing(true);
+  }
+  useEffect(() => {
+    if (!closing) return;
+    const timer = window.setTimeout(finishClose, 240);
+    return () => window.clearTimeout(timer);
+  }, [closing]);
   const year = month.getFullYear();
   const monthIndex = month.getMonth();
   const hour = draft.getHours();
@@ -37,14 +58,15 @@ export default function DateTimeSheet({ value, title, withTime = false, max, onS
     setDraft(next);
   }
 
-  return <dialog ref={dialog} className="babi-sheet date-time-sheet" aria-labelledby={id}
-    onCancel={(event) => { event.preventDefault(); onClose(); }}
-    onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+  return <dialog ref={dialog} className="babi-sheet date-time-sheet" aria-labelledby={id} data-closing={closing}
+    onAnimationEnd={event => { if (closing && event.target === event.currentTarget) finishClose(); }}
+    onCancel={(event) => { event.preventDefault(); dismiss(onClose); }}
+    onClick={(event) => { if (event.target === event.currentTarget) dismiss(onClose); }}>
     <section className="babi-sheet-content">
       <div className="babi-sheet-handle" aria-hidden="true" />
       <header className="babi-sheet-heading">
         <h2 id={id}>{title}</h2>
-        <button type="button" aria-label="닫기" onClick={onClose}>×</button>
+        <button type="button" aria-label="닫기" onClick={() => dismiss(onClose)}>×</button>
       </header>
       <div className="date-sheet-month">
         <button type="button" aria-label="이전 달" onClick={() => setMonth(new Date(year, monthIndex - 1, 1))}>‹</button>
@@ -74,7 +96,7 @@ export default function DateTimeSheet({ value, title, withTime = false, max, onS
             onChange={index => changeTime(hour, index)} />
         </div>}
       </>}
-      <button type="button" className="babi-primary" onClick={() => onSelect(draft)}>선택</button>
+      <button type="button" className="babi-primary" disabled={closing} onClick={() => dismiss(() => onSelect(draft))}>선택</button>
     </section>
   </dialog>;
 }

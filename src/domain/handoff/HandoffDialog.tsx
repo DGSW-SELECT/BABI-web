@@ -13,6 +13,23 @@ export default function HandoffDialog({ babyId, onClose, onDelivered, height, of
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [mode, setMode] = useState<'check' | 'send' | null>(null)
   const titleId = useId()
+  const [closing, setClosing] = useState(false)
+
+  function dismiss() {
+    if (closing) return
+    if (!mode || window.matchMedia('(prefers-reduced-motion: reduce)').matches) onClose()
+    else setClosing(true)
+  }
+
+  useEffect(() => {
+    if (!closing) return
+    const timer = window.setTimeout(onClose, 220)
+    return () => window.clearTimeout(timer)
+  }, [closing, onClose])
+
+  useEffect(() => {
+    if (mode) dialogRef.current?.querySelector('button')?.focus({ preventScroll: true })
+  }, [mode])
 
   useEffect(() => {
     const opener = document.activeElement
@@ -25,17 +42,17 @@ export default function HandoffDialog({ babyId, onClose, onDelivered, height, of
   }, [])
 
   return (
-    <dialog ref={dialogRef} aria-label={mode ? '육아인수인계' : undefined}
+    <dialog ref={dialogRef} data-closing={closing} aria-label={mode ? '육아인수인계' : undefined}
       aria-labelledby={mode ? undefined : titleId}
-      onCancel={(event) => { event.preventDefault(); onClose() }}
+      onCancel={(event) => { event.preventDefault(); dismiss() }}
       onClick={(event) => {
         if (event.target !== event.currentTarget) return
         const box = event.currentTarget.getBoundingClientRect()
-        if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) onClose()
+        if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dismiss()
       }}
       style={mode ? { top: offsetTop, height: height || '100dvh' } : undefined}
-      className={`fixed overflow-hidden border-0 bg-white p-0 text-[#121212] shadow-xl outline-none backdrop:bg-[#1e2d49]/55 ${mode ? 'inset-x-0 m-0 mx-auto max-h-none w-full max-w-[402px] rounded-none' : 'inset-0 m-auto w-[calc(100%_-_32px)] max-w-[310px] rounded-2xl'}`}>
-      {mode ? <HandoffPage key={`${mode}:${babyId ?? ''}`} mode={mode} babyId={babyId} onClose={onClose} onDelivered={onDelivered} /> : <>
+      className={`fixed overflow-hidden border-0 bg-white p-0 text-[#121212] shadow-xl outline-none backdrop:bg-[#1e2d49]/55 ${mode ? 'handoff-page-dialog inset-x-0 m-0 mx-auto max-h-none w-full max-w-[402px] rounded-none' : 'inset-0 m-auto w-[calc(100%_-_32px)] max-w-[310px] rounded-2xl'}`}>
+      {mode ? <div className="handoff-page-panel h-full"><HandoffPage key={`${mode}:${babyId ?? ''}`} mode={mode} babyId={babyId} onClose={dismiss} onDelivered={onDelivered} /></div> : <>
         <div className="relative px-5 py-[17px] text-center text-[#1e2d49]">
           <button type="button" onClick={onClose} aria-label="인수인계 닫기"
             className="absolute top-1 right-1 flex size-8 cursor-pointer items-center justify-center rounded-full text-lg text-[#68777e] hover:bg-[#f3f6f7] focus-visible:outline-2 focus-visible:outline-[#399fff]">×</button>

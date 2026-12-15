@@ -55,10 +55,7 @@ export default function Header({ baby, babies = [baby], notifications = [], onBa
         {babyLoading ? <LoadingSkeleton variant="inline" label="아기 정보 로딩 중" /> : <BabySwitcher baby={baby} babies={babies} onBabyChange={onBabyChange} avatar={baby.photoUrl ? <img src={baby.photoUrl} alt="" className="size-9 rounded-full object-cover" /> : <BabyIcon />} />}
         <div className="flex shrink-0 gap-[7px] max-[360px]:gap-1">
           <HeaderAction label="인수인계" onClick={onHandoff}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" />
-              <path d="M13 3v5h5M8 14h7m-3-3 3 3-3 3" fill="none" stroke="#f8f9fc" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <img src="/redesign/header-handoff.svg" width="23" height="23" alt="" />
           </HeaderAction>
           <HeaderAction label="알림" unread={hasUnread} onClick={() => setPanel('notifications')}><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 16V9a7 7 0 0 1 14 0v7l2 3H3ZM9 20h6a3 3 0 0 1-6 0Z" /></svg></HeaderAction>
           <HeaderAction label="아기 정보" onClick={babyLoading ? undefined : () => setPanel('baby')}>{home ? (

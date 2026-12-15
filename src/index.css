@@ -30,3 +30,26 @@
     min-height: 0;
   }
 }
+
+/* Independent scale keeps existing positioning transforms on icon buttons. */
+:is(button, a[href], [role="button"], [role="tab"], input:is([type="button"], [type="submit"], [type="reset"])):not(:disabled, [aria-disabled="true"], [inert] *) {
+  transition-property: scale, filter, background-color, color, border-color, box-shadow;
+  transition-duration: 140ms;
+  transition-timing-function: ease-out;
+}
+
+:is(button, a[href], [role="button"], [role="tab"], input:is([type="button"], [type="submit"], [type="reset"])):not(:disabled, [aria-disabled="true"], [inert] *):active {
+  scale: 0.97;
+  filter: brightness(0.86);
+  transition-duration: 55ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(button, a[href], [role="button"], [role="tab"], input:is([type="button"], [type="submit"], [type="reset"])):not(:disabled, [aria-disabled="true"], [inert] *) {
+    transition-duration: 0s;
+  }
+
+  :is(button, a[href], [role="button"], [role="tab"], input:is([type="button"], [type="submit"], [type="reset"])):not(:disabled, [aria-disabled="true"], [inert] *):active {
+    scale: none;
+  }
+}

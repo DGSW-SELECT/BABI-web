@@ -1,7 +1,10 @@
 import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { logout, withdrawAccount } from '../auth/authApi'
+import { getProfile, logout, updateProfile, withdrawAccount } from '../auth/authApi'
+import { getCurrentUserId } from '../../global/api/sessionClient'
+import FamilyJoinForm from '../family/FamilyJoinForm'
+import { useSession } from '../auth/useSession'
 import { transferBabyOwnership, leaveBabyGroup } from '../family/familyApi'
 import FamilyInviteModal from '../family/FamilyInviteModal'
 import '../family/FamilyAccount.css'
@@ -22,26 +25,55 @@ type MyPageProps = {
   onSaveBaby: (input: BabyProfileInput) => Promise<void>
   onCreateBaby: (input: BabyInput) => Promise<void>
   onGroupChanged: (left?: boolean) => void
+  onJoined: (babyId: number) => void
 }
-type MyPageDialog = { type: 'baby' | 'create' | 'invite' | 'profile' | 'notifications' | 'about' | 'logout' } | { type: 'member'; userId: number } | { type: 'transfer' | 'leave' | 'withdraw' }
+type MyPageDialog = { type: 'baby' | 'create' | 'invite' | 'join' | 'profile' | 'notifications' | 'about' | 'logout' } | { type: 'member'; userId: number } | { type: 'transfer' | 'leave' | 'withdraw' }
 const inputClass = 'mt-2 min-h-11 w-full min-w-0 rounded-xl border border-[#d6d6d6] bg-white px-3 py-2 text-base text-[#121212] outline-none placeholder:text-[#92979d] focus:border-[#7895bb] focus:ring-1 focus:ring-[#7895bb]'
 const smallButtonClass = 'flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 text-xs font-medium text-[#6687ad] focus-visible:outline-2 focus-visible:outline-[#7895bb]'
 
-export default function MyPage({ data, userId, email, loading, error, onRetry, onSaveBaby, onCreateBaby, onGroupChanged }: MyPageProps) {
+export default function MyPage({ data, userId, email, loading, error, onRetry, onSaveBaby, onCreateBaby, onGroupChanged, onJoined }: MyPageProps) {
+  const { token } = useSession()
   const accountBusy = useRef(false)
+  const profileRequest = useRef<AbortController | null>(null)
+  const [serverNickname, setServerNickname] = useState<string | null>(null)
+  useEffect(() => {
+    if (userId === null) return
+    const controller = new AbortController()
+    profileRequest.current = controller
+    void getProfile(controller.signal).then(profile => {
+      if (!controller.signal.aborted && profile.userId === userId) setServerNickname(profile.nickname)
+    }).catch(() => { /* Fall back to the family member name. */ })
+    return () => controller.abort()
+  }, [userId])
   const [deviceProfile, setDeviceProfile] = useState(() => readDeviceProfile(userId))
   const [accountPending, setAccountPending] = useState(false)
   const [accountError, setAccountError] = useState('')
   const [dialog, setDialog] = useState<MyPageDialog | null>(null)
   const [message, setMessage] = useState('')
-  const profile = data?.members.find((member) => member.userId === userId)
+  const members = data?.members.map(item => item.userId === userId && serverNickname !== null
+    ? { ...item, name: serverNickname }
+    : item)
+  const profile = members?.find(item => item.userId === userId)
+  const ownName = serverNickname ?? (deviceProfile.name || profile?.name || '')
   const isAdmin = userId !== null && data?.ownerId === userId
-  const member = dialog?.type === 'member' ? data?.members.find((item) => item.userId === dialog.userId) : undefined
+  const member = dialog?.type === 'member' ? members?.find(item => item.userId === dialog.userId) : undefined
 
   async function saveBaby(input: BabyProfileInput) {
     await onSaveBaby(input)
     setDialog(null)
-    setMessage('아기 정보를 저장했어요.')
+  }
+
+  async function saveProfile(next: DeviceProfile) {
+    if (userId === null) return
+    profileRequest.current?.abort()
+    const saved = next.name === serverNickname ? { nickname: next.name, userId } : await updateProfile(next.name)
+    if (saved.userId !== userId || getCurrentUserId() !== userId) throw new Error('로그인 상태가 변경되었어요.')
+    setServerNickname(saved.nickname)
+    setDeviceProfile({ ...next, name: saved.nickname })
+    try {
+      localStorage.setItem(`babi-device-profile-${userId}`, JSON.stringify({ ...next, name: saved.nickname }))
+    } catch { /* The nickname has already been saved on the server. */ }
+    setDialog(null)
   }
 
   async function addBaby(input: BabyInput) {
@@ -62,13 +94,13 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
   return (
     <main aria-label="마이페이지" className="mobile-my-page flex h-full min-h-0 flex-col bg-[#f7f8f9] text-[#121212]">
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-7 pb-8 max-[360px]:px-4">
-      {!loading && <section aria-label="내 프로필" className="mb-5">
-        <button type="button" className="mobile-profile-card w-full rounded-[17px] text-left" onClick={() => setDialog({ type: 'profile' })}>
+      {!loading && <section aria-label="내 프로필" className="mobile-my-profile">
+        <button type="button" className="mobile-profile-card mobile-profile-row w-full text-left" onClick={() => setDialog({ type: 'profile' })}>
           <div className="flex items-center gap-3.5">
-            <Avatar name={deviceProfile.name || profile?.name || '나'} photoUrl={deviceProfile.photoUrl} />
+            <Avatar name={ownName || '나'} photoUrl={deviceProfile.photoUrl} />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="truncate text-lg font-semibold">{deviceProfile.name || profile?.name || (userId !== null ? '내 계정' : '로그인이 필요해요')}</h2>
+                <h2 className="truncate text-lg font-semibold">{ownName || (userId !== null ? '내 계정' : '로그인이 필요해요')}</h2>
               </div>
               <p className="mt-1 truncate text-xs text-[#8b9298]">{email || '로그인 이메일 정보가 없어요.'}</p>
             </div>
@@ -86,7 +118,7 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
             <section aria-labelledby="my-baby-title">
               <h2 id="my-baby-title" className="sr-only">우리 아기</h2>
               <button type="button" disabled={!isAdmin} aria-label={`${data.baby.name} 아기 정보 수정`} onClick={() => setDialog({ type: 'baby' })}
-                className="mobile-profile-card block w-full rounded-[17px] text-left enabled:cursor-pointer enabled:hover:bg-[#e6f0f9] focus-visible:outline-2 focus-visible:outline-[#7895bb]">
+                className="mobile-profile-card mobile-profile-row block w-full text-left enabled:cursor-pointer enabled:hover:bg-[#e6f0f9] focus-visible:outline-2 focus-visible:outline-[#7895bb]">
                 <div className="flex items-center gap-3.5">
                   <Avatar name={data.baby.name} photoUrl={data.baby.photoUrl ?? ''} baby />
                   <div className="min-w-0 flex-1">
@@ -102,11 +134,10 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
                 <h2 id="group-members-title" className="flex items-center gap-2 text-base font-semibold">함께 돌보는 멤버 <span className="text-sm font-normal text-[#7895bb]">{data.members.length}</span></h2>
               </div>
               <ul className="mobile-member-list divide-y divide-[#d6e1f5]">
-                {data.members.map((item) => <li key={item.userId}>
+                {(members ?? []).map((item) => <li key={item.userId}>
                   <button type="button" onClick={() => setDialog({ type: 'member', userId: item.userId })} aria-label={`${item.name} 멤버 정보 조회`}
                     className="flex min-h-[82px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left hover:bg-[#f9fbfd] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#7895bb]">
                     <span className="min-w-0 flex-1">{item.name}{item.userId === userId ? ' (나)' : ''} · {item.userId === data.ownerId ? '관리자' : '멤버'}</span>
-                    <ChevronIcon />
                   </button>
                 </li>)}
               </ul>
@@ -118,22 +149,25 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
           </> : <div className="space-y-4 rounded-[17px] border border-[#d6d6d6] bg-white p-5 text-center">
             <p className="font-medium">등록된 아기가 없어요.</p>
             <p className="text-sm text-[#8b9298]">아기를 등록하면 함께 돌보는 멤버를 관리할 수 있어요.</p>
-            <button type="button" onClick={() => setDialog({ type: 'create' })} className="min-h-11 w-full rounded-xl bg-[#121212] text-sm text-white">아기 등록</button>
+            <button type="button" onClick={() => setDialog({ type: 'create' })} className="babi-primary">아기 등록</button>
           </div>}
         <section aria-label="계정과 그룹 관리" className="mt-6 text-sm">
           <h2 className="text-base font-semibold">계정과 그룹 관리</h2>
-          <Link to="/invite" className="mobile-settings-row">초대 코드로 다른 그룹 참여</Link>
+          <button type="button" className="mobile-settings-row" onClick={() => setDialog({ type: 'join' })}>초대 코드로 다른 그룹 참여</button>
           {isAdmin && data && data.members.length > 1 && <button type="button" className={smallButtonClass} onClick={() => setDialog({ type: 'transfer' })}>관리자 이전</button>}
           {data && !isAdmin && <button type="button" className={smallButtonClass} onClick={() => setDialog({ type: 'leave' })}>그룹 나가기</button>}
-          <button type="button" className="mobile-settings-row" disabled={accountPending} onClick={() => setDialog({ type: 'logout' })}>{accountPending ? '로그아웃 중…' : '로그아웃'}</button>
+          <button type="button" className="mobile-settings-row mobile-settings-row--action" disabled={accountPending} onClick={() => setDialog({ type: 'logout' })}>{accountPending ? '로그아웃 중…' : '로그아웃'}</button>
           {accountError && <p role="alert" className="text-xs text-red-700">{accountError}</p>}
-          <button type="button" className="mobile-settings-row" onClick={() => setDialog({ type: 'withdraw' })}>회원 탈퇴</button>
+          <button type="button" className="mobile-settings-row mobile-settings-row--action" onClick={() => setDialog({ type: 'withdraw' })}>회원 탈퇴</button>
         </section>
       </div>
       {(dialog?.type === 'transfer' || dialog?.type === 'leave' || dialog?.type === 'withdraw') && <AccountActionDialog action={dialog.type} data={data} userId={userId} onClose={() => setDialog(null)} onChanged={(left) => { setDialog(null); onGroupChanged(left) }} />}
       {dialog?.type === 'invite' && isAdmin && data && <FamilyInviteModal babyId={data.baby.babyId} onClose={() => setDialog(null)} onInvited={() => { setDialog(null); setMessage("초대장을 보냈어요."); }} />}
-      {dialog?.type === 'profile' && <ProfileDialog initial={{ name: deviceProfile.name || profile?.name || '', photoUrl: deviceProfile.photoUrl }} onClose={() => setDialog(null)}
-        onSave={next => { localStorage.setItem(`babi-device-profile-${userId}`, JSON.stringify(next)); setDeviceProfile(next); setDialog(null); setMessage('이 기기의 프로필을 저장했어요.'); }} />}
+      {dialog?.type === 'join' && <Modal title="초대 코드로 참여" variant="sheet" onClose={() => setDialog(null)}>
+        <p className="invite-join-description">받은 초대 코드를 입력하면 함께 돌볼 수 있어요.</p>
+        <FamilyJoinForm token={token} sheet onJoined={baby => { setDialog(null); onJoined(baby.babyId); }} />
+      </Modal>}
+      {dialog?.type === 'profile' && <ProfileDialog initial={{ name: ownName, photoUrl: deviceProfile.photoUrl }} onClose={() => setDialog(null)} onSave={saveProfile} />}
       {dialog?.type === 'notifications' && <Modal title="알림 설정" variant="sheet" onClose={() => setDialog(null)}>
         <p className="text-sm">기기 알림 권한은 기기의 앱 설정에서 확인할 수 있어요.</p>
       </Modal>}
@@ -171,18 +205,23 @@ function readDeviceProfile(userId: number | null): DeviceProfile {
   } catch { return { name: '', photoUrl: '' } }
 }
 
-function ProfileDialog({ initial, onClose, onSave }: { initial: DeviceProfile; onClose: () => void; onSave: (value: DeviceProfile) => void }) {
+function ProfileDialog({ initial, onClose, onSave }: { initial: DeviceProfile; onClose: () => void; onSave: (value: DeviceProfile) => Promise<void> }) {
   const [name, setName] = useState(initial.name)
   const [photoUrl, setPhotoUrl] = useState(initial.photoUrl)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const input = useRef<HTMLInputElement>(null)
-  return <Modal title="프로필 수정" variant="sheet" onClose={onClose}>
-    <form className="space-y-5" onSubmit={event => {
+  const saving = useRef(false)
+  return <Modal title="프로필 수정" variant="sheet" onClose={() => { if (!saving.current) onClose() }}>
+    <form className="space-y-5" onSubmit={async event => {
       event.preventDefault()
-      if (!name.trim() || loading) return
-      try { onSave({ name: name.trim(), photoUrl }) }
-      catch { setError('이 기기에 프로필을 저장하지 못했어요.') }
+      if (!name.trim() || loading || saving.current) return
+      saving.current = true
+      setLoading(true)
+      setError('')
+      try { await onSave({ name: name.trim(), photoUrl }) }
+      catch (reason) { setError(reason instanceof Error ? reason.message : '프로필을 저장하지 못했어요.') }
+      finally { saving.current = false; setLoading(false) }
     }}>
       <div className="flex flex-col items-center gap-3">
         <Avatar name={name || '나'} photoUrl={photoUrl} />
@@ -196,7 +235,6 @@ function ProfileDialog({ initial, onClose, onSave }: { initial: DeviceProfile; o
         }} />
       </div>
       <label className="block text-sm font-medium">닉네임<input className={inputClass} required maxLength={50} value={name} onChange={event => setName(event.currentTarget.value)} /></label>
-      <p className="text-xs text-[#526687]">이 기기의 마이페이지에 표시돼요.</p>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <button type="submit" className="babi-primary" disabled={!name.trim() || loading}>저장하기</button>
     </form>
@@ -243,7 +281,7 @@ function BabyDialog({ baby, onClose, onSave }: { baby?: BabyProfileInput; onClos
   return <Modal title={baby ? '아기 정보 수정' : '아기 등록'} variant="sheet" onClose={close}>
     <form onSubmit={save} className="space-y-4">
       <fieldset disabled={pending || photoPending} className="space-y-4">
-        {baby && <div className="flex flex-col items-center gap-3 pb-2">
+        {baby ? <div className="flex flex-col items-center gap-3 pb-2">
           {photoPending && <LoadingSkeleton variant="inline" label="사진 로딩 중" />}
           <button type="button" aria-label="아기 프로필 사진 변경" onClick={() => photoInput.current?.click()}
             className="relative cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-[#7895bb]">
@@ -255,6 +293,8 @@ function BabyDialog({ baby, onClose, onSave }: { baby?: BabyProfileInput; onClos
             <button type="button" onClick={() => photoInput.current?.click()}>사진 변경</button>
             {photoUrl && <button type="button" onClick={() => setPhotoUrl('')}>사진 삭제</button>}
           </div>
+        </div> : <div className="flex justify-center pb-2" aria-hidden="true">
+          <Avatar name="" photoUrl="" baby />
         </div>}
 
         <label className="block text-sm font-medium">아기 이름<input name="name" required maxLength={50} defaultValue={baby?.name ?? ''} className={inputClass} /></label>
@@ -265,7 +305,7 @@ function BabyDialog({ baby, onClose, onSave }: { baby?: BabyProfileInput; onClos
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <div className="grid grid-cols-[minmax(80px,1fr)_minmax(0,2fr)] gap-2 border-t border-[#eef0f2] pt-3">
         <button type="button" onClick={close} disabled={pending || photoPending} className="rounded-[17px] border border-[#c9d5ed] bg-white text-sm font-semibold whitespace-nowrap">취소</button>
-        <button type="submit" disabled={pending || photoPending} className="babi-primary">{pending ? '저장 중…' : baby ? '저장하기' : '등록'}</button>
+        <button type="submit" disabled={pending || photoPending} className="babi-primary">{pending ? '저장 중…' : baby ? '저장하기' : '등록하기'}</button>
       </div>
     </form>
   </Modal>

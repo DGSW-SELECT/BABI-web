@@ -7,7 +7,7 @@ import LoadingSkeleton from '../../shared/components/LoadingSkeleton'
 import type { GrowthRecord } from '../growth/growthData'
 import { getDayLabel, getVaccinationDate, getVaccinationTitle } from '../vaccination/vaccinationData'
 import type { VaccinationRecord } from '../vaccination/vaccinationData'
-import { formatScheduleDate, getDateKey, getMonthDays } from './scheduleData'
+import { getDateKey, getMonthDays } from './scheduleData'
 
 type SchedulePageProps = {
   records: GrowthRecord[]
@@ -86,17 +86,17 @@ export default function SchedulePage({ records, vaccinations, selectedDate, onSe
         </section>
         <section aria-label="선택한 날짜 기록" className="mobile-calendar-separated">
           <div className="mobile-calendar-title">
-            <DateField label="달력 날짜 선택" value={selectedDate} onChange={date => selectDate(new Date(`${date}T12:00:00`))} displayValue={formatScheduleDate(selectedDate)} className="mobile-calendar-day-title" />
+            <DateField label="달력 날짜 선택" value={selectedDate} onChange={date => selectDate(new Date(`${date}T12:00:00`))} displayValue={new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", weekday: "long" }).format(new Date(`${selectedDate}T12:00:00`))} hideChevron className="mobile-calendar-day-title" />
           </div>
           <div className="space-y-2.5">
             {status}
             {loading && <LoadingSkeleton variant="list" label="날짜별 기록 로딩 중" />}
             {dayRecords.map((item) => <DayCard key={`growth-${item.id}`} type="growth" title="성장 기록"
               description={[item.height !== undefined && `키 ${item.height}cm`, item.weight !== undefined && `몸무게 ${item.weight}kg`].filter(Boolean).join(' · ')}
-              value="기록 보기" onClick={() => navigate(`/growth/${item.id}`)} />)}
+              value="기록 보기" onClick={() => navigate(`/growth/${item.id}/edit`)} />)}
             {dayVaccinations.map((item) => <DayCard key={`vaccination-${item.vaccinationScheduleId}`} type="vaccination" title={item.completed ? '예방접종 완료' : '예방접종 예정'}
               description={getVaccinationTitle(item)} value={item.completed ? '완료' : getDayLabel(selectedDate, today)} onClick={() => navigate('/vaccination', { state: { completed: item.completed, vaccinationId: item.vaccinationScheduleId } })} />)}
-            {showEmpty && !loading && !hasItems && <p className="rounded-[17px] border border-[#d6d6d6] bg-white px-5 py-6 text-center text-sm text-[#92979d]">이 날짜에 표시할 기록이 없어요.</p>}
+            {showEmpty && !loading && !hasItems && <p className="mobile-calendar-empty">이 날짜에 표시할 기록이 없어요.</p>}
           </div>
         </section>
 
