@@ -196,9 +196,6 @@ export default function CareRecordPage({
           </>
         ) : (
           <>
-            <button type="button" className="record-list-date" onClick={() => setShowDatePicker(true)}>
-              <span>조회 날짜</span><strong>{displayDate(parseRecordDate(dateKey) ?? new Date())} ⌄</strong>
-            </button>
             {showDatePicker && <DateTimeSheet title="기록 날짜 선택" value={parseRecordDate(dateKey) ?? new Date()} onClose={() => setShowDatePicker(false)} onSelect={(date) => {
               const key = recordDateKey(date);
               setShowDatePicker(false);
@@ -227,6 +224,9 @@ export default function CareRecordPage({
                 },
               )}
             </nav>
+            <button type="button" className="record-list-date" onClick={() => setShowDatePicker(true)}>
+              <span>조회 날짜</span><strong>{displayDate(parseRecordDate(dateKey) ?? new Date())}<img src={asset("chevron")} alt="" /></strong>
+            </button>
             <div
               className="record-list-scroll"
               ref={scrollRef}
@@ -269,13 +269,13 @@ export default function CareRecordPage({
                                   <h3>{record.title}</h3>
                                   <span>{record.time}</span>
                                 </div>
-                                <p>{record.value}</p>
+                                <p className="record-card-value">{record.value}</p>
                                 {record.note && (
                                   <p className="record-card-note">
                                     {record.note}
                                   </p>
                                 )}
-                                <p className="record-card-author">
+                                <p className="record-card-author" data-author-tone={Array.from(record.authorId).reduce((sum, character) => sum + character.charCodeAt(0), 0) % 4}>
                                   {record.authorName || "보호자"}
                                 </p>
                               </article>

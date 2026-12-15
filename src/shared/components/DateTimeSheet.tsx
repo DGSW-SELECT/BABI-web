@@ -1,8 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { recordDateKey } from "../../domain/care-record/record-date";
 
-import { displayTime } from "./date-time-labels";
-
 const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
 const range = (size: number) => Array.from({ length: size }, (_, index) => index);
 type Props = {
@@ -66,12 +64,11 @@ export default function DateTimeSheet({ value, title, withTime = false, max, onS
       <div className="babi-sheet-handle" aria-hidden="true" />
       <header className="babi-sheet-heading">
         <h2 id={id}>{title}</h2>
-        <button type="button" aria-label="닫기" onClick={() => dismiss(onClose)}>×</button>
       </header>
       <div className="date-sheet-month">
-        <button type="button" aria-label="이전 달" onClick={() => setMonth(new Date(year, monthIndex - 1, 1))}>‹</button>
+        <button type="button" aria-label="이전 달" onClick={() => setMonth(new Date(year, monthIndex - 1, 1))}><Chevron direction="left" /></button>
         <span aria-live="polite">{year}년 {monthIndex + 1}월</span>
-        <button type="button" aria-label="다음 달" onClick={() => setMonth(new Date(year, monthIndex + 1, 1))}>›</button>
+        <button type="button" aria-label="다음 달" onClick={() => setMonth(new Date(year, monthIndex + 1, 1))}><Chevron direction="right" /></button>
       </div>
       <div className="date-sheet-grid">
         {weekdays.map(day => <span className="date-sheet-weekday" key={day}>{day}</span>)}
@@ -85,7 +82,7 @@ export default function DateTimeSheet({ value, title, withTime = false, max, onS
       </div>
       {withTime && <>
         <button className="date-sheet-time" type="button" aria-expanded={showTime} onClick={() => setShowTime(!showTime)}>
-          <span>시간</span><strong>{displayTime(draft)} {showTime ? "⌃" : "⌄"}</strong>
+          <span>시간</span><strong>{hour < 12 ? "오전" : "오후"} {hour % 12 || 12}시 {draft.getMinutes()}분 <Chevron direction={showTime ? "up" : "down"} /></strong>
         </button>
         {showTime && <div className="date-sheet-controls">
           <TimeColumn label="오전 또는 오후" options={["오전", "오후"]} value={hour >= 12 ? 1 : 0}
@@ -99,6 +96,13 @@ export default function DateTimeSheet({ value, title, withTime = false, max, onS
       <button type="button" className="babi-primary" disabled={closing} onClick={() => dismiss(() => onSelect(draft))}>선택</button>
     </section>
   </dialog>;
+}
+
+function Chevron({ direction }: { direction: "left" | "right" | "up" | "down" }) {
+  return <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6"
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" data-direction={direction}>
+    <path d="m5 7 3 3 3-3" />
+  </svg>;
 }
 
 function TimeColumn({ label, options, value, onChange }: {

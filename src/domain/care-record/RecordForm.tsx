@@ -35,7 +35,7 @@ function Quantity({ mode, value, onChange }: {
         <input aria-label={isTemperature ? "측정 체온" : `${mode} 기록값`} type="number" inputMode={isTemperature ? "decimal" : "numeric"}
           required min={isTemperature ? 30 : 1} max={isTemperature ? 45 : undefined} step={isTemperature ? 0.1 : 1}
           style={{ width: `${Math.max(value.length, 2) + 0.2}ch` }} value={value} onChange={event => onChange(event.currentTarget.value)} />
-        <span>{settings.unit}</span><span className="record-amount-edit" aria-hidden="true">✎</span>
+        <span>{settings.unit}</span><svg className="record-amount-edit" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" aria-hidden="true"><path d="m3 10 7.5-7.5 3 3L6 13l-4 1zM9.5 3.5l3 3" /></svg>
       </label>
       <button type="button" onClick={() => change(number + settings.delta)} aria-label={`${settings.delta}${settings.unit} 늘리기`}>+{settings.delta}</button>
     </div>
@@ -70,7 +70,7 @@ export default function RecordForm({ category, dateKey, pending, onSave }: {
 
   function dateField(label: string, field: "at" | "start") {
     return <div className="record-date-row"><strong>{label}</strong><button type="button" onClick={() => setPicker(field)}>
-      {dateTimeLabel(field === "start" ? start : at)} <span aria-hidden="true">⌄</span>
+      {dateTimeLabel(field === "start" ? start : at)} <img src="/record-assets/chevron.svg" alt="" />
     </button></div>;
   }
 
