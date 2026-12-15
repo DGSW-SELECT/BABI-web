@@ -5,6 +5,7 @@ import { handoffRecords } from './handoffData'
 import { ApiError } from '../../global/api/sessionClient'
 import { askHandoverQuestion, createBriefing, createMemo, getLatestBriefing, getLatestMemo } from './api'
 import type { HandoffMessage } from './handoffData'
+import type { HandoverBriefing } from './api'
 
 type HandoffPageProps = {
   mode: 'check' | 'send'
@@ -19,7 +20,7 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
   const chatRef = useRef<HTMLDivElement>(null)
   const [input, setInput] = useState('')
   const [note, setNote] = useState('')
-  const [summary, setSummary] = useState<string | null>(null)
+  const [briefing, setBriefing] = useState<HandoverBriefing | null>(null)
   const [memo, setMemo] = useState('')
   const [error, setError] = useState('')
   const [pendingQuestion, setPendingQuestion] = useState('')
@@ -30,7 +31,7 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
   const [messages, setMessages] = useState<HandoffMessage[]>([])
   const [loadedBabyId, setLoadedBabyId] = useState<number>();
   const loading = babyId !== undefined && loadedBabyId !== babyId;
-  const summaryLines = summary?.split(/\r?\n/).filter(Boolean) ?? []
+  const summaryLines = briefing?.summary.split(/\r?\n/).filter(Boolean) ?? []
   const cardSummaryLines = summaryLines.map((line) => line.replace(/^\s*(?:[-+*•]\s+)?/, ''))
 
   useEffect(() => { titleRef.current?.focus() }, [])
@@ -51,7 +52,7 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
       setError(failure instanceof Error ? failure.message : '인수인계 정보를 불러오지 못했어요.')
     }
     const briefingRequest = getLatestBriefing(babyId, controller.signal).then((briefing) => {
-      if (!controller.signal.aborted) setSummary(briefing?.summary ?? '')
+      if (!controller.signal.aborted) setBriefing(briefing ?? null)
     }).catch(handleError)
     const memoRequest = getLatestMemo(babyId, controller.signal).then((record) => {
       if (!controller.signal.aborted) setMemo(record?.content ?? '')
@@ -125,7 +126,7 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
           throw new Error('서버에서 브리핑 내용을 받지 못했어요.')
         }
         briefingCreated.current = true
-        setSummary(briefing.summary)
+        setBriefing(briefing)
       }
       if (content) await createMemo(babyId, content)
       onDelivered()
@@ -161,15 +162,15 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
         <div className="mobile-handoff-brand"><img src="/ai-report-mascot.svg" alt="" /> BABI</div>
         {loading ? <LoadingSkeleton variant="list" label="인수인계 정보 로딩 중" /> : <>
         {isSending ? conversation : <div className="space-y-5">
-          <ChatMessage message={{ sender: 'babi', texts: ['오늘 남겨진 돌봄 내용을 정리해서 전달드릴게요.'] }} />
-          {summaryLines.length > 0 && <ChatMessage message={{ sender: 'babi', texts: summaryLines }} />}
+          <ChatMessage message={{ sender: 'babi', texts: ['가장 최근에 저장된 돌봄 내용을 전달드릴게요.'] }} />
+          {summaryLines.length > 0 && <ChatMessage message={{ sender: 'babi', texts: summaryLines.map((line) => line.replace(/^오늘\s*\((\d{4}-\d{2}-\d{2})\)/, briefing?.briefingDate || '$1')) }} />}
         </div>}
         <section aria-label={isSending ? '다음 보호자에게 남길 내용' : '전달받은 돌봄 요약'} className="mt-6 rounded-xl bg-[#eceefa] p-3">
           <h2 className="mb-3 flex items-center gap-2 text-xs font-medium text-[#625bd1]">
             <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#d9d4ff] text-[#292449]">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V2h6v2M9 9h6M9 13h6M9 17h6" /></svg>
             </span>
-            {isSending ? '전달할 내용' : '오늘 육아 내용'}
+            {isSending ? '전달할 내용' : briefing?.briefingDate ? briefing.briefingDate + ' 돌봄 내용' : '돌봄 내용'}
           </h2>
           {isSending ? <div className="rounded-xl bg-white px-4 py-3 text-xs leading-5 whitespace-pre-wrap wrap-anywhere">
             <p>{note || '다음 보호자에게 전할 특이사항을 입력해주세요.'}</p>
