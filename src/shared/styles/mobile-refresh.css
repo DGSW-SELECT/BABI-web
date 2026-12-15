@@ -70,7 +70,7 @@
 
 [data-babi-layout] .record-app { color: var(--app-ink); background: transparent; }
 [data-babi-layout] .record-main:not(.record-add) {
-  padding: 20px clamp(16px, 6.2vw, 26px) 0;
+  padding: 28px clamp(16px, 6.2vw, 26px) 0;
   font-family: "ONE Mobile", "BABI Pretendard", sans-serif;
   background: linear-gradient(to bottom, #f3f7ff, #fefcff 55%, #f1edfa);
 }
