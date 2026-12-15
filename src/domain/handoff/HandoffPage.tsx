@@ -34,6 +34,10 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
   const summaryLines = briefing?.summary.split(/\r?\n/).filter(Boolean) ?? []
   const cardSummaryLines = summaryLines.map((line) => line.replace(/^\s*(?:[-+*•]\s+)?/, ''))
 
+  const hasStructuredSummary = handoffRecords.some(({ name }) =>
+    cardSummaryLines.some((line) => line.startsWith(name + ':') || line.startsWith(name + '：')),
+  )
+
   useEffect(() => { titleRef.current?.focus() }, [])
   useEffect(() => {
     return () => questionRequest.current?.abort()
@@ -163,16 +167,20 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
         {loading ? <LoadingSkeleton variant="list" label="인수인계 정보 로딩 중" /> : <>
         {isSending ? conversation : <div className="space-y-5">
           <ChatMessage message={{ sender: 'babi', texts: ['가장 최근에 저장된 돌봄 내용을 전달드릴게요.'] }} />
-          {summaryLines.length > 0 && <ChatMessage message={{ sender: 'babi', texts: summaryLines.map((line) => line.replace(/^오늘\s*\((\d{4}-\d{2}-\d{2})\)/, briefing?.briefingDate || '$1')) }} />}
+          {!hasStructuredSummary && summaryLines.length > 0 && <ChatMessage message={{ sender: 'babi', texts: summaryLines.map((line) => line.replace(/^오늘\s*\((\d{4}-\d{2}-\d{2})\)/, briefing?.briefingDate || '$1')) }} />}
         </div>}
-        <section aria-label={isSending ? '다음 보호자에게 남길 내용' : '전달받은 돌봄 요약'} className="mt-6 rounded-xl bg-[#eceefa] p-3">
+        {!isSending && memo && <section aria-label="이번 돌봄에서 챙길 것" className="mt-4 px-4 py-3 text-sm leading-6 whitespace-pre-wrap break-keep">
+          <h2 className="mb-1 font-semibold">이번 돌봄에서 챙길 것</h2>
+          {memo}
+        </section>}
+        {(isSending || hasStructuredSummary) && <section aria-label={isSending ? '다음 보호자에게 남길 내용' : '전달받은 돌봄 요약'} className="mt-6 rounded-xl bg-[#eceefa] p-3">
           <h2 className="mb-3 flex items-center gap-2 text-xs font-medium text-[#625bd1]">
             <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#d9d4ff] text-[#292449]">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V2h6v2M9 9h6M9 13h6M9 17h6" /></svg>
             </span>
             {isSending ? '전달할 내용' : briefing?.briefingDate ? briefing.briefingDate + ' 돌봄 내용' : '돌봄 내용'}
           </h2>
-          {isSending ? <div className="rounded-xl bg-white px-4 py-3 text-xs leading-5 whitespace-pre-wrap wrap-anywhere">
+          {isSending ? <div className="rounded-xl bg-white px-4 py-3 text-xs leading-5 whitespace-pre-wrap break-keep wrap-anywhere">
             <p>{note || '다음 보호자에게 전할 특이사항을 입력해주세요.'}</p>
           </div> : <>
             <div className="grid grid-cols-2 gap-2 rounded-xl bg-white p-2">
@@ -183,9 +191,8 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
                 <p className="mt-2 text-[11px] leading-4 text-[#68727b]">{cardSummaryLines.find((line) => line.startsWith(record.name + ':') || line.startsWith(record.name + '：'))?.slice(record.name.length + 1).trim() || '요약에 항목 없음'}</p>
               </article>)}
             </div>
-            {memo && <div className="mt-3 rounded-xl bg-white px-3 py-3 text-xs leading-5 whitespace-pre-wrap wrap-anywhere"><h3 className="mb-1 font-semibold">이번 돌봄에서 챙길 것</h3>{memo}</div>}
           </>}
-        </section>
+        </section>}
         {error && <p role="alert" className="mt-3 text-xs">{error}</p>}
         </>}
         {!isSending && conversation}
@@ -218,7 +225,7 @@ function ChatMessage({ message }: { message: HandoffMessage }) {
     <div className={`mobile-chat flex ${isBabi ? 'justify-start' : 'justify-end'}`}>
       <div className="flex max-w-[87%] min-w-0 flex-col gap-2">
         {message.texts.map((text, index) => <p key={index} data-sender={message.sender}
-          className="rounded-2xl px-3.5 py-3 text-[15px] leading-5 whitespace-pre-wrap wrap-anywhere">{text}</p>)}
+          className="rounded-2xl px-3.5 py-3 text-[15px] leading-5 whitespace-pre-wrap break-keep wrap-anywhere">{text}</p>)}
       </div>
     </div>
   )
