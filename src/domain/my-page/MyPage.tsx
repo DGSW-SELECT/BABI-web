@@ -197,7 +197,6 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
         <div className="mb-5 flex items-center gap-3"><Avatar name={member.name} photoUrl={member.userId === userId ? deviceProfile.photoUrl : ''} /><p className="text-base font-medium">{member.name}</p></div>
         <dl className="space-y-4 text-sm">
           <InfoRow label="이메일" value={member.email || '미등록'} />
-          <InfoRow label="관계·돌봄 시간" value="미등록" />
         </dl>
       </Modal>}
     </main>
