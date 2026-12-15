@@ -482,8 +482,8 @@ input, textarea, select, [contenteditable="true"] { resize: none; }
   padding: 3px 24px max(24px, env(safe-area-inset-bottom));
 }
 
-.member-invite-sheet .invite-options button { gap: 3px; padding: 12px 0; }
-.member-invite-sheet .invite-options button::after { content: none; }
+.member-invite-sheet .invite-options button { gap: 3px; padding: 12px 20px 12px 0; }
+.member-invite-sheet .invite-options button::after { top: 50%; transform: translateY(-50%); }
 .member-invite-sheet .invite-options strong { font-size: 16px; }
 .member-invite-sheet .invite-options small,
 .member-invite-sheet .invite-code > p { font-size: 12px; }
