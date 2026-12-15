@@ -68,7 +68,11 @@
 .date-sheet-controls select { min-width: 0; min-height: 37px; border: 0; background: #e5edfe; border-radius: 9px; text-align: center; }
 
 [data-babi-layout] .record-app { color: var(--app-ink); background: transparent; }
-[data-babi-layout] .record-main { padding: 27px 24px 0; }
+[data-babi-layout] .record-main:not(.record-add) {
+  padding: 20px clamp(16px, 6.2vw, 26px) 0;
+  font-family: "ONE Mobile", "BABI Pretendard", sans-serif;
+  background: linear-gradient(to bottom, #f3f7ff, #fefcff 55%, #f1edfa);
+}
 [data-babi-layout] .record-main.record-add { padding: 0; }
 .record-add .record-header { min-height: 104px; height: auto; padding: max(45px, env(safe-area-inset-top)) 28px 15px; }
 .record-add .record-header .record-close { position: absolute; left: 29px; top: auto; width: 38px; height: 38px; }
@@ -78,31 +82,40 @@
 [data-babi-layout] .record-category-tabs button { display: inline-flex; justify-content: center; align-items: center; gap: 4px; padding: 0 12px; width: auto; min-width: 0; height: 35px; border: 0; border-radius: 22px; background: #fff; color: var(--app-muted); box-shadow: var(--app-shadow); font-size: 13px; }
 [data-babi-layout] .record-category-tabs button.selected { background: var(--app-blue); color: white; }
 [data-babi-layout] .record-category-tabs button img { width: 19px; height: 20px; margin: 0; object-fit: contain; }
-[data-babi-layout] .record-filters button { flex: 1; padding-inline: 3px; height: 32px; font-size: 12px; font-weight: 600; }
-.record-list-date { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; color: var(--app-muted); font-size: 12px; }
-.record-list-date strong { display: inline-flex; align-items: center; gap: 6px; background: #edf2fc; color: var(--app-blue); padding: 5px 9px; border-radius: 7px; }
-[data-babi-layout] .record-timeline { --timeline-axis: 38px; gap: 25px; background: none; }
-[data-babi-layout] .record-day h2 { margin: 0 0 14px 73px; color: var(--app-muted); font-size: 13px; font-weight: 650; }
-[data-babi-layout] .record-day ul { gap: 15px; position: relative; }
+[data-babi-layout] .record-filters { margin: 0 0 12px; }
+[data-babi-layout] .record-filters button {
+  flex: 1;
+  max-width: 64px;
+  padding-inline: 3px;
+  height: 32px;
+  min-height: 32px;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 2px 6px #4263b521;
+}
+[data-babi-layout] .record-timeline { --timeline-axis: 36px; gap: 28px; background: none; }
+[data-babi-layout] .record-day h2 { margin: 4px 0 16px 73px; color: #556482; font-size: 12px; font-weight: 700; line-height: 15px; }
+.record-date-heading { text-align: left; }
+[data-babi-layout] .record-day ul { gap: 18px; position: relative; }
 .record-entry { position: relative; }
 .record-entry:not(:last-child)::before {
   content: "";
   position: absolute;
   top: 20px;
   left: calc(var(--timeline-axis) - 1px);
-  bottom: -35px;
+  bottom: -38px;
   width: 2px;
   background: #a9bcdf;
 }
 .record-marker { position: relative; }
-[data-babi-layout] .record-entry { grid-template-columns: 58px minmax(0, 1fr); gap: 15px; }
+[data-babi-layout] .record-entry { grid-template-columns: 55px minmax(0, 1fr); gap: 18px; }
 [data-babi-layout] .record-entry:first-child:has(.record-card-feed) { margin: 0; }
-[data-babi-layout] .record-card { border: 0; border-radius: 17px; padding: 11px 14px; min-height: 84px; line-height: 1.4; box-shadow: var(--app-shadow); }
+[data-babi-layout] .record-card { border: 0; border-radius: 16px; padding: 13px; min-height: 84px; line-height: 1.2; box-shadow: 0 3px 8px #4263b51a; }
 [data-babi-layout] .record-card h3,
 [data-babi-layout] .record-card-heading > span,
 [data-babi-layout] .record-card .record-card-note { font-size: 12px; }
 [data-babi-layout] .record-card h3 { font-weight: 650; }
-.record-card .record-card-value { font-size: 17px; font-weight: 650; }
+.record-card .record-card-value { font-size: 16px; font-weight: 700; margin-top: 5px; }
 .record-card .record-card-value:empty { display: none; }
 .record-card-author[data-author-tone="0"] { --record-author-color: #eea0ae; }
 .record-card-author[data-author-tone="1"] { --record-author-color: #8cbbea; }
