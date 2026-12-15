@@ -1,6 +1,6 @@
 import LoadingSkeleton from "../../../shared/components/LoadingSkeleton";
 import { useEffect, useId, useRef, useState } from 'react'
-import type { KeyboardEvent, ReactNode } from 'react'
+import type { KeyboardEvent, MouseEventHandler, ReactNode } from 'react'
 import Modal from '../../../shared/components/Modal'
 import './Header.css'
 
@@ -26,7 +26,7 @@ function BabyIcon() {
 }
 
 function HeaderAction({ label, children, onClick, unread = false }: {
-  label: string; children: ReactNode; onClick?: () => void; unread?: boolean
+  label: string; children: ReactNode; onClick?: MouseEventHandler<HTMLButtonElement>; unread?: boolean
 }) {
   return <button type="button" disabled={!onClick} onClick={onClick} aria-label={label} aria-haspopup="dialog"
     className="babi-header-action relative flex size-9 shrink-0 items-center justify-center rounded-full bg-[#a5b2b7] text-white enabled:cursor-pointer enabled:hover:bg-[#8c9fa7] focus:outline-none focus-visible:bg-[#718e9b]">
@@ -39,7 +39,7 @@ type HeaderProps = {
   babies?: HeaderBaby[]
   notifications?: HeaderNotification[]
   onBabyChange?: (babyId: number) => void
-  onHandoff?: () => void
+  onHandoff?: (trigger: HTMLButtonElement) => void
   home?: boolean
   babyLoading?: boolean
 }
@@ -54,7 +54,7 @@ export default function Header({ baby, babies = [baby], notifications = [], onBa
       <header className="babi-header flex shrink-0 items-center justify-between gap-3 px-8 max-[360px]:px-5">
         {babyLoading ? <LoadingSkeleton variant="inline" label="아기 정보 로딩 중" /> : <BabySwitcher baby={baby} babies={babies} onBabyChange={onBabyChange} avatar={baby.photoUrl ? <img src={baby.photoUrl} alt="" className="size-9 rounded-full object-cover" /> : <BabyIcon />} />}
         <div className="flex shrink-0 gap-[7px] max-[360px]:gap-1">
-          <HeaderAction label="인수인계" onClick={onHandoff}>
+          <HeaderAction label="인수인계" onClick={onHandoff && ((event) => onHandoff(event.currentTarget))}>
             <img src="/redesign/header-handoff.svg" width="23" height="23" alt="" />
           </HeaderAction>
           <HeaderAction label="알림" unread={hasUnread} onClick={() => setPanel('notifications')}><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 16V9a7 7 0 0 1 14 0v7l2 3H3ZM9 20h6a3 3 0 0 1-6 0Z" /></svg></HeaderAction>
