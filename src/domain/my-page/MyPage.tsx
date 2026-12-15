@@ -150,9 +150,15 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
             <p className="text-sm text-[#8b9298]">아기를 등록하면 함께 돌보는 멤버를 관리할 수 있어요.</p>
             <button type="button" onClick={() => setDialog({ type: 'create' })} className="babi-primary">아기 등록</button>
           </div>}
+        <section aria-label="설정" className="mt-6 text-sm">
+          <h2 className="text-base font-semibold">설정</h2>
+          <button type="button" className="mobile-settings-row" onClick={() => setDialog({ type: 'notifications' })}>알림 설정</button>
+          <button type="button" className="mobile-settings-row" onClick={() => setDialog({ type: 'about' })}>앱 정보</button>
+        </section>
         <section aria-label="계정과 그룹 관리" className="mt-6 text-sm">
           <h2 className="text-base font-semibold">계정과 그룹 관리</h2>
           <button type="button" className="mobile-settings-row" onClick={() => setDialog({ type: 'join' })}>초대 코드로 다른 그룹 참여</button>
+          <Link to="/family/manage" className="mobile-settings-row">가족 계정 관리</Link>
           {isAdmin && data && data.members.length > 1 && <button type="button" className={smallButtonClass} onClick={() => setDialog({ type: 'transfer' })}>관리자 이전</button>}
           {data && !isAdmin && <button type="button" className={smallButtonClass} onClick={() => setDialog({ type: 'leave' })}>그룹 나가기</button>}
           <button type="button" className="mobile-settings-row mobile-settings-row--action" disabled={accountPending} onClick={() => setDialog({ type: 'logout' })}>{accountPending ? '로그아웃 중…' : '로그아웃'}</button>
