@@ -1,3 +1,7 @@
+.mobile-page-heading.family-management-heading {
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 4px;
+}
+
 .family-view button {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
