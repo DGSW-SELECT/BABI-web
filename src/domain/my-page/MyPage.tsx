@@ -165,7 +165,7 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
           <button type="button" className="mobile-settings-row" onClick={() => setDialog({ type: 'join' })}>초대 코드로 다른 그룹 참여</button>
           <Link to="/family/manage" className="mobile-settings-row">가족 계정 관리</Link>
           {isAdmin && data && data.members.length > 1 && <button type="button" className={smallButtonClass} onClick={() => setDialog({ type: 'transfer' })}>관리자 이전</button>}
-          {data && !isAdmin && <button type="button" className={smallButtonClass} onClick={() => setDialog({ type: 'leave' })}>그룹 나가기</button>}
+          {data && !isAdmin && <button type="button" className="mobile-settings-row cursor-pointer" onClick={() => setDialog({ type: 'leave' })}>그룹 나가기</button>}
           <button type="button" className="mobile-settings-row mobile-settings-row--action" disabled={accountPending} onClick={() => setDialog({ type: 'logout' })}>{accountPending ? '로그아웃 중…' : '로그아웃'}</button>
           {accountError && <p role="alert" className="text-xs text-red-700">{accountError}</p>}
           <button type="button" className="mobile-settings-row mobile-settings-row--action" onClick={() => setDialog({ type: 'withdraw' })}>회원 탈퇴</button>
