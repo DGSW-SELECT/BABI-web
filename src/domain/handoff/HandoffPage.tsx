@@ -188,7 +188,7 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
                 <h3 className="flex flex-wrap items-center gap-1 text-[11px] font-medium">
                   <CareIcon type={record.type} /><span>{record.name}</span>
                 </h3>
-                <p className="mt-2 text-[11px] leading-4 text-[#68727b]">{cardSummaryLines.find((line) => line.startsWith(record.name + ':') || line.startsWith(record.name + '：'))?.slice(record.name.length + 1).trim() || '요약에 항목 없음'}</p>
+                <p className="mt-2 break-keep wrap-anywhere whitespace-pre-line text-[11px] leading-4 text-[#68727b]">{cardSummaryLines.find((line) => line.startsWith(record.name + ':') || line.startsWith(record.name + '：'))?.slice(record.name.length + 1).trim().replaceAll(', ', '\n') || '요약에 항목 없음'}</p>
               </article>)}
             </div>
           </>}
