@@ -1,9 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { ApiError } from '../../global/api/sessionClient'
 import DateField from '../../shared/components/DateField'
 import { growthLabels, growthTypes } from './growthData'
 import type { GrowthErrors, GrowthInput, GrowthRecord } from './growthData'
 import type { GrowthDraft } from './growthApi'
+
+const growthDateFormatter = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' })
+const growthErrorFields = { measuredDate: 'date', heightCm: 'height', weightKg: 'weight' } as const
 
 type GrowthFormProps = {
   record?: GrowthRecord
@@ -28,6 +32,7 @@ export default function GrowthForm({ record, onSave, onClose }: GrowthFormProps)
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (record || !onSave || saving.current) return
+    setSaveError('')
     const newErrors = checkGrowthInput(input)
     setErrors(newErrors)
     if (Object.keys(newErrors).length > 0) return
@@ -39,10 +44,24 @@ export default function GrowthForm({ record, onSave, onClose }: GrowthFormProps)
     }
     saving.current = true
     setPending(true)
-    setSaveError('')
     try {
       await onSave(draft)
     } catch (error) {
+      if (error instanceof ApiError) {
+        if (error.code === 'GROWTH_INVALID_DATE') {
+          setErrors({ date: '측정일은 오늘 또는 과거 날짜를 선택해주세요.' })
+          return
+        }
+        const fieldErrors: GrowthErrors = {}
+        for (const { field, reason } of error.details) {
+          const inputField = growthErrorFields[field as keyof typeof growthErrorFields]
+          if (inputField && reason) fieldErrors[inputField] = reason
+        }
+        if (Object.keys(fieldErrors).length) {
+          setErrors(fieldErrors)
+          return
+        }
+      }
       setSaveError(error instanceof Error ? error.message : '성장 기록을 저장하지 못했어요.')
     } finally {
       saving.current = false
@@ -70,12 +89,15 @@ export default function GrowthForm({ record, onSave, onClose }: GrowthFormProps)
         </dl> : <form id={formId} onSubmit={handleSubmit} noValidate aria-label="성장 기록 입력" className="rounded-[17px] border border-[#d6d6d6] bg-white px-5 py-4">
           <fieldset disabled={pending}>
           <p className="mb-1.5 text-sm font-bold">측정일</p>
-          <DateField label="측정일 선택" value={input.date} max={getToday()} onChange={date => setInput(previous => ({ ...previous, date }))} />
+          <DateField label="측정일 선택" value={input.date} max={getToday()} onChange={date => {
+            setInput(previous => ({ ...previous, date }))
+            setErrors(previous => ({ ...previous, date: undefined }))
+          }} />
           {errors.date && <p role="alert" className="mt-1 text-xs text-red-700">{errors.date}</p>}
           {growthTypes.map((type) => <div key={type} className="mt-4">
             <label htmlFor={`${formId}-${type}`} className="mb-1.5 block text-sm font-bold">{growthLabels[type].name}</label>
             <div className="mobile-unit-field">
-              <input id={`${formId}-${type}`} type="number" inputMode="decimal" min="0.1" step="0.1"
+              <input id={`${formId}-${type}`} type="number" inputMode="decimal" min="0.01" max="999.99" step="0.01"
                 placeholder={`${growthLabels[type].name}를 입력해 주세요`} value={input[type]}
                 aria-invalid={Boolean(errors[type])} aria-describedby={errors[type] ? `${formId}-${type}-error` : undefined}
                 onChange={event => { const value = event.currentTarget.value; setInput(previous => ({ ...previous, [type]: value })); setErrors(previous => ({ ...previous, [type]: undefined })); }} />
@@ -97,11 +119,7 @@ export default function GrowthForm({ record, onSave, onClose }: GrowthFormProps)
 }
 
 function getToday() {
-  const today = new Date()
-  const year = today.getFullYear()
-  const month = String(today.getMonth() + 1).padStart(2, '0')
-  const day = String(today.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
+  return growthDateFormatter.format(new Date())
 }
 
 function checkGrowthInput(input: GrowthInput): GrowthErrors {
@@ -116,7 +134,8 @@ function checkGrowthInput(input: GrowthInput): GrowthErrors {
     const value = Number(input[type])
     if (!Number.isFinite(value)) errors[type] = `${growthLabels[type].name}를 숫자로 입력해주세요.`
     else if (value <= 0) errors[type] = `${growthLabels[type].name}는 0보다 큰 값을 입력해주세요.`
-    else if (Number(value.toFixed(1)) !== value) errors[type] = '소수점 첫째 자리까지 입력해주세요.'
+    else if (value < 0.01 || value > 999.99) errors[type] = '0.01부터 999.99까지 입력해주세요.'
+    else if (Number(value.toFixed(2)) !== value) errors[type] = '소수점 둘째 자리까지 입력해주세요.'
   }
   if (!input.height.trim() && !input.weight.trim()) {
     errors.height = '키 또는 몸무게 중 하나 이상 입력해주세요.'
