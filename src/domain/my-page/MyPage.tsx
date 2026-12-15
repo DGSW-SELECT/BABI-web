@@ -10,6 +10,7 @@ import FamilyInviteModal from '../family/FamilyInviteModal'
 import '../family/FamilyAccount.css'
 import { Link } from 'react-router'
 import Modal from '../../shared/components/Modal'
+import Button from '../../shared/components/Button'
 import DateField from '../../shared/components/DateField'
 import { getBabyAge, getToday } from './myPageData'
 import type { BabyProfileInput, MyPageData } from './myPageData'
@@ -361,9 +362,9 @@ function AccountActionDialog({ action, data, userId, onClose, onChanged }: { act
         </>}
       </fieldset>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      <div className="flex gap-2">
-        <button type="button" disabled={pending} onClick={onClose} className="min-h-11 flex-1 rounded-xl border border-[#d6d6d6] text-sm">취소</button>
-        <button disabled={pending} type="submit" className="min-h-11 flex-1 rounded-xl bg-[#121212] px-2 text-sm text-white disabled:opacity-50">{pending ? '처리 중…' : action === 'transfer' ? confirmed ? '이전 확인' : '관리자 권한 이전하기' : action === 'leave' ? '그룹에서 나가기' : '계정 영구 탈퇴'}</button>
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="secondary" disabled={pending} onClick={onClose}>취소</Button>
+        <Button disabled={pending} type="submit">{pending ? '처리 중…' : action === 'transfer' ? confirmed ? '이전 확인' : '관리자 권한 이전하기' : action === 'leave' ? '그룹에서 나가기' : '계정 영구 탈퇴'}</Button>
       </div>
     </form>
   </Modal>
