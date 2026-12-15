@@ -34,7 +34,7 @@ const roleLabels: Record<string, string> = {
 
 export default function FamilyAccountManagement({ token, selectedBabyId, onBabyChange }: { token: string; selectedBabyId?: number; onBabyChange?: (id: number) => void }) {
   return (
-    <section className="mobile-my-page flex h-full min-h-0 flex-col">
+    <section className="mobile-my-page family-management-page flex h-full min-h-0 flex-col">
       <header className="mobile-page-heading family-management-heading grid shrink-0 grid-cols-[44px_1fr_44px] items-center">
         <Link to="/family" aria-label="마이페이지로 돌아가기" className="grid size-11 place-items-center">
           <img src="/redesign/auth-back.svg" alt="" className="size-5" />
