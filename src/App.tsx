@@ -31,7 +31,7 @@ import GrowthForm from "./domain/growth/GrowthForm";
 import type { GrowthRecord } from "./domain/growth/growthData";
 import { createGrowthRecord } from "./domain/growth/growthApi";
 import type { GrowthDraft } from "./domain/growth/growthApi";
-import VaccinationPage from "./domain/vaccination/VaccinationPage";
+import VaccinationPage, { VaccinationPageSkeleton } from "./domain/vaccination/VaccinationPage";
 import VaccinationForm from "./domain/vaccination/VaccinationForm";
 import type { VaccinationRecord } from "./domain/vaccination/vaccinationData";
 import { createVaccination, deleteVaccination, setVaccinationCompleted, updateVaccination } from "./domain/vaccination/vaccinationApi";
@@ -370,7 +370,7 @@ function AppLayout() {
           <Route
             path="/vaccination"
             element={
-              <CalendarGate babyId={activeBabyId} babyLoading={myPageLoading} babyError={myPageError} label="예방접종" data={vaccinations}>
+              <CalendarGate babyId={activeBabyId} babyLoading={myPageLoading} babyError={myPageError} label="예방접종" data={vaccinations} loadingView={<VaccinationPageSkeleton />}>
                 <VaccinationPage key={activeBabyId} schedules={vaccinations.items} onChangeStatus={changeVaccinationStatus} onDelete={removeVaccination} />
               </CalendarGate>
             }
@@ -434,15 +434,17 @@ function CalendarLoadError({ label, error, onRetry }: { label: string; error: st
   </div>;
 }
 
-function CalendarGate({ babyId, babyLoading, babyError, label, data, children }: {
+function CalendarGate({ babyId, babyLoading, babyError, label, data, loadingView, children }: {
   babyId?: number;
   babyLoading: boolean;
   babyError: string;
   label: string;
   data?: { loading: boolean; error: string; ready: boolean; refresh: () => void };
+  loadingView?: ReactNode;
   children: ReactNode;
 }) {
   if (babyId && !babyLoading && (!data || data.ready && !data.error)) return children;
+  if ((babyLoading || data?.loading) && loadingView) return loadingView;
   if ((babyLoading || data?.loading) && label === "성장 기록" && data) return <GrowthPageSkeleton />;
   return <main className="calendar-tab-page page-content-start min-h-0 p-5">
     <CalendarTabs />

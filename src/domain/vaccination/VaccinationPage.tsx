@@ -4,6 +4,7 @@ import CalendarTabs from '../../global/navigation/CalendarTabs'
 import CareToast from '../../shared/components/CareToast'
 import DateField from '../../shared/components/DateField'
 import Modal from '../../shared/components/Modal'
+import '../../shared/components/LoadingSkeleton.css'
 import { formatVaccinationDate, getDayLabel, getRecommendedPeriod, getToday, getVaccinationDate, getVaccinationTitle, isValidDate } from './vaccinationData'
 import type { VaccinationRecord, VaccinationSchedule } from './vaccinationData'
 
@@ -85,6 +86,28 @@ export default function VaccinationPage({ schedules, onChangeStatus, onDelete }:
         }} />}
     </main>
   )
+}
+
+export function VaccinationPageSkeleton() {
+  const { state } = useLocation()
+  const completed = Boolean(state?.completed)
+  const row = (index: number) => <div key={index} className="mobile-calendar-row mobile-vaccine-row" aria-hidden="true">
+    <span className="min-w-0 flex-1"><span className="loading-skeleton-bar h-5 w-28" /><span className="loading-skeleton-bar mt-2 h-3 w-20" /></span>
+    <span className="loading-skeleton-bar h-4 w-12 shrink-0" />
+  </div>
+  return <main className="calendar-tab-page page-content-start flex h-full min-h-0 flex-col overflow-hidden">
+    <div className="mobile-calendar-inset"><CalendarTabs /></div>
+    <div className="mobile-calendar-inset min-h-0 flex-1 overflow-y-auto pb-6">
+      <div className="mobile-calendar-subtabs" aria-hidden="true"><button type="button" disabled aria-pressed={!completed}>예정</button><button type="button" disabled aria-pressed={completed}>완료</button></div>
+      <div role="status" aria-label="예방접종 로딩 중">
+        {!completed && <section className="mobile-vaccine-next"><h2>가장 가까운 접종</h2>{row(0)}</section>}
+        <section className={completed ? '' : 'mobile-calendar-separated'}>
+          <div className="mobile-calendar-title"><h2>{completed ? '완료 내역' : '예정 내역'}</h2>{!completed && <span className="loading-skeleton-avatar" aria-hidden="true" />}</div>
+          {row(1)}{row(2)}
+        </section>
+      </div>
+    </div>
+  </main>
 }
 
 function VaccinationCard({ schedule, today, onClick }: { schedule: VaccinationRecord; today: string; onClick: () => void }) {
