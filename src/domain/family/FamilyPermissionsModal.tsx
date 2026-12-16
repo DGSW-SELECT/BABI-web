@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import Modal from "../../shared/components/Modal";
-import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
+import "../../shared/components/LoadingSkeleton.css";
 import { getMemberPermissions, updateMemberPermissions, type Feature, type Member, type PermissionLevel } from "./family-api";
 
 const features: { key: Feature; label: string }[] = [
@@ -47,7 +47,7 @@ export default function FamilyPermissionsModal({ token, babyId, member, onClose,
   return <Modal title="멤버 권한 설정" variant="page" className="family-permissions-page" closeDisabled={pending} onClose={onClose}>
     <p className="mb-4 text-sm leading-5 text-[#74848e]">{member.nickname}님의 기능별 접근 권한을 설정해요.</p>
     {levels ? <div className="space-y-4">
-      <p className="text-xs leading-5 text-[#74848e]">조회·작성은 기록을 보고 수정할 수 있어요.{role === "VIEWER" && " 조회 전용 멤버는 작성 권한을 설정할 수 없어요."}</p>
+      {role === "VIEWER" && <p className="text-xs leading-5 text-[#74848e]">조회 전용 멤버는 작성 권한을 설정할 수 없어요.</p>}
       {features.map(({ key, label }) => <fieldset key={key} className="rounded-xl bg-[#f7f9fc] p-3">
         <legend className="sr-only">{label} 권한</legend>
         <p className="mb-2 text-sm font-semibold">{label}</p>
@@ -58,7 +58,13 @@ export default function FamilyPermissionsModal({ token, babyId, member, onClose,
         </div>
       </fieldset>)}
       <button type="button" disabled={pending} onClick={() => void save()} className="babi-primary min-h-12 w-full rounded-xl disabled:opacity-60">{pending ? "저장 중…" : "권한 저장"}</button>
-    </div> : !error ? <LoadingSkeleton variant="list" label="권한 로딩 중" /> : <button type="button" className="underline" onClick={() => { setError(""); setAttempt(value => value + 1); }}>다시 시도</button>}
+    </div> : !error ? <div className="space-y-4" role="status" aria-label="권한 로딩 중">
+      {features.map(({ key }) => <div key={key} aria-hidden="true" className="rounded-xl bg-[#f7f9fc] p-3">
+        <span className="loading-skeleton-bar mb-2 h-5 w-20" />
+        <div className="grid grid-cols-3 gap-1.5">{[0, 1, 2].map(index => <span key={index} className="loading-skeleton-bar h-10 rounded-lg" />)}</div>
+      </div>)}
+      <span aria-hidden="true" className="loading-skeleton-bar block h-[49px] w-full rounded-xl" />
+    </div> : <button type="button" className="underline" onClick={() => { setError(""); setAttempt(value => value + 1); }}>다시 시도</button>}
     {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
   </Modal>;
 }
