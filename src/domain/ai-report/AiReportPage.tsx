@@ -1,11 +1,12 @@
 import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import DateTimeSheet from '../../shared/components/DateTimeSheet'
 import { displayDate } from '../../shared/components/date-time-labels'
 import { parseRecordDate } from '../care-record/record-date'
 import { ApiError } from '../../global/api/sessionClient'
-import { getDailyReport } from './aiReportApi'
+import { createDailyReport, deleteDailyReport, generateDailyReport, getDailyReport, updateDailyReport } from './aiReportApi'
+import type { DailyReport } from './aiReportApi'
 import { listCareRecords, recordDateKey } from '../care-record/care-record-api'
 import type { CareRecord } from '../care-record/care-record-data'
 import Modal from '../../shared/components/Modal'
@@ -149,7 +150,6 @@ function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: stri
   const [picker, setPicker] = useState(false)
   const [tab, setTab] = useState<ReportTab>('all')
   const [data, setData] = useState<{ key: string; records: Record<string, CareRecord[]>; status: string }>({ key: '', records: {}, status: '' })
-  const [summary, setSummary] = useState<{ key: string; text: string } | null>(null)
   const selected = recordDateKey(date)
   const key = `${babyId ?? 'none'}:${selected}`
   const days = Array.from({length: 7}, (_, i) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - 6 + i))
@@ -165,11 +165,6 @@ function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: stri
         if (result.status === 'fulfilled') records[keys[i]] = result.value
       })
       setData({key, records, status: results.some(r => r.status === 'rejected') ? '일부 기록을 불러오지 못했어요.' : ''})
-    })
-    void getDailyReport(babyId, selected).then(report => {
-      if (!controller.signal.aborted) setSummary({ key, text: report.summary })
-    }).catch(() => {
-      if (!controller.signal.aborted) setSummary({ key, text: '' })
     })
     return () => controller.abort()
   }, [babyId, key, selected])
@@ -194,8 +189,7 @@ function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: stri
             <Link to={`/care-record?date=${selected}`}>{label} 기록 모두 보기</Link>
           </section>
           <section className="daily-report-ai" aria-label="BABI의 한마디"><h2>BABI의 한마디</h2><p>{encouragement}</p></section>
-          {summary?.key !== key && <LoadingSkeleton label="BABI 요약 로딩 중" />}
-          {summary?.key === key && summary.text && <section className="daily-report-ai"><h2>BABI 요약</h2><p>{summary.text}</p></section>}
+          <ReportSummary key={key} babyId={babyId} date={selected} />
         </> : <>
           <section className="daily-report-card">
             <h2>{metrics[tab].label} 요약</h2>
@@ -213,6 +207,84 @@ function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: stri
       </>}
     {picker && <DateTimeSheet title="리포트 날짜 선택" value={date} onClose={() => setPicker(false)} onSelect={value => { setDate(value); setPicker(false) }} />}
   </main>
+}
+
+function ReportSummary({ babyId, date }: { babyId: number; date: string }) {
+  const [report, setReport] = useState<DailyReport | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [revision, setRevision] = useState(0)
+  const [editor, setEditor] = useState(false)
+  const [draft, setDraft] = useState('')
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [pending, setPending] = useState(false)
+  const busy = useRef(false)
+
+  useEffect(() => {
+    let active = true
+    void getDailyReport(babyId, date).then(value => {
+      if (active) { setReport(value); setError(''); setLoading(false) }
+    }).catch((failure: unknown) => {
+      if (!active) return
+      if (failure instanceof ApiError && failure.status === 404 && failure.code === 'DAILY_REPORT_NOT_FOUND') {
+        setReport(null); setError('')
+      } else setError(failure instanceof Error ? failure.message : '리포트를 불러오지 못했어요.')
+      setLoading(false)
+    })
+    return () => { active = false }
+  }, [babyId, date, revision])
+
+  async function run(action: () => Promise<DailyReport | null>) {
+    if (busy.current) return
+    busy.current = true
+    setPending(true)
+    setError('')
+    try {
+      setReport(await action())
+      setEditor(false)
+      setConfirmDelete(false)
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : '리포트를 저장하지 못했어요.')
+    } finally {
+      busy.current = false
+      setPending(false)
+    }
+  }
+
+  if (loading) return <LoadingSkeleton label="리포트 요약 로딩 중" />
+  return <section className="daily-report-ai" aria-label="리포트 요약">
+    <h2>리포트 요약</h2>
+    {report ? <>
+      {report.status === 'PENDING' ? <p>리포트를 생성하고 있어요. 잠시 후 다시 확인해주세요.</p> : <p className="whitespace-pre-wrap wrap-anywhere">{report.summary}</p>}
+      {report.status !== 'PENDING' && <div className="mt-3 flex gap-3">
+        <button type="button" disabled={pending} onClick={() => { setDraft(report.summary); setEditor(true); setError('') }} className="text-sm font-semibold text-[#405eae]">수정</button>
+        <button type="button" disabled={pending} onClick={() => { setConfirmDelete(true); setError('') }} className="text-sm font-semibold text-red-700">삭제</button>
+      </div>}
+      {report.status === 'PENDING' && <button type="button" onClick={() => { setLoading(true); setRevision(value => value + 1) }} className="mt-3 text-sm font-semibold text-[#405eae]">다시 확인</button>}
+    </> : !error && <>
+      <p>이 날짜에 작성된 리포트가 없어요.</p>
+      <div className="mt-3 flex flex-wrap gap-3">
+        <button type="button" disabled={pending} onClick={() => void run(() => generateDailyReport(babyId, date))} className="text-sm font-semibold text-[#405eae] disabled:opacity-50">{pending ? '생성 중…' : 'AI 리포트 생성'}</button>
+        <button type="button" disabled={pending} onClick={() => { setDraft(''); setEditor(true); setError('') }} className="text-sm font-semibold text-[#405eae]">직접 작성</button>
+      </div>
+    </>}
+    {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
+    {!report && error && !editor && <button type="button" disabled={pending} onClick={() => { setLoading(true); setRevision(value => value + 1) }} className="mt-3 text-sm font-semibold text-[#405eae]">다시 확인</button>}
+    {editor && <Modal title={report ? '리포트 수정' : '리포트 직접 작성'} subtitle={date} closeDisabled={pending} onClose={() => { setEditor(false); setError('') }} variant="sheet">
+      <label htmlFor="report-summary" className="text-sm font-semibold">리포트 내용</label>
+      <textarea id="report-summary" value={draft} onChange={event => setDraft(event.target.value)} disabled={pending} rows={6} className="mt-2 w-full resize-none rounded-xl border border-[#d6d6d6] p-3 text-sm" />
+      {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
+      <button type="button" disabled={pending || !draft.trim()} onClick={() => void run(() => report ? updateDailyReport(babyId, date, draft.trim()) : createDailyReport(babyId, { reportDate: date, summary: draft.trim() }))} className="babi-primary mt-4 w-full disabled:opacity-50">{pending ? '저장 중…' : '저장'}</button>
+    </Modal>}
+    {confirmDelete && <Modal title="리포트 삭제" closeDisabled={pending} onClose={() => { setConfirmDelete(false); setError('') }}>
+      <p className="text-sm">이 날짜의 리포트를 삭제할까요?</p>
+      {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
+      <div className="mt-4 flex gap-2">
+        <button type="button" disabled={pending} onClick={() => setConfirmDelete(false)} className="min-h-11 flex-1 rounded-xl border border-[#aa83ff] text-sm font-semibold text-[#7952bf]">취소</button>
+        <button type="button" disabled={pending} onClick={() => void run(async () => { await deleteDailyReport(babyId, date); return null })} className="min-h-11 flex-1 rounded-xl bg-[#dc2626] text-sm font-semibold text-white disabled:opacity-50">{pending ? '삭제 중…' : '삭제'}</button>
+      </div>
+    </Modal>}
+  </section>
 }
 
 type AiReportPageProps = {
