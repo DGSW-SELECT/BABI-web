@@ -10,7 +10,6 @@ import { transferBabyOwnership, leaveBabyGroup } from '../family/familyApi'
 import '../family/FamilyAccount.css'
 import { Link } from 'react-router'
 import Modal from '../../shared/components/Modal'
-import Button from '../../shared/components/Button'
 import DateField from '../../shared/components/DateField'
 import { getBabyAge, getToday, readPhotoUrl } from './myPageData'
 import type { BabyProfileInput, MyPageData } from './myPageData'
@@ -382,7 +381,7 @@ function AccountActionDialog({ action, data, userId, onClose, onChanged }: { act
             </span>
           </label>
           {confirmed && <p className="text-sm leading-6">이전하면 나는 일반 멤버 권한으로 변경됩니다. 계속할까요?</p>}
-        </> : action === 'leave' ? <p className="text-sm leading-6">{data?.baby.name} 그룹에서 나가면 이 아기의 기록을 더 이상 볼 수 없어요. 다시 참여하려면 초대가 필요해요.</p> : <>
+        </> : action === 'leave' ? <p className="text-sm leading-6">{data?.baby.name}님의 그룹에서 나가면 이 아기의 기록을 더 이상 볼 수 없어요. 다시 참여하려면 초대가 필요해요.</p> : <>
           <p className="text-sm leading-6">계정이 삭제되고 그룹 권한을 잃어요. 관리 중인 그룹이 있다면 먼저 관리자 권한을 이전해주세요.</p>
           <label className="block text-sm">현재 비밀번호<input className={inputClass} name="password" type="password" autoComplete="current-password" maxLength={20} required /></label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" required />탈퇴 안내를 확인했어요</label>
@@ -395,9 +394,9 @@ function AccountActionDialog({ action, data, userId, onClose, onChanged }: { act
       </div> : action === 'withdraw' ? <div className="flex gap-3">
         <button type="button" disabled={pending} onClick={onClose} className="min-h-11 flex-1 rounded-xl border border-[#d6e1f5] bg-white text-sm font-semibold text-[#526687] disabled:opacity-50">취소</button>
         <button type="submit" disabled={pending} className="min-h-11 flex-1 rounded-xl bg-[#dc2626] text-sm font-semibold text-white disabled:opacity-50">{pending ? '처리 중…' : '계정 영구 탈퇴'}</button>
-      </div> : <div className="grid grid-cols-2 gap-2">
-        <Button variant="secondary" disabled={pending} onClick={onClose}>취소</Button>
-        <Button disabled={pending} type="submit">{pending ? '처리 중…' : '그룹에서 나가기'}</Button>
+      </div> : <div className="flex gap-3">
+        <button type="button" disabled={pending} onClick={onClose} className="min-h-11 flex-1 rounded-xl border border-[#d6e1f5] bg-white text-sm font-semibold text-[#526687] disabled:opacity-50">취소</button>
+        <button type="submit" disabled={pending} className="min-h-11 flex-1 rounded-xl bg-[#dc2626] text-sm font-semibold text-white disabled:opacity-50">{pending ? '처리 중…' : '그룹에서 나가기'}</button>
       </div>}
     </form>
   </Modal>
