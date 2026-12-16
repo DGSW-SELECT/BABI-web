@@ -1,4 +1,4 @@
-import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
+import "../../shared/components/LoadingSkeleton.css";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocation } from "react-router";
 import CareToast from "../../shared/components/CareToast";
@@ -283,7 +283,7 @@ export default function CareRecordPage({
               aria-label="기록 목록"
               tabIndex={0}
             >
-              {loading ? <LoadingSkeleton variant="list" label="육아 기록 로딩 중" />
+              {loading ? <RecordListSkeleton />
                 : visibleRecords.length === 0 ? (
                   babyId && !listError && <section className="record-day">
                     {dateHeading(dateKey)}
@@ -385,4 +385,20 @@ export default function CareRecordPage({
       </Modal>}
     </div>
   );
+}
+
+function RecordListSkeleton() {
+  return <div className="record-timeline" role="status" aria-label="육아 기록 로딩 중">
+    <section className="record-day" aria-hidden="true">
+      <h2><span className="loading-skeleton-bar block h-[15px] w-20" /></h2>
+      <ul>{[0, 1, 2].map(index => <li className="record-entry" key={index}>
+        <span className="record-marker loading-skeleton-avatar" />
+        <div className="record-card record-skeleton-card">
+          <div className="flex justify-between gap-3"><span className="loading-skeleton-bar h-3 w-12" /><span className="loading-skeleton-bar h-3 w-12" /></div>
+          <span className="loading-skeleton-bar mt-2 h-4 w-24" />
+          <span className="loading-skeleton-bar mt-3 h-3 w-14" />
+        </div>
+      </li>)}</ul>
+    </section>
+  </div>;
 }
