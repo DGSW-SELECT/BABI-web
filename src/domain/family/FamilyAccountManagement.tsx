@@ -31,7 +31,7 @@ function FamilyFormHeading({ title, description }: { title: string; description:
 }
 
 const roleLabels: Record<string, string> = {
-  OWNER: "소유자", GUARDIAN: "보호자", PARENT: "부모", CAREGIVER: "돌봄 보호자", VIEWER: "조회 전용",
+  OWNER: "관리자", GUARDIAN: "보호자", PARENT: "부모", CAREGIVER: "돌봄 보호자", VIEWER: "조회 전용",
 };
 
 export default function FamilyAccountManagement({ token, selectedBabyId, onBabyChange }: { token: string; selectedBabyId?: number; onBabyChange?: (id: number) => void }) {
