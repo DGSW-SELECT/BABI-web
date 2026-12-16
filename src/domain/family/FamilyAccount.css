@@ -34,6 +34,22 @@
   height: 20px;
   background: center / contain no-repeat url('/redesign/auth-back.svg');
 }
+.family-permissions-page > div > [role='region'] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+.family-permissions-list {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+.family-permissions-list > * {
+  flex-shrink: 0;
+}
 
 .family-view button {
   cursor: pointer;

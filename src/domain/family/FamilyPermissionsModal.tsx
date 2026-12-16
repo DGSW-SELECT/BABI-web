@@ -46,7 +46,7 @@ export default function FamilyPermissionsModal({ token, babyId, member, onClose,
 
   return <Modal title="멤버 권한 설정" variant="page" className="family-permissions-page" closeDisabled={pending} onClose={onClose}>
     <p className="mb-3 text-sm leading-5 text-[#74848e]">{member.nickname}님의 기능별 접근 권한을 설정해요.</p>
-    {levels ? <div className="space-y-2">
+    {levels ? <div className="family-permissions-list">
       {role === "VIEWER" && <p className="text-xs leading-5 text-[#74848e]">조회 전용 멤버는 작성 권한을 설정할 수 없어요.</p>}
       {features.map(({ key, label }) => <fieldset key={key}>
         <legend className="sr-only">{label} 권한</legend>
@@ -58,7 +58,7 @@ export default function FamilyPermissionsModal({ token, babyId, member, onClose,
         </div>
       </fieldset>)}
       <button type="button" disabled={pending} onClick={() => void save()} className="babi-primary min-h-12 w-full rounded-xl disabled:opacity-60">{pending ? "저장 중…" : "권한 저장"}</button>
-    </div> : !error ? <div className="space-y-2" role="status" aria-label="권한 로딩 중">
+    </div> : !error ? <div className="family-permissions-list" role="status" aria-label="권한 로딩 중">
       {features.map(({ key }) => <div key={key} aria-hidden="true">
         <span className="loading-skeleton-bar mb-1 h-5 w-20" />
         <div className="grid grid-cols-3 gap-1.5">{[0, 1, 2].map(index => <span key={index} className="loading-skeleton-bar h-10 rounded-lg" />)}</div>
