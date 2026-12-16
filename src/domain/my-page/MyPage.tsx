@@ -372,9 +372,14 @@ function AccountActionDialog({ action, data, userId, onClose, onChanged }: { act
     <form onSubmit={submit} className="space-y-4">
       <fieldset disabled={pending} className="space-y-4">
         {action === 'transfer' ? <>
-          <label className="block text-sm font-medium">새 관리자<select required aria-label="새 관리자" className={`${inputClass} transfer-owner-select`} value={nextOwner} onChange={(event) => { setNextOwner(event.target.value); setConfirmed(false) }}>
-            <option value="">멤버를 선택해주세요</option>{data?.members.filter((member) => member.userId !== userId).map((member) => <option key={member.userId} value={member.userId}>{member.name}</option>)}
-          </select></label>
+          <label className="block text-sm font-medium">새 관리자
+            <span className="transfer-owner-field">
+              <select required aria-label="새 관리자" className="transfer-owner-select" value={nextOwner} onChange={(event) => { setNextOwner(event.target.value); setConfirmed(false) }}>
+                <option value="">멤버를 선택해주세요</option>{data?.members.filter((member) => member.userId !== userId).map((member) => <option key={member.userId} value={member.userId}>{member.name}</option>)}
+              </select>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="m5 7 4 4 4-4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </span>
+          </label>
           {confirmed && <p className="text-sm leading-6">이전하면 나는 일반 멤버 권한으로 변경됩니다. 계속할까요?</p>}
         </> : action === 'leave' ? <p className="text-sm leading-6">{data?.baby.name} 그룹에서 나가면 이 아기의 기록을 더 이상 볼 수 없어요. 다시 참여하려면 초대가 필요해요.</p> : <>
           <p className="text-sm leading-6">계정이 삭제되고 그룹 권한을 잃어요. 관리 중인 그룹이 있다면 먼저 관리자 권한을 이전해주세요.</p>
