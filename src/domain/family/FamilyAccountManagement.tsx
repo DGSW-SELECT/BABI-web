@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import FamilyJoinForm from "./FamilyJoinForm";
 import FamilyInviteModal from "./FamilyInviteModal";
+import FamilyPermissionsModal from "./FamilyPermissionsModal";
 import { createBaby, listBabies, listMembers, type Baby, type Member } from "./family-api";
 import "./FamilyAccount.css";
 
@@ -158,9 +159,11 @@ function BabyMembers({ baby, token }: {
   const babyId = baby?.babyId;
   const [members, setMembers] = useState<Member[] | null>(null);
   const [addingMember, setAddingMember] = useState(false);
+  const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [inviteMessage, setInviteMessage] = useState("");
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const isOwner = members?.some((member) => member.userId === getCurrentUserId() && member.role === "OWNER");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -195,6 +198,7 @@ function BabyMembers({ baby, token }: {
                   <h2 className="truncate text-base font-semibold">{member.nickname}</h2>
                   <p className="mt-0.5 text-sm text-[#526687]">{roleLabels[member.role] ?? member.role}</p>
                 </div>
+                {isOwner && member.role !== "OWNER" && <button type="button" onClick={() => setEditingMember(member)} className="ml-auto shrink-0 rounded-lg border border-[#d6e1f5] px-3 py-2 text-xs font-semibold text-[#526687]" aria-label={`${member.nickname} 권한 설정`}>권한 설정</button>}
               </li>
             ))}
           </ul>
@@ -203,6 +207,7 @@ function BabyMembers({ baby, token }: {
             멤버 추가 <span aria-hidden="true">+</span>
           </button>}
       </div>
+      {editingMember && babyId !== undefined && <FamilyPermissionsModal token={token} babyId={babyId} member={editingMember} onClose={() => setEditingMember(null)} onSaved={() => { setEditingMember(null); setInviteMessage("멤버 권한을 저장했어요."); }} />}
       {addingMember && babyId !== undefined && members?.some((member) => member.userId === getCurrentUserId() && member.role === "OWNER") && (
         <FamilyInviteModal
           babyId={babyId}

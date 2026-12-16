@@ -2,6 +2,9 @@ import { request } from "../../global/api/babi-request";
 
 export type Baby = { babyId: number; name: string; birthDate?: string };
 export type Member = { userId: number; nickname: string; role: string };
+export type Feature = "GROWTH" | "CARE" | "VOICE" | "HANDOVER" | "VACCINATION" | "REPORT";
+export type PermissionLevel = "NONE" | "READ" | "WRITE";
+export type MemberPermissions = { userId: number; role: string; managed: boolean; permissions: Record<Feature, { read: boolean; write: boolean }> };
 
 function auth(token: string) {
   return { Authorization: "Bearer " + token };
@@ -23,6 +26,16 @@ export function listMembers(token: string, babyId: number, signal: AbortSignal) 
   return request<Member[]>("/babies/" + babyId + "/members", {
     headers: auth(token),
     signal,
+  });
+}
+
+export function getMemberPermissions(token: string, babyId: number, userId: number, signal: AbortSignal) {
+  return request<MemberPermissions>(`/babies/${babyId}/members/${userId}/permissions`, { headers: auth(token), signal });
+}
+
+export function updateMemberPermissions(token: string, babyId: number, userId: number, permissions: Record<Feature, PermissionLevel>) {
+  return request<MemberPermissions>(`/babies/${babyId}/members/${userId}/permissions`, {
+    method: "PUT", headers: { ...auth(token), "Content-Type": "application/json" }, body: JSON.stringify({ permissions }),
   });
 }
 
