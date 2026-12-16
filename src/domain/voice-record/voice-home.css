@@ -169,6 +169,6 @@
   .babi-screen--voice-home .babi-voice-controls { bottom: clamp(12px, 4dvh, 30px); }
 }
 
-.babi-screen--voice-recording .care-toast { z-index: 71; }
+[data-babi-layout] .babi-screen--voice-recording .care-toast { z-index: 71; }
 
 .care-result-icon .care-result-art { width: 80%; height: auto; padding: 0; background: none; border-radius: 0; object-fit: contain; }
