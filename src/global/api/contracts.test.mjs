@@ -237,3 +237,13 @@ test('개별 음성 기록 STT와 저장·조회·수정 계약을 사용한다'
   assert.deepEqual(await api.getVoiceInput(1, 7, signal), record)
   assert.deepEqual(await api.updateVoiceInput(1, 7, '수유 기록'), record)
 })
+
+test('육아 기록 조회에서 연결된 음성 원문 식별자를 보존한다', async () => {
+  const dates = moduleUrl(await readFile(new URL('../../domain/care-record/record-date.ts', import.meta.url), 'utf8'))
+  const source = await readFile(new URL('../../domain/care-record/care-record-api.ts', import.meta.url), 'utf8')
+  const api = await import(moduleUrl(source.replaceAll('../../global/api/sessionClient', clientUrl).replaceAll('./record-date', dates)))
+  client.setAccessToken('existing-token')
+  globalThis.fetch = async () => Response.json({ success: true, data: { records: [{ recordId: 1, babyId: 1, authorMemberId: 2, voiceInputId: 17, recordType: 'FEEDING', occurredAt: '2026-12-16T10:00:00', feedingType: 'FORMULA', amountMl: 100 }], hasNext: false } })
+  const [record] = await api.listCareRecords(1, '2026-12-16', new AbortController().signal)
+  assert.equal(record.voiceInputId, 17)
+})

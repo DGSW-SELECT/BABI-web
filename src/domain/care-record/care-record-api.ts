@@ -19,6 +19,7 @@ type ServerRecord = {
   babyId: number;
   authorMemberId: number;
   authorNickname?: string;
+  voiceInputId?: number | null;
   recordType: keyof typeof display;
   occurredAt: string;
   sleepEndAt?: string | null;
@@ -76,7 +77,7 @@ export async function listCareRecords(babyId: number, date: string, signal: Abor
       if (recordDateKey(occurredAt) !== date) continue;
       records.push({
         id: String(item.recordId), babyId: item.babyId,
-        authorId: String(item.authorMemberId), authorName: item.authorNickname,
+        authorId: String(item.authorMemberId), authorName: item.authorNickname, voiceInputId: item.voiceInputId ?? undefined,
         createdAt: item.occurredAt, date: formatRecordDate(occurredAt),
         category: category as Category, title: category, icon,
         time: occurredAt.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" }),

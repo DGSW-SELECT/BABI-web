@@ -8,6 +8,7 @@ export type CareRecord = {
   babyId: number;
   authorId: string;
   authorName?: string;
+  voiceInputId?: number;
   createdAt: string;
   date: string;
   category: Category;

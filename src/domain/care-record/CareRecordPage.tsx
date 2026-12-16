@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocation } from "react-router";
 import CareToast from "../../shared/components/CareToast";
 import Modal from "../../shared/components/Modal";
+import VoiceInputModal from "../voice-record/VoiceInputModal";
 import RecordForm from "./RecordForm";
 import { isAddableCategory, type AddableCategory } from "./record-form-options";
 import type { CareRecord, Category } from "./care-record-data";
@@ -99,6 +100,8 @@ export default function CareRecordPage({
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<CareRecord | null>(null);
   const [deleting, setDeleting] = useState<CareRecord | null>(null);
+  const [voiceInputId, setVoiceInputId] = useState<number | null>(null);
+  const [voiceSaved, setVoiceSaved] = useState(0);
   const [category, setCategory] = useState<AddableCategory>("수유");
   const visibleRecords = records
     .filter(
@@ -123,6 +126,7 @@ export default function CareRecordPage({
 
   return (
     <div className="record-app relative w-full" data-adding={adding || undefined}>
+      {voiceSaved > 0 && !voiceInputId && <CareToast key={`voice-${voiceSaved}`} message="음성 내용을 저장했어요" tone="success" />}
       <main aria-label={adding ? "기록 추가" : "기록관리"} className={adding ? "record-main record-add" : "record-main"}>
         {!adding && (savedCount > 0 || state?.careToast) && <CareToast key={savedCount} message={savedCount > 0 ? "육아 기록이 저장되었어요" : state.careToast} tone="success" />}
         {adding && <header className="record-header">
@@ -331,9 +335,10 @@ export default function CareRecordPage({
                                   <p className="record-card-author" data-author-tone={Array.from(record.authorId).reduce((sum, character) => sum + character.charCodeAt(0), 0) % 4}>
                                     {record.authorName || "보호자"}
                                   </p>
-                                  {isAddableCategory(record.category) && <div className="record-card-actions">
-                                    <button type="button" disabled={!record.editInput || pending} onClick={() => { setEditing(record); setCategory(record.category as AddableCategory); setSaveError(""); setAdding(true); }}>수정</button>
-                                    <button type="button" disabled={pending} onClick={() => { setSaveError(""); setDeleting(record); }}>삭제</button>
+                                  {(isAddableCategory(record.category) || record.voiceInputId) && <div className="record-card-actions">
+                                    {record.voiceInputId && <button type="button" disabled={pending} onClick={() => setVoiceInputId(record.voiceInputId!)}>음성 원문</button>}
+                                    {isAddableCategory(record.category) && <><button type="button" disabled={!record.editInput || pending} onClick={() => { setEditing(record); setCategory(record.category as AddableCategory); setSaveError(""); setAdding(true); }}>수정</button>
+                                    <button type="button" disabled={pending} onClick={() => { setSaveError(""); setDeleting(record); }}>삭제</button></>}
                                   </div>}
                                 </div>
                               </article>
@@ -366,6 +371,7 @@ export default function CareRecordPage({
           </>
         )}
       </main>
+      {babyId && voiceInputId !== null && <VoiceInputModal babyId={babyId} voiceInputId={voiceInputId} onClose={() => setVoiceInputId(null)} onSaved={() => { setVoiceInputId(null); setVoiceSaved(count => count + 1); }} />}
       {deleting && <Modal title="기록 삭제" closeDisabled={pending} onClose={() => { setDeleting(null); setSaveError(""); }}>
         <p className="text-sm leading-6 text-[#526687]">{deleting.category} 기록을 삭제할까요?</p>
         {saveError && <p role="alert" className="mt-3 text-sm text-red-700">{saveError}</p>}
