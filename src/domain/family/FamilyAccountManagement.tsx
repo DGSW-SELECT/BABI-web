@@ -1,4 +1,5 @@
 import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
+import CareToast from "../../shared/components/CareToast";
 import { getCurrentUserId } from "../../global/api/sessionClient";
 import { Link } from "react-router";
 import { useEffect, useState, type FormEvent } from "react";
@@ -35,7 +36,7 @@ const roleLabels: Record<string, string> = {
 
 export default function FamilyAccountManagement({ token, selectedBabyId, onBabyChange }: { token: string; selectedBabyId?: number; onBabyChange?: (id: number) => void }) {
   return (
-    <section className="mobile-my-page family-management-page flex h-full min-h-0 flex-col">
+    <section className="mobile-my-page family-management-page relative flex h-full min-h-0 flex-col">
       <header className="mobile-page-heading shrink-0">
         <Link to="/family" aria-label="마이페이지로 돌아가기" className="absolute bottom-2 left-4 grid size-11 place-items-center">
           <img src="/redesign/auth-back.svg" alt="" className="size-5" />
@@ -161,6 +162,7 @@ function BabyMembers({ baby, token }: {
   const [addingMember, setAddingMember] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [inviteMessage, setInviteMessage] = useState("");
+  const [permissionsSavedCount, setPermissionsSavedCount] = useState(0);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const isOwner = members?.some((member) => member.userId === getCurrentUserId() && member.role === "OWNER");
@@ -178,6 +180,7 @@ function BabyMembers({ baby, token }: {
 
   return (
     <>
+      {permissionsSavedCount > 0 && <CareToast key={permissionsSavedCount} message="멤버 권한을 저장했어요" tone="success" />}
       <div className="px-[30px]">
           {!token && <Link to="/login" state={{ fromFamily: true }} className="mt-4 flex h-[49px] items-center justify-center gap-[9px] rounded-[13.4px] border border-[#d7d7d7] bg-black text-[13.5px] text-white">
             <img src="/family/add.svg" alt="" />
@@ -207,7 +210,7 @@ function BabyMembers({ baby, token }: {
             멤버 추가 <span aria-hidden="true">+</span>
           </button>}
       </div>
-      {editingMember && babyId !== undefined && <FamilyPermissionsModal token={token} babyId={babyId} member={editingMember} onClose={() => setEditingMember(null)} onSaved={() => { setEditingMember(null); setInviteMessage("멤버 권한을 저장했어요."); }} />}
+      {editingMember && babyId !== undefined && <FamilyPermissionsModal token={token} babyId={babyId} member={editingMember} onClose={() => setEditingMember(null)} onSaved={() => { setEditingMember(null); setPermissionsSavedCount(count => count + 1); }} />}
       {addingMember && babyId !== undefined && members?.some((member) => member.userId === getCurrentUserId() && member.role === "OWNER") && (
         <FamilyInviteModal
           babyId={babyId}
