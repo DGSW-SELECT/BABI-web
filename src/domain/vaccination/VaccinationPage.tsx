@@ -1,3 +1,4 @@
+import { ACTION_DENIED_MESSAGE } from '../../global/api/sessionClient'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import CalendarTabs from '../../global/navigation/CalendarTabs'
@@ -200,7 +201,7 @@ function VaccinationDetail({ schedule, onClose, onEdit, onChangeStatus, onDelete
           <button type="button" disabled={pending} onClick={() => void deleteRecord()} className="min-h-11 flex-1 rounded-xl bg-[#dc2626] text-sm font-semibold text-white disabled:opacity-50">{pending ? '삭제 중…' : '삭제'}</button>
         </div>
       </div> : <button type="button" disabled={pending} onClick={() => { setConfirmDelete(true); setError('') }} className="mt-4 min-h-11 w-full text-sm font-semibold text-red-700 disabled:opacity-50">접종 기록 삭제</button>}
-      {error && <p role="alert" className="mt-2 text-xs text-red-700">{error}</p>}
+      {error && error !== ACTION_DENIED_MESSAGE && <p role="alert" className="mt-2 text-xs text-red-700">{error}</p>}
     </Modal>
   )
 }

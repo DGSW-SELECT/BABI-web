@@ -1,8 +1,8 @@
-import { ApiError } from "../../global/api/sessionClient";
+import { ACTION_DENIED_MESSAGE } from '../../global/api/sessionClient'
 import MicIcon from "../../shared/components/MicIcon";
 import "./voice-home.css";
 import { useState, useCallback } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { recordDateKey } from "../care-record/record-date";
 import useRecorder from "../../shared/utils/useRecorder";
 import { parseVoiceRecord, saveVoiceRecord } from "./api";
@@ -35,7 +35,6 @@ export default function VoiceRecordView({ babyId }: { babyId: number }) {
   const [saving, setSaving] = useState(false);
   const [step, setStep] = useState<Step>("idle");
   const [parsed, setParsed] = useState<ParsedVoiceRecord | null>(null);
-  const [accessDenied, setAccessDenied] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
   const { transcript: liveTranscript, prepare, startListening, stopListening } = useLiveVoiceTranscript();
@@ -55,7 +54,6 @@ export default function VoiceRecordView({ babyId }: { babyId: number }) {
       setParsed(record);
       setStep("confirm");
     } catch (e) {
-      if (e instanceof ApiError && e.status === 403) setAccessDenied(true);
       setApiError(
         e instanceof Error
           ? e.message
@@ -101,7 +99,6 @@ export default function VoiceRecordView({ babyId }: { babyId: number }) {
       const label = parsed.items.length === 1 ? itemLabels[parsed.items[0].type.toLowerCase()]?.[0] : undefined;
       navigate(`/care-record?date=${key}`, { state: { careToast: `${label ?? "육아"} 기록이 저장되었어요!` } });
     } catch (e) {
-      if (e instanceof ApiError && e.status === 403) setAccessDenied(true);
       setApiError(
         e instanceof Error
           ? e.message
@@ -133,19 +130,11 @@ export default function VoiceRecordView({ babyId }: { babyId: number }) {
     setDraft(null);
   }
 
-  const notification = apiError || (step === "idle" ? error : null) || toast?.message;
+  const notification = (apiError === ACTION_DENIED_MESSAGE ? null : apiError) || (step === "idle" ? error : null) || toast?.message;
   const tone = apiError || error || toast?.retry ? "error" : "success";
   const showMic = step === "idle" || step === "recording";
   const firstItem = parsed?.items[0];
   const icon = firstItem && itemLabels[firstItem.type.toLowerCase()]?.[1];
-
-  if (accessDenied) {
-    return <main className="care-view justify-center text-center">
-      <h1>이 아기의 기록을 남길 권한이 없어요</h1>
-      <p className="care-subtitle">가족 그룹에서 참여 상태를 확인해주세요.</p>
-      <Link to="/family" className="mt-5 underline">가족 그룹 확인</Link>
-    </main>;
-  }
 
   if (!showMic) {
     return <section className="care-view relative" aria-label="음성 육아 기록" aria-busy={step === "analyzing" || saving}>

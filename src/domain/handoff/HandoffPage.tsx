@@ -2,7 +2,8 @@ import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { handoffRecords } from './handoffData'
-import { ApiError } from '../../global/api/sessionClient'
+import { ACCESS_DENIED_MESSAGE, ACTION_DENIED_MESSAGE, ApiError } from '../../global/api/sessionClient'
+import PermissionDenied from '../../shared/components/PermissionDenied'
 import { askHandoverQuestion, createBriefing, createMemo, getLatestBriefing, getLatestMemo } from './api'
 import type { HandoffMessage } from './handoffData'
 import type { HandoverBriefing } from './api'
@@ -171,9 +172,11 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
         <ChatMessage message={{ sender: 'me', texts: [pendingQuestion] }} />
         <p role="status" className="text-sm text-[#526685]">바비가 답변을 준비하고 있어요…</p>
       </>}
-      {questionError && <p role="alert" className="text-sm text-[#526685]">{questionError}</p>}
+      {questionError && questionError !== ACTION_DENIED_MESSAGE && <p role="alert" className="text-sm text-[#526685]">{questionError}</p>}
     </div>
   )
+
+  if (error === ACCESS_DENIED_MESSAGE) return <main className="mobile-handoff-page h-full"><PermissionDenied onClose={onClose} /></main>
 
   return (
     <main className="mobile-handoff-page flex h-full min-h-0 flex-col overflow-hidden bg-[#f7f8f9] text-[#121212]" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
@@ -211,7 +214,7 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
           {visibleMemo}
         </section>}
         {!isSending && (briefing || visibleMemo) && <div className="mt-3"><ChatMessage message={{ sender: 'babi', texts: ['추가로 궁금한 내용이 있으신가요?'] }} /></div>}
-        {error && <p role="alert" className="mt-3 text-xs">{error}</p>}
+        {error && error !== ACTION_DENIED_MESSAGE && <p role="alert" className="mt-3 text-xs">{error}</p>}
         </>}
         {!isSending && conversation}
       </div>

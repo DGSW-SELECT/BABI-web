@@ -1,3 +1,4 @@
+import { ACTION_DENIED_MESSAGE } from '../../global/api/sessionClient'
 import { useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import DateField from '../../shared/components/DateField'
@@ -95,7 +96,7 @@ export default function VaccinationForm({ schedule, onSave, onClose }: Vaccinati
                 onChange={event => setMemo(event.target.value)} placeholder="메모를 입력하세요" className={`${fieldClass} resize-none py-3`} />
             </div>
           </fieldset>
-          {error && <p role="alert" className="mt-3 text-red-700">{error}</p>}
+          {error && error !== ACTION_DENIED_MESSAGE && <p role="alert" className="mt-3 text-red-700">{error}</p>}
         </form>
       </div>
       <div className="mobile-form-save">

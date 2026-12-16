@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import Modal from '../../shared/components/Modal'
 import LoadingSkeleton from '../../shared/components/LoadingSkeleton'
 import { getVoiceInput, updateVoiceInput } from './api'
+import { ACCESS_DENIED_MESSAGE, ACTION_DENIED_MESSAGE } from '../../global/api/sessionClient'
+import PermissionDenied from '../../shared/components/PermissionDenied'
 
 export default function VoiceInputModal({ babyId, voiceInputId, onClose, onSaved }: {
   babyId: number; voiceInputId: number; onClose: () => void; onSaved: () => void
@@ -33,7 +35,7 @@ export default function VoiceInputModal({ babyId, voiceInputId, onClose, onSaved
   }
 
   return <Modal title="음성 원문" variant="sheet" closeDisabled={pending} onClose={onClose}>
-    {transcript === null ? !error ? <LoadingSkeleton variant="inline" label="음성 내용 로딩 중" /> : <button type="button" className="underline" onClick={() => { setError(''); setAttempt(value => value + 1) }}>다시 시도</button>
+    {error === ACCESS_DENIED_MESSAGE ? <PermissionDenied onClose={onClose} /> : <>{transcript === null ? !error ? <LoadingSkeleton variant="inline" label="음성 내용 로딩 중" /> : <button type="button" className="underline" onClick={() => { setError(''); setAttempt(value => value + 1) }}>다시 시도</button>
       : <div className="space-y-4">
         {editing ? <label className="block text-sm font-semibold">음성 내용<textarea value={draft} onChange={event => setDraft(event.currentTarget.value)} maxLength={10000} rows={5} disabled={pending} className="mt-2 block w-full resize-none rounded-xl border border-[#d6e1f5] p-3 text-base font-normal outline-none focus:border-[#7895bb]" /></label>
           : <p className="whitespace-pre-wrap break-words text-sm leading-6">{transcript}</p>}
@@ -41,6 +43,6 @@ export default function VoiceInputModal({ babyId, voiceInputId, onClose, onSaved
         {editing ? <div className="grid grid-cols-2 gap-2"><button type="button" className="babi-secondary" disabled={pending} onClick={() => { setEditing(false); setError('') }}>취소</button><button type="button" className="babi-primary" disabled={pending || !draft.trim()} onClick={() => void save()}>{pending ? '저장 중…' : '저장하기'}</button></div>
           : <button type="button" className="babi-primary" onClick={() => { setDraft(transcript); setEditing(true); setError('') }}>원문 수정하기</button>}
       </div>}
-    {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
+    {error && error !== ACTION_DENIED_MESSAGE && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}</>}
   </Modal>
 }

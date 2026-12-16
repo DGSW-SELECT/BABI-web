@@ -1,3 +1,4 @@
+import { ACTION_DENIED_MESSAGE } from '../../global/api/sessionClient'
 import CareSkeleton from "../../shared/components/CareSkeleton";
 import CareToast from "../../shared/components/CareToast";
 import MicIcon from "../../shared/components/MicIcon";
@@ -117,7 +118,7 @@ export default function CryAnalysisView({ babyId }: { babyId?: number }) {
           </ul>
         </div>
         <p className="cry-reference">BABI의 분석은 참고용이에요</p>
-        {saveError && <p className="babi-error" role="alert">{saveError}</p>}
+        {saveError && saveError !== ACTION_DENIED_MESSAGE && <p className="babi-error" role="alert">{saveError}</p>}
         {saved && <CareToast message="울음 기록을 저장했어요" tone="success" />}
         <div className="care-actions">
           <button className="care-primary" type="button" disabled={saving} onClick={saved ? () => navigate("/care-record") : saveResult}>

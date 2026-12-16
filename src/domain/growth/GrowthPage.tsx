@@ -6,6 +6,8 @@ import { growthLabels, growthTypes } from './growthData'
 import type { GrowthRecord, GrowthType } from './growthData'
 import { getGrowthChart, type GrowthChartData } from './growthApi'
 import '../../shared/components/LoadingSkeleton.css'
+import { ACCESS_DENIED_MESSAGE } from '../../global/api/sessionClient'
+import PermissionDenied from '../../shared/components/PermissionDenied'
 
 type GrowthPageProps = {
   records: GrowthRecord[]
@@ -41,7 +43,7 @@ export default function GrowthPage({ records, babyId }: GrowthPageProps) {
           {growthTypes.map(type => <button key={type} type="button" aria-pressed={type === selectedType}
             onClick={() => setSelectedType(type)}>{growthLabels[type].name}</button>)}
         </div>
-        {chartError ? <p role="alert" className="py-8 text-sm">{chartError} <button type="button" className="underline" onClick={() => { setChartError(''); setAttempt(value => value + 1) }}>다시 시도</button></p>
+        {chartError === ACCESS_DENIED_MESSAGE ? <PermissionDenied /> : chartError ? <p role="alert" className="py-8 text-sm">{chartError} <button type="button" className="underline" onClick={() => { setChartError(''); setAttempt(value => value + 1) }}>다시 시도</button></p>
           : chart ? <GrowthChart key={selectedType} records={chartRecords} selectedType={selectedType} />
           : <GrowthChartSkeleton />}
         <section className="mobile-calendar-separated">

@@ -68,7 +68,7 @@ for (const status of [200, 400, 401, 403]) {
   test(`${status} 응답의 실패 상태와 서버 오류 정보를 보존한다`, async () => {
     globalThis.fetch = async () => Response.json({ success: false, message: '입력값을 확인해주세요.', data: null, error: { code: 'VALIDATION_ERROR', details: [{ field: 'email', reason: '이메일 형식 오류' }] } }, { status })
     await assert.rejects(client.request('/babies'), error => {
-      assert.equal(error.message, '입력값을 확인해주세요.')
+      assert.equal(error.message, status === 403 ? client.ACCESS_DENIED_MESSAGE : '입력값을 확인해주세요.')
       assert.equal(error.status, status)
       assert.equal(error.code, 'VALIDATION_ERROR')
       assert.deepEqual(error.details, [{ field: 'email', reason: '이메일 형식 오류' }])
@@ -76,6 +76,24 @@ for (const status of [200, 400, 401, 403]) {
     })
   })
 }
+
+test('형식이 없는 403도 조회와 작업에 맞는 권한 안내를 반환한다', async () => {
+  globalThis.fetch = async () => new Response('Forbidden', { status: 403 })
+  const previousWindow = globalThis.window
+  const target = new EventTarget()
+  let notifications = 0
+  target.addEventListener(client.PERMISSION_DENIED_EVENT, () => { notifications++ })
+  globalThis.window = target
+  try {
+    await assert.rejects(client.request('/babies'), { status: 403, message: client.ACCESS_DENIED_MESSAGE })
+    assert.equal(notifications, 0)
+    await assert.rejects(client.request('/babies', { method: 'POST' }), { status: 403, message: client.ACTION_DENIED_MESSAGE })
+    assert.equal(notifications, 1)
+  } finally {
+    if (previousWindow === undefined) delete globalThis.window
+    else globalThis.window = previousWindow
+  }
+})
 
 test('PDF에 있는 구형 오류 응답도 메시지와 코드를 유지한다', async () => {
   globalThis.fetch = async () => Response.json({ code: 'NOT_FOUND', message: '기록이 없어요.' }, { status: 404 })
