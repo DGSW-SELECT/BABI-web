@@ -21,7 +21,6 @@
 [data-redesign-home] .babi-header-action,
 [data-redesign-home] .babi-baby-avatar,
 [data-redesign-home] .babi-baby-trigger { color: #253556; background: transparent; }
-[data-redesign-home] .babi-baby-avatar { width: 23px; }
 [data-redesign-home] .babi-baby-avatar svg { width: 18px; }
 [data-redesign-home] .babi-header-action:hover,
 [data-redesign-home] .babi-header-action:focus-visible { background: #e5edfc; }
