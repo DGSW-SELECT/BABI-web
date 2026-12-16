@@ -58,6 +58,10 @@ export function updateVaccination(babyId: number, scheduleId: number, draft: Vac
   })
 }
 
+export function deleteVaccination(babyId: number, scheduleId: number) {
+  return request<void>(`${path(babyId)}/${scheduleId}`, { method: 'DELETE', responseFormat: 'raw' })
+}
+
 export function setVaccinationCompleted(babyId: number, scheduleId: number, completedDate: string | null) {
   return request<unknown>(`${path(babyId)}/${scheduleId}/completed`, {
     method: 'PATCH', responseFormat: 'raw',

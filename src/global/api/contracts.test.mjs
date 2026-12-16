@@ -38,6 +38,19 @@ const cases = [
   ['../../domain/handoff/api.ts', 'askHandoverQuestion', [1, '오늘 수유량은 얼마야?', new AbortController().signal], 'POST', '/babi/api/babies/1/handover-briefings/questions', { question: '오늘 수유량은 얼마야?' }, { recordDate: '2026-12-13', answer: '오늘 수유량은 180mL예요.' }, true],
 ]
 
+test('예방접종 삭제는 인증된 DELETE 요청을 보내고 204 응답을 처리한다', async () => {
+  const { deleteVaccination } = await loadApi('../../domain/vaccination/vaccinationApi.ts')
+  client.setAccessToken('existing-token')
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, '/backend/babies/1/vaccination-schedules/42')
+    assert.equal(options.method, 'DELETE')
+    assert.equal(options.headers.get('Authorization'), 'Bearer existing-token')
+    assert.equal(options.body, undefined)
+    return new Response(null, { status: 204 })
+  }
+  assert.equal(await deleteVaccination(1, 42), undefined)
+})
+
 for (const [file, name, args, method, path, body, data, auth] of cases) {
   test(`${name}: ${method} ${path}`, async () => {
     const api = await loadApi(file)

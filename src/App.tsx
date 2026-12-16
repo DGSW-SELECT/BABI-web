@@ -34,7 +34,7 @@ import type { GrowthDraft } from "./domain/growth/growthApi";
 import VaccinationPage from "./domain/vaccination/VaccinationPage";
 import VaccinationForm from "./domain/vaccination/VaccinationForm";
 import type { VaccinationRecord } from "./domain/vaccination/vaccinationData";
-import { createVaccination, setVaccinationCompleted, updateVaccination } from "./domain/vaccination/vaccinationApi";
+import { createVaccination, deleteVaccination, setVaccinationCompleted, updateVaccination } from "./domain/vaccination/vaccinationApi";
 import type { VaccinationDraft } from "./domain/vaccination/vaccinationApi";
 import SchedulePage from "./domain/schedule/SchedulePage";
 import { getDateKey } from "./domain/schedule/scheduleData";
@@ -259,6 +259,12 @@ function AppLayout() {
     vaccinations.refresh();
   }
 
+  async function removeVaccination(id: number) {
+    if (!activeBabyId || myPageLoading) throw new Error("아기를 먼저 선택해주세요.");
+    await deleteVaccination(activeBabyId, id);
+    vaccinations.refresh();
+  }
+
   function closeHandoff() {
     finishEditing();
     setHandoffTrigger(null);
@@ -366,7 +372,7 @@ function AppLayout() {
             path="/vaccination"
             element={
               <CalendarGate babyId={activeBabyId} babyLoading={myPageLoading} babyError={myPageError} label="예방접종" data={vaccinations}>
-                <VaccinationPage key={activeBabyId} schedules={vaccinations.items} onChangeStatus={changeVaccinationStatus} />
+                <VaccinationPage key={activeBabyId} schedules={vaccinations.items} onChangeStatus={changeVaccinationStatus} onDelete={removeVaccination} />
               </CalendarGate>
             }
           />
