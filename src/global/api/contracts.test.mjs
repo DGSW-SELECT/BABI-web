@@ -213,3 +213,27 @@ test('육아 기록 종류별 조회와 추가는 각 전용 API 계약을 따�
     await api.createCareRecord(1, input)
   }
 })
+
+test('개별 음성 기록 STT와 저장·조회·수정 계약을 사용한다', async () => {
+  const api = await loadApi('../../domain/voice-record/api.ts')
+  client.setAccessToken('existing-token')
+  const signal = new AbortController().signal
+  const record = { voiceInputId: 7, babyId: 1, transcript: '수유 기록' }
+  globalThis.fetch = async (url, options) => {
+    assert.equal(options.headers.get('Authorization'), 'Bearer existing-token')
+    if (url.endsWith('/stt')) {
+      assert.equal(url, '/backend/api/v1/babies/1/voice-records/stt')
+      assert.equal(options.method, 'POST')
+      assert.equal(options.body.get('audio').type, 'audio/webm')
+      return Response.json({ success: true, data: { transcript: '수유 기록' } })
+    }
+    assert.match(url, /^\/backend\/api\/v1\/babies\/1\/voice-records(?:\/7)?$/)
+    if (options.method === 'POST' || options.method === 'PATCH') assert.deepEqual(JSON.parse(options.body), { transcript: '수유 기록' })
+    else assert.equal(options.signal, signal)
+    return Response.json({ success: true, data: record })
+  }
+  assert.deepEqual(await api.transcribeVoice(new Blob(['audio'], { type: 'audio/webm' }), 1), { transcript: '수유 기록' })
+  assert.deepEqual(await api.createVoiceInput(1, '수유 기록'), record)
+  assert.deepEqual(await api.getVoiceInput(1, 7, signal), record)
+  assert.deepEqual(await api.updateVoiceInput(1, 7, '수유 기록'), record)
+})
