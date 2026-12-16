@@ -14,7 +14,6 @@ export default function FamilyInviteModal({ babyId, onClose, onInvited }: {
   const [page, setPage] = useState<"menu" | "code" | "email">("menu");
   const [code, setCode] = useState("");
   const [email, setEmail] = useState("");
-  const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const sending = useRef(false);
@@ -35,11 +34,11 @@ export default function FamilyInviteModal({ babyId, onClose, onInvited }: {
   }, [page, token, babyId]);
 
   function change(next: typeof page) {
-    setStatus(""); setError(""); setCode(""); setPage(next);
+    setError(""); setCode(""); setPage(next);
   }
 
   async function copy() {
-    try { await navigator.clipboard.writeText(code); setStatus("초대 코드를 복사했어요."); }
+    try { await navigator.clipboard.writeText(code); setError(""); }
     catch { setError("복사하지 못했어요. 코드를 길게 눌러 복사해주세요."); }
   }
 
@@ -65,7 +64,7 @@ export default function FamilyInviteModal({ babyId, onClose, onInvited }: {
       <div className="invite-code-actions"><button disabled={!code || pending} type="button" onClick={() => void copy()}>복사</button><button disabled={!code || pending} type="button" className="babi-primary" onClick={() => void share()}>공유</button></div>
       <button type="button" disabled={pending || !token || !code} className="mt-4 text-sm text-[#667b99] underline disabled:opacity-60" onClick={async () => {
         if (!token || pending) return;
-        setPending(true); setError(""); setStatus("");
+        setPending(true); setError("");
         try { const result = await reissueInvitationCode(token, babyId); setCode(result.code); }
         catch (reason) { setError(reason instanceof Error ? reason.message : "초대 코드를 재발급하지 못했어요."); }
         finally { setPending(false); }
@@ -82,7 +81,6 @@ export default function FamilyInviteModal({ babyId, onClose, onInvited }: {
       <input aria-label="초대할 이메일 주소" type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.currentTarget.value)} placeholder="이메일 주소를 입력해 주세요" />
       <button type="submit" className="babi-primary" disabled={pending || !email.trim()}>{pending ? "보내는 중…" : "초대 보내기"}</button>
     </form>}
-    {status && <p role="status" className="app-empty">{status}</p>}
     {error && <p role="alert" className="app-empty text-red-700">{error}</p>}
   </Modal>;
 }
