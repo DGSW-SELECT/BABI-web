@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import CalendarTabs from '../../global/navigation/CalendarTabs'
 import DateField from '../../shared/components/DateField'
-import LoadingSkeleton from '../../shared/components/LoadingSkeleton'
+import '../../shared/components/LoadingSkeleton.css'
 import type { GrowthRecord } from '../growth/growthData'
 import { getDayLabel, getVaccinationDate, getVaccinationTitle } from '../vaccination/vaccinationData'
 import type { VaccinationRecord } from '../vaccination/vaccinationData'
@@ -90,11 +90,11 @@ export default function SchedulePage({ records, vaccinations, selectedDate, onSe
           </div>
           <div className="space-y-2.5">
             {status}
-            {loading && <LoadingSkeleton variant="list" label="날짜별 기록 로딩 중" />}
-            {dayRecords.map((item) => <DayCard key={`growth-${item.id}`} type="growth" title="성장 기록"
+            {loading && <DayRecordsSkeleton />}
+            {!loading && dayRecords.map((item) => <DayCard key={`growth-${item.id}`} type="growth" title="성장 기록"
               description={[item.height !== undefined && `키 ${item.height}cm`, item.weight !== undefined && `몸무게 ${item.weight}kg`].filter(Boolean).join(' · ')}
               value="기록 보기" onClick={() => navigate(`/growth/${item.id}/edit`)} />)}
-            {dayVaccinations.map((item) => <DayCard key={`vaccination-${item.vaccinationScheduleId}`} type="vaccination" title={item.completed ? '예방접종 완료' : '예방접종 예정'}
+            {!loading && dayVaccinations.map((item) => <DayCard key={`vaccination-${item.vaccinationScheduleId}`} type="vaccination" title={item.completed ? '예방접종 완료' : '예방접종 예정'}
               description={getVaccinationTitle(item)} value={item.completed ? '완료' : getDayLabel(selectedDate, today)} onClick={() => navigate('/vaccination', { state: { completed: item.completed, vaccinationId: item.vaccinationScheduleId } })} />)}
             {showEmpty && !loading && !hasItems && <p className="mobile-calendar-empty">이 날짜에 표시할 기록이 없어요.</p>}
           </div>
@@ -103,6 +103,16 @@ export default function SchedulePage({ records, vaccinations, selectedDate, onSe
       </div>
     </main>
   )
+}
+
+function DayRecordsSkeleton() {
+  return <div role="status" aria-label="날짜별 기록 로딩 중">
+    {[0, 1].map(index => <div key={index} className="mobile-calendar-row mobile-calendar-event" aria-hidden="true">
+      <span className="loading-skeleton-bar size-2 shrink-0 rounded-full" />
+      <span className="min-w-0 flex-1"><span className="loading-skeleton-bar h-3 w-16" /><span className="loading-skeleton-bar mt-2 h-4 w-28 max-w-full" /></span>
+      <span className="loading-skeleton-bar h-3 w-12 shrink-0" />
+    </div>)}
+  </div>
 }
 
 function MonthArrow({ next = false }: { next?: boolean }) {
