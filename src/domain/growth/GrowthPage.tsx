@@ -42,7 +42,7 @@ export default function GrowthPage({ records, babyId }: GrowthPageProps) {
             onClick={() => setSelectedType(type)}>{growthLabels[type].name}</button>)}
         </div>
         {chartError ? <p role="alert" className="py-8 text-sm">{chartError} <button type="button" className="underline" onClick={() => { setChartError(''); setAttempt(value => value + 1) }}>다시 시도</button></p>
-          : chart ? <><GrowthChart key={selectedType} records={chartRecords} selectedType={selectedType} /><p className="text-xs text-[#74848e]">그래프에는 생후 24개월까지의 측정 기록이 표시돼요.</p></>
+          : chart ? <GrowthChart key={selectedType} records={chartRecords} selectedType={selectedType} />
           : <GrowthChartSkeleton />}
         <section className="mobile-calendar-separated">
           <div className="mobile-calendar-title">
