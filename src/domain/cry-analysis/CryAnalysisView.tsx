@@ -145,7 +145,13 @@ export default function CryAnalysisView({ babyId }: { babyId?: number }) {
           <div className="voice-home-example">
             <img src="/redesign/babi-wave.png" alt="" />
             <ul aria-label="울음소리 분석 안내">
-              <li>👶 아기 울음에 귀 기울일게요</li>
+              <li className="cry-home-message">
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                  <circle cx="9" cy="9" r="9" fill="#EAF0FF" />
+                  <path d="M5.5 8v2m2-4v6m2-8v10m2-8v6m2-4v2" stroke="#526FBA" strokeWidth="1.35" strokeLinecap="round" />
+                </svg>
+                <span>아기 울음에 귀 기울일게요</span>
+              </li>
             </ul>
           </div>
         </div>
