@@ -322,11 +322,10 @@ export default function CareRecordPage({
           </>
         )}
       </main>
-      {deleting && <Modal title="기록 삭제" className="record-delete-modal" closeDisabled={pending} onClose={() => { setDeleting(null); setSaveError(""); }}>
-        <p className="text-sm leading-6 text-[#526687]">{new Date(deleting.createdAt).toLocaleDateString("ko-KR", { month: "long", day: "numeric" })} {deleting.time} {deleting.value && `${deleting.value} `}{deleting.category} 기록을 삭제할까요?</p>
-        <p className="mt-1 text-xs leading-5 text-[#8794a6]">삭제된 기록은 복구할 수 없습니다.</p>
+      {deleting && <Modal title="기록 삭제" closeDisabled={pending} onClose={() => { setDeleting(null); setSaveError(""); }}>
+        <p className="text-sm leading-6 text-[#526687]">{deleting.category} 기록을 삭제할까요?</p>
         {saveError && <p role="alert" className="mt-3 text-sm text-red-700">{saveError}</p>}
-        <div className="mt-4 flex gap-3">
+        <div className="mt-5 flex gap-3">
           <button type="button" disabled={pending} onClick={() => { setDeleting(null); setSaveError(""); }} className="min-h-11 flex-1 rounded-xl border border-[#d6e1f5] bg-white text-sm font-semibold text-[#526687] disabled:opacity-50">취소</button>
           <button type="button" disabled={pending} onClick={async () => {
             if (!babyId || saving.current) return;
