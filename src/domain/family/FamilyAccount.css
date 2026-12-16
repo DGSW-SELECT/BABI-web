@@ -1,3 +1,7 @@
+.mobile-my-page.family-management-page {
+  padding-top: 0;
+}
+
 .family-view button {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;

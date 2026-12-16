@@ -99,7 +99,7 @@ function AppLayout() {
   const { pathname, search } = useLocation();
   const { token, userId } = useSession();
   const [selectedDate, setSelectedDate] = useState(getDateKey);
-  const [showHandoff, setShowHandoff] = useState(false);
+  const [handoffTrigger, setHandoffTrigger] = useState<HTMLButtonElement | null>(null);
   const [handoffToast, setHandoffToast] = useState(0);
   const [myPageData, setMyPageData] = useState<MyPageData | null>(null);
   const [babies, setBabies] = useState<Baby[]>([]);
@@ -261,7 +261,7 @@ function AppLayout() {
 
   function closeHandoff() {
     finishEditing();
-    setShowHandoff(false);
+    setHandoffTrigger(null);
   }
 
   return (
@@ -280,7 +280,7 @@ function AppLayout() {
           onBabyChange={selectBaby}
           babyLoading={myPageLoading}
           notifications={[]}
-          onHandoff={() => setShowHandoff(true)}
+          onHandoff={setHandoffTrigger}
           home={redesignCare}
         />
       </div>
@@ -407,8 +407,9 @@ function AppLayout() {
           <Footer />
         </div>
       )}
-      {showHandoff && (
+      {handoffTrigger && (
         <HandoffDialog
+          trigger={handoffTrigger}
           babyId={userId === null ? undefined : myPageData?.baby.babyId ?? babies.find((baby) => baby.babyId === selectedBabyId)?.babyId}
           onClose={closeHandoff}
           onDelivered={() => { closeHandoff(); setHandoffToast(value => value + 1); }}

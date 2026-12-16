@@ -34,9 +34,9 @@ const roleLabels: Record<string, string> = {
 
 export default function FamilyAccountManagement({ token, selectedBabyId, onBabyChange }: { token: string; selectedBabyId?: number; onBabyChange?: (id: number) => void }) {
   return (
-    <section className="mobile-my-page flex h-full min-h-0 flex-col">
-      <header className="mobile-page-heading relative shrink-0">
-        <Link to="/family" aria-label="마이페이지로 돌아가기" className="absolute bottom-1 left-4 grid size-11 place-items-center">
+    <section className="mobile-my-page family-management-page flex h-full min-h-0 flex-col">
+      <header className="mobile-page-heading shrink-0">
+        <Link to="/family" aria-label="마이페이지로 돌아가기" className="absolute bottom-2 left-4 grid size-11 place-items-center">
           <img src="/redesign/auth-back.svg" alt="" className="size-5" />
         </Link>
         <h1>가족 계정 관리</h1>
@@ -158,6 +158,7 @@ function BabyMembers({ baby, token }: {
   const babyId = baby?.babyId;
   const [members, setMembers] = useState<Member[] | null>(null);
   const [addingMember, setAddingMember] = useState(false);
+  const [inviteMessage, setInviteMessage] = useState("");
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
 
@@ -175,20 +176,11 @@ function BabyMembers({ baby, token }: {
   return (
     <>
       <div className="px-[30px]">
-          {token && members?.some((member) => member.userId === getCurrentUserId() && member.role === "OWNER") ? (
-          <button
-            type="button"
-            onClick={() => setAddingMember(true)}
-            className="babi-primary mt-6"
-          >
-            육아 멤버 추가하기 <span aria-hidden="true">+</span>
-          </button>
-          ) : !token ? (
-            <Link to="/login" state={{ fromFamily: true }} className="mt-4 flex h-[49px] items-center justify-center gap-[9px] rounded-[13.4px] border border-[#d7d7d7] bg-black text-[13.5px] text-white">
-              <img src="/family/add.svg" alt="" />
-              로그인하고 육아 멤버 추가하기
-            </Link>
-          ) : null}
+          {!token && <Link to="/login" state={{ fromFamily: true }} className="mt-4 flex h-[49px] items-center justify-center gap-[9px] rounded-[13.4px] border border-[#d7d7d7] bg-black text-[13.5px] text-white">
+            <img src="/family/add.svg" alt="" />
+            로그인하고 육아 멤버 추가하기
+          </Link>}
+          {inviteMessage && <p role="status" className="mt-5 rounded-xl bg-[#edf4fb] px-3 py-2 text-xs leading-5 text-[#587797]">{inviteMessage}</p>}
           {!token ? <p className="mt-5 rounded-[13px] border border-[#d7d7d7] bg-white p-4 text-sm text-[#706d6d]">로그인하면 보호자 목록을 볼 수 있어요.</p>
             : error ? <p role="alert" className="mt-5">{error} <button className="underline" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>다시 시도</button></p>
             : members === null ? <LoadingSkeleton variant="list" label="보호자 목록 로딩 중" />
@@ -206,12 +198,15 @@ function BabyMembers({ baby, token }: {
               </li>
             ))}
           </ul>
-
+          {token && members?.some((member) => member.userId === getCurrentUserId() && member.role === "OWNER") && <button data-primary type="button" onClick={() => { setInviteMessage(""); setAddingMember(true); }}
+            className="mt-3 flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#7895bb] bg-white text-sm font-semibold text-[#6687ad] hover:bg-[#edf4fc] focus-visible:outline-2 focus-visible:outline-[#7895bb]">
+            멤버 추가 <span aria-hidden="true">+</span>
+          </button>}
       </div>
       {addingMember && babyId !== undefined && members?.some((member) => member.userId === getCurrentUserId() && member.role === "OWNER") && (
         <FamilyInviteModal
           babyId={babyId}
-          onInvited={() => setAttempt(previous => previous + 1)}
+          onInvited={() => { setAddingMember(false); setInviteMessage("초대장을 보냈어요."); setAttempt(previous => previous + 1); }}
           onClose={() => setAddingMember(false)}
         />
       )}

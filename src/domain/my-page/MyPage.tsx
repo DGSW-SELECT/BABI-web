@@ -6,7 +6,6 @@ import { getCurrentUserId } from '../../global/api/sessionClient'
 import FamilyJoinForm from '../family/FamilyJoinForm'
 import { useSession } from '../auth/useSession'
 import { transferBabyOwnership, leaveBabyGroup } from '../family/familyApi'
-import FamilyInviteModal from '../family/FamilyInviteModal'
 import '../family/FamilyAccount.css'
 import { Link } from 'react-router'
 import Modal from '../../shared/components/Modal'
@@ -28,7 +27,7 @@ type MyPageProps = {
   onGroupChanged: (left?: boolean) => void
   onJoined: (babyId: number) => void
 }
-type MyPageDialog = { type: 'baby' | 'create' | 'invite' | 'join' | 'profile' | 'notifications' | 'about' | 'logout' } | { type: 'member'; userId: number } | { type: 'transfer' | 'leave' | 'withdraw' }
+type MyPageDialog = { type: 'baby' | 'create' | 'join' | 'profile' | 'notifications' | 'about' | 'logout' } | { type: 'member'; userId: number } | { type: 'transfer' | 'leave' | 'withdraw' }
 const inputClass = 'mt-2 min-h-11 w-full min-w-0 rounded-xl border border-[#d6d6d6] bg-white px-3 py-2 text-base text-[#121212] outline-none placeholder:text-[#92979d] focus:border-[#7895bb] focus:ring-1 focus:ring-[#7895bb]'
 const smallButtonClass = 'flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 text-xs font-medium text-[#6687ad] focus-visible:outline-2 focus-visible:outline-[#7895bb]'
 
@@ -54,7 +53,6 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
   const [accountPending, setAccountPending] = useState(false)
   const [accountError, setAccountError] = useState('')
   const [dialog, setDialog] = useState<MyPageDialog | null>(null)
-  const [message, setMessage] = useState('')
   const members = data?.members.map(item => item.userId === userId && serverNickname !== null
     ? { ...item, name: serverNickname }
     : item)
@@ -119,7 +117,6 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
             {userId === null ? <Link to="/login" className={smallButtonClass}>로그인하기</Link> : <button type="button" onClick={onRetry} className={smallButtonClass}>다시 불러오기</button>}
           </div>
           : data ? <>
-            {message && <p role="status" className="mb-6 rounded-xl bg-[#edf4fb] px-3 py-2 text-xs leading-5 text-[#587797]">{message}</p>}
             <section aria-labelledby="my-baby-name">
               <button type="button" disabled={!isAdmin} aria-label={`${data.baby.name} 아기 정보 수정`} onClick={() => setDialog({ type: 'baby' })}
                 className="mobile-profile-card mobile-profile-row block w-full text-left enabled:cursor-pointer enabled:hover:bg-[#e6f0f9] focus-visible:outline-2 focus-visible:outline-[#7895bb]">
@@ -145,10 +142,7 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
                   </button>
                 </li>)}
               </ul>
-              {isAdmin && <button data-primary type="button" onClick={() => setDialog({ type: 'invite' })}
-                className="mt-3 flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#7895bb] bg-white text-sm font-semibold text-[#6687ad] hover:bg-[#edf4fc] focus-visible:outline-2 focus-visible:outline-[#7895bb]">
-                멤버 추가 <span aria-hidden="true">+</span>
-              </button>}
+
             </section>
           </> : <div className="space-y-4 rounded-[17px] border border-[#d6d6d6] bg-white p-5 text-center">
             <p className="font-medium">등록된 아기가 없어요.</p>
@@ -165,14 +159,13 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
           <button type="button" className="mobile-settings-row" onClick={() => setDialog({ type: 'join' })}>초대 코드로 다른 그룹 참여</button>
           <Link to="/family/manage" className="mobile-settings-row">가족 계정 관리</Link>
           {isAdmin && data && data.members.length > 1 && <button type="button" className={smallButtonClass} onClick={() => setDialog({ type: 'transfer' })}>관리자 이전</button>}
-          {data && !isAdmin && <button type="button" className={smallButtonClass} onClick={() => setDialog({ type: 'leave' })}>그룹 나가기</button>}
+          {data && !isAdmin && <button type="button" className="mobile-settings-row cursor-pointer" onClick={() => setDialog({ type: 'leave' })}>그룹 나가기</button>}
           <button type="button" className="mobile-settings-row mobile-settings-row--action" disabled={accountPending} onClick={() => setDialog({ type: 'logout' })}>{accountPending ? '로그아웃 중…' : '로그아웃'}</button>
           {accountError && <p role="alert" className="text-xs text-red-700">{accountError}</p>}
           <button type="button" className="mobile-settings-row mobile-settings-row--action" onClick={() => setDialog({ type: 'withdraw' })}>회원 탈퇴</button>
         </section>
       </div>
       {(dialog?.type === 'transfer' || dialog?.type === 'leave' || dialog?.type === 'withdraw') && <AccountActionDialog action={dialog.type} data={data} userId={userId} onClose={() => setDialog(null)} onChanged={(left) => { setDialog(null); onGroupChanged(left) }} />}
-      {dialog?.type === 'invite' && isAdmin && data && <FamilyInviteModal babyId={data.baby.babyId} onClose={() => setDialog(null)} onInvited={() => { setDialog(null); setMessage("초대장을 보냈어요."); }} />}
       {dialog?.type === 'join' && <Modal title="초대 코드로 참여" variant="sheet" className="member-invite-sheet" onClose={() => setDialog(null)}>
         <FamilyJoinForm token={token} sheet onJoined={baby => { setDialog(null); onJoined(baby.babyId); }} />
       </Modal>}
@@ -188,7 +181,7 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
         {accountError && <p role="alert" className="mt-3 text-sm text-red-700">{accountError}</p>}
         <div className="mt-5 flex gap-3">
           <button type="button" disabled={accountPending} onClick={() => setDialog(null)} className="min-h-11 flex-1 rounded-xl border border-[#d6e1f5] bg-white text-sm font-semibold text-[#526687] disabled:opacity-50">취소</button>
-          <button type="button" disabled={accountPending} onClick={signOut} className="min-h-11 flex-1 rounded-xl bg-[#405eae] text-sm font-semibold text-white disabled:opacity-50">{accountPending ? '로그아웃 중…' : '로그아웃'}</button>
+          <button type="button" disabled={accountPending} onClick={signOut} className="min-h-11 flex-1 rounded-xl bg-[#dc2626] text-sm font-semibold text-white disabled:opacity-50">{accountPending ? '로그아웃 중…' : '로그아웃'}</button>
         </div>
       </Modal>}
       {dialog?.type === 'baby' && data && isAdmin && <BabyDialog baby={data.baby} onClose={() => setDialog(null)} onSave={saveBaby} />}
@@ -197,7 +190,6 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
         <div className="mb-5 flex items-center gap-3"><Avatar name={member.name} photoUrl={member.userId === userId ? deviceProfile.photoUrl : ''} /><p className="text-base font-medium">{member.name}</p></div>
         <dl className="space-y-4 text-sm">
           <InfoRow label="이메일" value={member.email || '미등록'} />
-          <InfoRow label="관계·돌봄 시간" value="미등록" />
         </dl>
       </Modal>}
     </main>
@@ -362,10 +354,13 @@ function AccountActionDialog({ action, data, userId, onClose, onChanged }: { act
         </>}
       </fieldset>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      <div className="grid grid-cols-2 gap-2">
+      {action === 'withdraw' ? <div className="flex gap-3">
+        <button type="button" disabled={pending} onClick={onClose} className="min-h-11 flex-1 rounded-xl border border-[#d6e1f5] bg-white text-sm font-semibold text-[#526687] disabled:opacity-50">취소</button>
+        <button type="submit" disabled={pending} className="min-h-11 flex-1 rounded-xl bg-[#dc2626] text-sm font-semibold text-white disabled:opacity-50">{pending ? '처리 중…' : '계정 영구 탈퇴'}</button>
+      </div> : <div className="grid grid-cols-2 gap-2">
         <Button variant="secondary" disabled={pending} onClick={onClose}>취소</Button>
-        <Button disabled={pending} type="submit">{pending ? '처리 중…' : action === 'transfer' ? confirmed ? '이전 확인' : '관리자 권한 이전하기' : action === 'leave' ? '그룹에서 나가기' : '계정 영구 탈퇴'}</Button>
-      </div>
+        <Button disabled={pending} type="submit">{pending ? '처리 중…' : action === 'transfer' ? confirmed ? '이전 확인' : '관리자 권한 이전하기' : '그룹에서 나가기'}</Button>
+      </div>}
     </form>
   </Modal>
 }

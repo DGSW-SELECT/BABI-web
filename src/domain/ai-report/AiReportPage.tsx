@@ -177,7 +177,7 @@ function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: stri
   const current = data.key === key
   const label = displayDate(date)
   return <main className="daily-report" aria-label={`${babyName} 육아 리포트`}>
-    <header className="daily-report-header"><h1>육아 리포트</h1><button type="button" onClick={() => setPicker(true)}>{label} ⌄</button></header>
+    <header className="daily-report-header"><h1>육아 리포트</h1><button type="button" onClick={() => setPicker(true)} aria-expanded={picker} aria-haspopup="dialog" aria-label={`${label} 리포트 날짜 선택`}><span>{label}</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="m4.5 6.25 3.5 3.5 3.5-3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></button></header>
     <div className="mobile-tabs" aria-label="리포트 항목">{reportTabs.map(item =>
       <button type="button" key={item.key} aria-pressed={tab === item.key} onClick={() => setTab(item.key)}>{item.label}</button>)}</div>
     {babyId === undefined ? <p className="app-empty">아기를 선택하면 리포트를 확인할 수 있어요.</p>

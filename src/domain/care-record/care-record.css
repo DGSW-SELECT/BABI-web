@@ -60,6 +60,8 @@
   display: flex;
   flex-direction: column;
   scroll-padding-block: 16px 100px;
+  margin-inline: -12px;
+  padding-inline: 12px;
 }
 .record-list-scroll:focus-visible {
   outline: 2px solid #7895bb;
@@ -69,6 +71,9 @@
   padding-bottom: 20px;
   scroll-padding-block: 16px;
 }
+.record-form-scroll[data-editing="true"] {
+  padding-top: 40px;
+}
 .record-timeline {
   --timeline-axis: 41px;
   --timeline-line-width: 2px;
@@ -77,7 +82,7 @@
   flex: 1 0 auto;
   align-content: start;
   gap: 36px;
-  padding-bottom: 100px;
+  padding-bottom: 20px;
   /* Extend the rail through the final spacing and to the bottom of short lists. */
   background-image: linear-gradient(#c5ccd4, #c5ccd4);
   background-position: calc(
@@ -367,3 +372,24 @@
 .record-marker[data-category="울음"] { background: #fbe7df; }
 .record-marker[data-category="체온"] { background: #e3f2e6; }
 .record-category-tabs:not(.record-filters) img { width: 24px; height: 24px; object-fit: contain; }
+
+.record-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.record-card .record-card-footer .record-card-author { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.record-card-actions { flex-shrink: 0; display: flex; justify-content: flex-end; gap: 12px; }
+.record-card-actions button { color: #66738a; font-size: 13px; padding: 6px; }
+.record-card-actions button:disabled { opacity: .45; }
+
+
+[data-babi-layout] .record-day:not(:last-child) .record-entry:last-child::before {
+  content: "";
+  position: absolute;
+  top: 20px;
+  left: calc(var(--timeline-axis) - 1px);
+  bottom: -83px;
+  width: 2px;
+  background: #a9bcdf;
+}
+
+.record-more-wrap { display: flex; justify-content: center; padding: 12px 0 100px; }
+.record-more-button { min-height: 44px; padding: 0 16px; border: 0; background: transparent; color: #526687; font-size: 14px; font-weight: 600; }
+.record-more-button:disabled { opacity: .55; }

@@ -31,7 +31,7 @@ export default function CryAnalysisView({ babyId }: { babyId?: number }) {
   const { userId } = useSession();
   const [analysis, setAnalysis] = useState<CryAnalysisResult | null>(null);
   const result = analysis?.predictions ?? [];
-  const [analysisError, setAnalysisError] = useState("");
+  const [analysisNotice, setAnalysisNotice] = useState("");
   const [analyzing, setAnalyzing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -75,10 +75,15 @@ export default function CryAnalysisView({ babyId }: { babyId?: number }) {
       setAnalyzing(true);
       try {
         const outcome = await analyzeCry(audio, controller.signal);
-        if (!controller.signal.aborted) setAnalysis(outcome);
+        if (controller.signal.aborted) return;
+        if (outcome.isCry) {
+          setAnalysis(outcome);
+        } else {
+          setAnalysisNotice("울음소리가 감지되지 않았어요. 다시 녹음해주세요.");
+        }
       } catch (failure) {
         if (!controller.signal.aborted) {
-          setAnalysisError(failure instanceof Error ? failure.message : "울음소리를 분석하지 못했어요.");
+          setAnalysisNotice(failure instanceof Error ? failure.message : "울음소리를 분석하지 못했어요.");
         }
       } finally {
         if (!controller.signal.aborted) setAnalyzing(false);
@@ -90,13 +95,7 @@ export default function CryAnalysisView({ babyId }: { babyId?: number }) {
     const best = result[0];
     const preview = best && resultDisplay[best.label];
     return <section aria-label="울음소리 분석" aria-busy={analyzing || saving} className="care-view relative">
-      {analyzing || saving ? <CareSkeleton result /> : analysis?.isCry === false ? <>
-        <h1 style={{ fontSize: "clamp(28px, 8vw, 34px)" }}>울음소리가 감지되지 않았어요</h1>
-        <p className="cry-reference" style={{ fontSize: "18px", lineHeight: 1.5 }}>다시 녹음해서 확인해 주세요.</p>
-        <div className="care-actions">
-          <button className="care-primary" style={{ minHeight: "64px", fontSize: "20px" }} type="button" onClick={() => setAnalysis(null)}>다시 녹음하기</button>
-        </div>
-      </> : best && <>
+      {analyzing || saving ? <CareSkeleton result /> : best && <>
         <h1>분석을 완료했어요!</h1>
         <div className="care-card">
           <div className="care-item-preview">
@@ -130,6 +129,7 @@ export default function CryAnalysisView({ babyId }: { babyId?: number }) {
     </section>;
   }
 
+  const notification = analysisNotice || error;
   return (
       <section
         aria-label="울음소리 분석"
@@ -138,7 +138,7 @@ export default function CryAnalysisView({ babyId }: { babyId?: number }) {
       >
         {recording
           ? <CareToast key="recording" message="듣는 중…" persistent />
-          : (analysisError || error) && <CareToast key={analysisError || error} message={analysisError || error || ""} tone="error" />}
+          : notification && <CareToast key={notification} message={notification} tone="error" />}
         <div className="voice-home-intro">
           <h1>울음소리 분석</h1>
           <p>울음소리를 5초간 들려주세요.</p>
@@ -154,7 +154,7 @@ export default function CryAnalysisView({ babyId }: { babyId?: number }) {
                 stop();
               } else {
                 setAnalysis(null);
-                setAnalysisError("");
+                setAnalysisNotice("");
                 void start();
               }
             }}

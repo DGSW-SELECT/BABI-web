@@ -47,21 +47,30 @@ function Quantity({ mode, value, onChange }: {
   </div>;
 }
 
-export default function RecordForm({ category, dateKey, pending, onSave }: {
+export default function RecordForm({ category, dateKey, pending, onSave, initial }: {
+  initial?: CareRecordInput;
   category: AddableCategory;
   dateKey: string;
   pending: boolean;
   onSave: (input: CareRecordInput) => void;
 }) {
-  const [feeding, setFeeding] = useState<FeedingOption>("분유");
-  const [values, setValues] = useState({ 분유: "160", 모유: "15", 이유식: "80", 체온: "36.5" });
+  const [feeding, setFeeding] = useState<FeedingOption>(() => initial?.category === "수유" && feedingOptions.includes(initial.selection as FeedingOption) ? initial.selection as FeedingOption : "분유");
+  const [values, setValues] = useState(() => {
+    const defaults = { 분유: "160", 모유: "15", 이유식: "80", 체온: "36.5" };
+    if (initial && initial.category !== "수면") {
+      const key = initial.category === "체온" ? "체온" : initial.selection;
+      if (key in defaults && initial.value) defaults[key as keyof typeof defaults] = initial.value.replace(/[^\d.]/g, "");
+    }
+    return defaults;
+  });
   const [at, setAt] = useState(() => {
+    if (initial) return initial.category === "수면" ? new Date(initial.end) : new Date(initial.date);
     const time = new Date();
     const date = parseRecordDate(dateKey) ?? time;
     date.setHours(time.getHours(), time.getMinutes(), 0, 0);
     return date;
   });
-  const [start, setStart] = useState(() => new Date(at.getTime() - 60 * 60 * 1000));
+  const [start, setStart] = useState(() => initial?.category === "수면" ? new Date(initial.start) : new Date(at.getTime() - 60 * 60 * 1000));
   const [picker, setPicker] = useState<"at" | "start" | null>(null);
   const [error, setError] = useState("");
   const duration = Math.round((at.getTime() - start.getTime()) / 60000);
@@ -103,13 +112,13 @@ export default function RecordForm({ category, dateKey, pending, onSave }: {
         <div className="record-sleep-duration"><small>총 수면 시간</small><strong>{durationLabel}</strong></div>
         {dateField("시작 날짜 · 시간", "start")}{dateField("종료 날짜 · 시간", "at")}
       </> : mode === "기타" ? <div className="record-other-food">
-        <label>먹인 내용<input name="food" required placeholder="예: 물, 보리차" /></label>
+        <label>먹인 내용<input name="food" defaultValue={initial?.category === "수유" && initial.selection === "기타" ? initial.memo.split(" · ")[0] : ""} required placeholder="예: 물, 보리차" /></label>
         <label>양 (선택)<input name="amount" placeholder="양을 아는 경우에만 입력" /></label>
       </div> : <Quantity mode={mode} value={values[mode]} onChange={value => setValues(previous => ({ ...previous, [mode]: value }))} />}
     </section>
     <section className="record-editor-card record-editor-memo">
       {category !== "수면" && dateField("날짜 · 시간", "at")}
-      <label>메모 (선택)<textarea name="memo" placeholder="특이사항을 입력해 주세요" rows={category === "수면" ? 4 : 2} /></label>
+      <label>메모 (선택)<textarea name="memo" defaultValue={initial?.category === "수유" && initial.selection === "기타" ? initial.memo.split(" · ").slice(1).join(" · ") : initial?.memo} placeholder="특이사항을 입력해 주세요" rows={category === "수면" ? 4 : 2} /></label>
     </section>
     {error && <p role="alert" className="record-save-error">{error}</p>}
     <button type="submit" className="babi-primary record-editor-save" disabled={pending}>{pending ? "저장 중…" : "저장하기"}</button>
