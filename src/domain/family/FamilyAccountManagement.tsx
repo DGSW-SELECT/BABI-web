@@ -96,10 +96,10 @@ function ConnectedFamily({ token, selectedBabyId, onBabyChange }: { token: strin
   return (
     <main className="family-view h-full overflow-y-auto pb-6" data-input-scroll-container>
       {error || !selectedBaby ? (
-        <div className="px-[30px] pt-8">
+        <div className="px-[30px]">
           {error ? (
             <p role="alert" className="mt-5">{error} <button className="underline" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>다시 시도</button></p>
-          ) : <LoadingSkeleton variant="list" label="아기 목록 로딩 중" />}
+          ) : <FamilyMembersSkeleton label="아기 목록 로딩 중" />}
         </div>
       ) : (
         <BabyMembers
@@ -110,6 +110,10 @@ function ConnectedFamily({ token, selectedBabyId, onBabyChange }: { token: strin
       )}
     </main>
   );
+}
+
+function FamilyMembersSkeleton({ label }: { label: string }) {
+  return <div className="family-members-skeleton"><LoadingSkeleton variant="list" label={label} /></div>;
 }
 
 function BabyRegistration({ token, onRegistered }: { token: string; onRegistered: (baby: Baby) => void }) {
@@ -189,7 +193,7 @@ function BabyMembers({ baby, token }: {
           {inviteMessage && <p role="status" className="mt-5 rounded-xl bg-[#edf4fb] px-3 py-2 text-xs leading-5 text-[#587797]">{inviteMessage}</p>}
           {!token ? <p className="mt-5 rounded-[13px] border border-[#d7d7d7] bg-white p-4 text-sm text-[#706d6d]">로그인하면 보호자 목록을 볼 수 있어요.</p>
             : error ? <p role="alert" className="mt-5">{error} <button className="underline" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>다시 시도</button></p>
-            : members === null ? <LoadingSkeleton variant="list" label="보호자 목록 로딩 중" />
+            : members === null ? <FamilyMembersSkeleton label="보호자 목록 로딩 중" />
             : members.length === 0 && <p className="mt-5">표시할 보호자가 없어요.</p>}
           <ul className="mt-5 divide-y divide-[#d6e1f5]" aria-label="보호자 목록">
             {members?.map((member) => (

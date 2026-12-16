@@ -2,6 +2,29 @@
   padding-top: 0;
 }
 
+.family-members-skeleton {
+  margin-top: 20px;
+}
+.family-members-skeleton .loading-skeleton {
+  gap: 0;
+  padding: 0;
+}
+.family-members-skeleton .loading-skeleton-card {
+  min-height: 72px;
+  gap: 12px;
+  padding: 12px 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.family-members-skeleton .loading-skeleton-card + .loading-skeleton-card {
+  border-top: 1px solid #d6e1f5;
+}
+.family-members-skeleton .loading-skeleton-avatar {
+  width: 40px;
+  height: 40px;
+}
+
 .family-permissions-page > div > header > button svg {
   display: none;
 }
