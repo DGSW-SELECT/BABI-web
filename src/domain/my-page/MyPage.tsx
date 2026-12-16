@@ -6,7 +6,6 @@ import { getCurrentUserId } from '../../global/api/sessionClient'
 import FamilyJoinForm from '../family/FamilyJoinForm'
 import { useSession } from '../auth/useSession'
 import { transferBabyOwnership, leaveBabyGroup } from '../family/familyApi'
-import FamilyInviteModal from '../family/FamilyInviteModal'
 import '../family/FamilyAccount.css'
 import { Link } from 'react-router'
 import Modal from '../../shared/components/Modal'
@@ -28,7 +27,7 @@ type MyPageProps = {
   onGroupChanged: (left?: boolean) => void
   onJoined: (babyId: number) => void
 }
-type MyPageDialog = { type: 'baby' | 'create' | 'invite' | 'join' | 'profile' | 'notifications' | 'about' | 'logout' } | { type: 'member'; userId: number } | { type: 'transfer' | 'leave' | 'withdraw' }
+type MyPageDialog = { type: 'baby' | 'create' | 'join' | 'profile' | 'notifications' | 'about' | 'logout' } | { type: 'member'; userId: number } | { type: 'transfer' | 'leave' | 'withdraw' }
 const inputClass = 'mt-2 min-h-11 w-full min-w-0 rounded-xl border border-[#d6d6d6] bg-white px-3 py-2 text-base text-[#121212] outline-none placeholder:text-[#92979d] focus:border-[#7895bb] focus:ring-1 focus:ring-[#7895bb]'
 const smallButtonClass = 'flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg px-1.5 text-xs font-medium text-[#6687ad] focus-visible:outline-2 focus-visible:outline-[#7895bb]'
 
@@ -54,7 +53,6 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
   const [accountPending, setAccountPending] = useState(false)
   const [accountError, setAccountError] = useState('')
   const [dialog, setDialog] = useState<MyPageDialog | null>(null)
-  const [message, setMessage] = useState('')
   const members = data?.members.map(item => item.userId === userId && serverNickname !== null
     ? { ...item, name: serverNickname }
     : item)
@@ -119,7 +117,6 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
             {userId === null ? <Link to="/login" className={smallButtonClass}>로그인하기</Link> : <button type="button" onClick={onRetry} className={smallButtonClass}>다시 불러오기</button>}
           </div>
           : data ? <>
-            {message && <p role="status" className="mb-6 rounded-xl bg-[#edf4fb] px-3 py-2 text-xs leading-5 text-[#587797]">{message}</p>}
             <section aria-labelledby="my-baby-name">
               <button type="button" disabled={!isAdmin} aria-label={`${data.baby.name} 아기 정보 수정`} onClick={() => setDialog({ type: 'baby' })}
                 className="mobile-profile-card mobile-profile-row block w-full text-left enabled:cursor-pointer enabled:hover:bg-[#e6f0f9] focus-visible:outline-2 focus-visible:outline-[#7895bb]">
@@ -145,10 +142,7 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
                   </button>
                 </li>)}
               </ul>
-              {isAdmin && <button data-primary type="button" onClick={() => setDialog({ type: 'invite' })}
-                className="mt-3 flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#7895bb] bg-white text-sm font-semibold text-[#6687ad] hover:bg-[#edf4fc] focus-visible:outline-2 focus-visible:outline-[#7895bb]">
-                멤버 추가 <span aria-hidden="true">+</span>
-              </button>}
+
             </section>
           </> : <div className="space-y-4 rounded-[17px] border border-[#d6d6d6] bg-white p-5 text-center">
             <p className="font-medium">등록된 아기가 없어요.</p>
@@ -172,7 +166,6 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
         </section>
       </div>
       {(dialog?.type === 'transfer' || dialog?.type === 'leave' || dialog?.type === 'withdraw') && <AccountActionDialog action={dialog.type} data={data} userId={userId} onClose={() => setDialog(null)} onChanged={(left) => { setDialog(null); onGroupChanged(left) }} />}
-      {dialog?.type === 'invite' && isAdmin && data && <FamilyInviteModal babyId={data.baby.babyId} onClose={() => setDialog(null)} onInvited={() => { setDialog(null); setMessage("초대장을 보냈어요."); }} />}
       {dialog?.type === 'join' && <Modal title="초대 코드로 참여" variant="sheet" className="member-invite-sheet" onClose={() => setDialog(null)}>
         <FamilyJoinForm token={token} sheet onJoined={baby => { setDialog(null); onJoined(baby.babyId); }} />
       </Modal>}
