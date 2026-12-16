@@ -5,7 +5,7 @@ import DateTimeSheet from '../../shared/components/DateTimeSheet'
 import { displayDate } from '../../shared/components/date-time-labels'
 import { parseRecordDate } from '../care-record/record-date'
 import { ApiError } from '../../global/api/sessionClient'
-import { createDailyReport, deleteDailyReport, generateDailyReport, getDailyReport, updateDailyReport } from './aiReportApi'
+import { createDailyReport, deleteDailyReport, getDailyReport, updateDailyReport } from './aiReportApi'
 import type { DailyReport } from './aiReportApi'
 import { listCareRecords, recordDateKey } from '../care-record/care-record-api'
 import type { CareRecord } from '../care-record/care-record-data'
@@ -264,7 +264,6 @@ function ReportSummary({ babyId, date }: { babyId: number; date: string }) {
     </> : !error && <>
       <p>이 날짜에 작성된 리포트가 없어요.</p>
       <div className="mt-3 flex flex-wrap gap-3">
-        <button type="button" disabled={pending} onClick={() => void run(() => generateDailyReport(babyId, date))} className="text-sm font-semibold text-[#405eae] disabled:opacity-50">{pending ? '생성 중…' : 'AI 리포트 생성'}</button>
         <button type="button" disabled={pending} onClick={() => { setDraft(''); setEditor(true); setError('') }} className="text-sm font-semibold text-[#405eae]">직접 작성</button>
       </div>
     </>}

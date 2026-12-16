@@ -38,7 +38,3 @@ export function updateDailyReport(babyId: number, date: string, summary: string)
 export function deleteDailyReport(babyId: number, date: string) {
   return request<null>(`${reportPath(babyId)}/${encodeURIComponent(date)}`, { method: 'DELETE' })
 }
-
-export function generateDailyReport(babyId: number, date: string) {
-  return request<DailyReport>(`${reportPath(babyId)}/${encodeURIComponent(date)}/generate`, { method: 'POST' })
-}
