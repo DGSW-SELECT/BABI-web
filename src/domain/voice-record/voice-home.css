@@ -69,6 +69,24 @@
 .babi-screen--voice-home .babi-voice-mic svg rect { fill: none; stroke: white; }
 .babi-screen--voice-home .babi-voice-hint { margin-top: 13px; font-size: 15px; color: #5e6375; }
 .babi-screen--voice-home .babi-voice-hint--error { color: #a72b43; }
+
+.babi-screen--voice-home[data-ios-voice-idle] {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  row-gap: clamp(20px, 3dvh, 28px);
+  padding-bottom: clamp(16px, 3dvh, 28px);
+  overflow-y: auto;
+}
+.babi-screen--voice-home[data-ios-voice-idle] > .voice-home-intro {
+  flex: none;
+}
+.babi-screen--voice-home[data-ios-voice-idle] > .babi-voice-controls {
+  position: static;
+  flex: none;
+  margin-top: auto;
+}
+
 @media (max-height: 680px) {
   .voice-home-intro { padding-top: 32px; }
   .babi-screen--voice-home .babi-voice-controls { bottom: 12px; }
