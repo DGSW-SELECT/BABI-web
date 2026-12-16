@@ -60,6 +60,8 @@
   display: flex;
   flex-direction: column;
   scroll-padding-block: 16px 100px;
+  margin-inline: -12px;
+  padding-inline: 12px;
 }
 .record-list-scroll:focus-visible {
   outline: 2px solid #7895bb;
@@ -378,3 +380,13 @@
 .record-card-actions button:disabled { opacity: .45; }
 
 .record-range-label { margin: 0 0 12px; color: #718797; font-size: 12px; }
+
+[data-babi-layout] .record-day:not(:last-child) .record-entry:last-child::before {
+  content: "";
+  position: absolute;
+  top: 20px;
+  left: calc(var(--timeline-axis) - 1px);
+  bottom: -83px;
+  width: 2px;
+  background: #a9bcdf;
+}
