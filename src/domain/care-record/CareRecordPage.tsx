@@ -32,6 +32,7 @@ export default function CareRecordPage({
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [records, setRecords] = useState<CareRecord[]>([]);
+  const [filter, setFilter] = useState<Category | "전체">("전체");
   const { search, state } = useLocation();
   const [dateKey, setDateKey] = useState(() => {
     const date = parseRecordDate(new URLSearchParams(search).get("date") ?? "") ?? new Date();
@@ -58,7 +59,7 @@ export default function CareRecordPage({
       day.setDate(day.getDate() - offset);
       return recordDateKey(day);
     });
-    Promise.all(dates.map(date => listCareRecords(babyId, date, controller.signal)))
+    Promise.all(dates.map(date => listCareRecords(babyId, date, controller.signal, filter)))
       .then((days) => { if (!controller.signal.aborted) setRecords(days.flat()); })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setListError(error instanceof Error ? error.message : "기록을 불러오지 못했어요.");
@@ -67,7 +68,7 @@ export default function CareRecordPage({
     return () => { controller.abort(); moreController.current?.abort(); };
     // Loaded weeks are refreshed after edits or deletions, but appending does not refetch them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [babyId, dateKey, revision]);
+  }, [babyId, dateKey, revision, filter]);
 
   async function loadMore() {
     if (!babyId || loadingMore || moreController.current) return;
@@ -83,7 +84,7 @@ export default function CareRecordPage({
       return recordDateKey(day);
     });
     try {
-      const days = await Promise.all(dates.map(date => listCareRecords(babyId, date, controller.signal)));
+      const days = await Promise.all(dates.map(date => listCareRecords(babyId, date, controller.signal, filter)));
       if (!controller.signal.aborted) {
         setRecords(previous => [...previous, ...days.flat()]);
         setLoadedWeeks(previous => previous + 1);
@@ -95,7 +96,6 @@ export default function CareRecordPage({
     }
   }
   const [saveError, setSaveError] = useState("");
-  const [filter, setFilter] = useState<Category | "전체">("전체");
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<CareRecord | null>(null);
   const [deleting, setDeleting] = useState<CareRecord | null>(null);
@@ -258,6 +258,14 @@ export default function CareRecordPage({
                     <button key={item} type="button" aria-pressed={filter === item}
                       className={filter === item ? "selected" : ""}
                       onClick={() => {
+                        if (filter === item) return;
+                        moreController.current?.abort();
+                        moreController.current = null;
+                        setLoadingMore(false);
+                        setLoadedWeeks(1);
+                        setRecords([]);
+                        setListError("");
+                        setLoading(Boolean(babyId));
                         setFilter(item);
                         scrollRef.current?.scrollTo({ top: 0 });
                       }}

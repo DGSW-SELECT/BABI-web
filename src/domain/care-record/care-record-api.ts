@@ -5,6 +5,7 @@ import { formatRecordDate, recordDateKey } from "./record-date";
 export { recordDateKey } from "./record-date";
 
 const types = { 수유: "FEEDING", 수면: "SLEEP", 체온: "TEMPERATURE", 울음: "CRY" } as const;
+const paths = { 수유: "feedings", 수면: "sleeps", 체온: "temperatures" } as const;
 const display = {
   FEEDING: ["수유", "feed"],
   SLEEP: ["수면", "sleep"],
@@ -59,12 +60,13 @@ function recordDetails(item: ServerRecord) {
   return { value: item.temperatureCelsius != null ? `${item.temperatureCelsius}°C` : "", note };
 }
 
-export async function listCareRecords(babyId: number, date: string, signal: AbortSignal) {
+export async function listCareRecords(babyId: number, date: string, signal: AbortSignal, category?: Category | "전체") {
   const records: CareRecord[] = [];
-  const path = `/api/v1/babies/${babyId}/records`;
+  const endpoint = category && category !== "전체" && category !== "울음" ? paths[category] : "records";
+  const path = `/api/v1/babies/${babyId}/${endpoint}`;
   for (let page = 0; ; page += 1) {
     const result = await request<{ records: ServerRecord[]; hasNext: boolean }>(
-      `${path}?${new URLSearchParams({ date, page: String(page) })}`, { signal },
+      `${path}?${new URLSearchParams({ date, page: String(page), ...(category === "울음" ? { recordType: "CRY" } : {}) })}`, { signal },
     );
     for (const item of result.records) {
       const style = display[item.recordType];
@@ -138,12 +140,14 @@ function recordBody(input: CareRecordInput) {
 }
 
 export async function createCareRecord(babyId: number, input: CareRecordInput) {
-  await request<ServerRecord>(`/api/v1/babies/${babyId}/records`, {
-    method: "POST", body: JSON.stringify(recordBody(input)), retryAuth: false,
+  const body = recordBody(input);
+  const endpoint = input.category === "울음" ? "records" : paths[input.category];
+  if (input.category !== "울음") delete body.recordType;
+  await request<ServerRecord>(`/api/v1/babies/${babyId}/${endpoint}`, {
+    method: "POST", body: JSON.stringify(body), retryAuth: false,
   });
 }
 
-const paths = { 수유: "feedings", 수면: "sleeps", 체온: "temperatures" } as const;
 export async function updateCareRecord(babyId: number, record: CareRecord, input: CareRecordInput) {
   if (input.category === "울음") throw new Error("수정할 수 없는 기록이에요.");
   const body = recordBody(input);

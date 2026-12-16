@@ -176,3 +176,40 @@ test('성장 그래프와 이전 기록 비교 API를 인증해 조회한다', a
   assert.deepEqual(await getGrowthChart(1, signal), chart)
   assert.deepEqual(await getGrowthComparison(1, 7, signal), comparison)
 })
+
+test('육아 기록 종류별 조회와 추가는 각 전용 API 계약을 따른다', async () => {
+  const dates = moduleUrl(await readFile(new URL('../../domain/care-record/record-date.ts', import.meta.url), 'utf8'))
+  const source = await readFile(new URL('../../domain/care-record/care-record-api.ts', import.meta.url), 'utf8')
+  const api = await import(moduleUrl(source.replaceAll('../../global/api/sessionClient', clientUrl).replaceAll('./record-date', dates)))
+  client.setAccessToken('existing-token')
+  const signal = new AbortController().signal
+  for (const [category, endpoint] of [['수유', 'feedings'], ['수면', 'sleeps'], ['체온', 'temperatures']]) {
+    let calls = 0
+    globalThis.fetch = async (url, options) => {
+      assert.equal(url, `/backend/api/v1/babies/1/${endpoint}?date=2026-12-16&page=${calls}`)
+      assert.equal(options.signal, signal)
+      assert.equal(options.headers.get('Authorization'), 'Bearer existing-token')
+      calls += 1
+      return Response.json({ success: true, data: { records: [], hasNext: calls === 1 } })
+    }
+    assert.deepEqual(await api.listCareRecords(1, '2026-12-16', signal, category), [])
+    assert.equal(calls, 2)
+  }
+  const time = new Date(2026, 11, 16, 10, 0)
+  const inputs = [
+    ['feedings', { category: '수유', date: time, selection: '분유', value: '100mL', memo: '' }, 'feedingType'],
+    ['sleeps', { category: '수면', start: time, end: new Date(2026, 11, 16, 11, 0), memo: '' }, 'sleepEndAt'],
+    ['temperatures', { category: '체온', date: time, selection: '측정 체온', value: '36.5', memo: '' }, 'temperatureCelsius'],
+  ]
+  for (const [endpoint, input, field] of inputs) {
+    globalThis.fetch = async (url, options) => {
+      assert.equal(url, `/backend/api/v1/babies/1/${endpoint}`)
+      assert.equal(options.method, 'POST')
+      const body = JSON.parse(options.body)
+      assert.ok(field in body)
+      assert.equal('recordType' in body, false)
+      return Response.json({ success: true, data: {} })
+    }
+    await api.createCareRecord(1, input)
+  }
+})
