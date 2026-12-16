@@ -2,6 +2,36 @@ import { request } from "../../global/api/sessionClient";
 type CareRecordResponse = { occurredAt?: string };
 import type { ParsedVoiceItem, ParsedVoiceRecord } from "./types";
 
+export type VoiceInput = {
+  voiceInputId: number; babyId: number; familyMemberId: number; transcript: string;
+  sttStatus: string; createdAt: string; updatedAt: string;
+};
+
+export function transcribeVoice(audio: Blob, babyId: number) {
+  assertBabyId(babyId);
+  if (!audio.size) throw new Error("녹음된 음성이 없어요. 다시 녹음해주세요.");
+  const mime = audio.type.split(";")[0];
+  const extension = mime === "audio/mp4" ? "m4a" : mime === "audio/ogg" ? "ogg" : mime === "audio/wav" ? "wav" : "webm";
+  const body = new FormData();
+  body.append("audio", audio, `voice.${extension}`);
+  return request<{ transcript: string }>(`/api/v1/babies/${babyId}/voice-records/stt`, { method: "POST", body });
+}
+
+export function createVoiceInput(babyId: number, transcript: string) {
+  assertBabyId(babyId);
+  return request<VoiceInput>(`/api/v1/babies/${babyId}/voice-records`, { method: "POST", body: JSON.stringify({ transcript }), retryAuth: false });
+}
+
+export function getVoiceInput(babyId: number, voiceInputId: number, signal?: AbortSignal) {
+  assertBabyId(babyId);
+  return request<VoiceInput>(`/api/v1/babies/${babyId}/voice-records/${voiceInputId}`, { signal });
+}
+
+export function updateVoiceInput(babyId: number, voiceInputId: number, transcript: string) {
+  assertBabyId(babyId);
+  return request<VoiceInput>(`/api/v1/babies/${babyId}/voice-records/${voiceInputId}`, { method: "PATCH", body: JSON.stringify({ transcript }), retryAuth: false });
+}
+
 function assertBabyId(babyId: number) {
   if (!Number.isSafeInteger(babyId) || babyId <= 0) {
     throw new Error("아기 정보를 불러온 뒤 다시 시도해주세요.");

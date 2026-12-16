@@ -4,18 +4,20 @@ import { ApiError } from '../../global/api/sessionClient'
 import DateField from '../../shared/components/DateField'
 import { growthLabels, growthTypes } from './growthData'
 import type { GrowthErrors, GrowthInput, GrowthRecord } from './growthData'
-import type { GrowthDraft } from './growthApi'
+import { getGrowthComparison, type GrowthComparison, type GrowthDraft } from './growthApi'
+import LoadingSkeleton from '../../shared/components/LoadingSkeleton'
 
 const growthDateFormatter = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' })
 const growthErrorFields = { measuredDate: 'date', heightCm: 'height', weightKg: 'weight' } as const
 
 type GrowthFormProps = {
   record?: GrowthRecord
+  babyId?: number
   onSave?: (record: GrowthDraft) => Promise<void>
   onClose: () => void
 }
 
-export default function GrowthForm({ record, onSave, onClose }: GrowthFormProps) {
+export default function GrowthForm({ record, babyId, onSave, onClose }: GrowthFormProps) {
   const formId = useId()
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [input, setInput] = useState<GrowthInput>(() => ({
@@ -112,10 +114,34 @@ export default function GrowthForm({ record, onSave, onClose }: GrowthFormProps)
           </fieldset>
           {saveError && <p role="alert" className="mt-3 text-red-700">{saveError}</p>}
         </form>}
+        {record && babyId !== undefined && <GrowthComparisonPanel babyId={babyId} recordId={record.id} />}
       </div>
       {!record && <div className="mobile-form-save"><button form={formId} type="submit" className="babi-primary" disabled={pending}>{pending ? '저장 중…' : '저장하기'}</button></div>}
     </main>
   )
+}
+
+function GrowthComparisonPanel({ babyId, recordId }: { babyId: number; recordId: number }) {
+  const [data, setData] = useState<GrowthComparison | null>(null)
+  const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    getGrowthComparison(babyId, recordId, controller.signal).then(setData).catch((reason: unknown) => {
+      if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : '비교 기록을 불러오지 못했어요.')
+    })
+    return () => controller.abort()
+  }, [babyId, recordId, attempt])
+  const difference = (value: number | null | undefined, unit: string) => value == null ? '비교할 측정값 없음' : `${value > 0 ? '+' : ''}${Number(value.toFixed(2))} ${unit}`
+  return <section className="mt-4 rounded-[23px] bg-white px-5 py-4 shadow-[var(--app-shadow)]" aria-label="이전 기록 비교">
+    <h2 className="font-bold">이전 기록과 비교</h2>
+    {error ? <p role="alert" className="mt-3">{error} <button type="button" className="underline" onClick={() => { setError(''); setAttempt(value => value + 1) }}>다시 시도</button></p>
+      : !data ? <LoadingSkeleton variant="inline" label="비교 기록 로딩 중" />
+      : !data.previous ? <p className="mt-3 text-[#74848e]">비교할 이전 기록이 없어요.</p>
+      : <><p className="mt-3 text-[#74848e]">이전 측정일 {data.previous.measuredDate} · {data.change?.days}일 전</p>
+        <dl className="mt-3 grid grid-cols-2 gap-3"><div><dt>키 변화</dt><dd className="mt-1 font-semibold">{difference(data.change?.heightCm, 'cm')}</dd></div><div><dt>몸무게 변화</dt><dd className="mt-1 font-semibold">{difference(data.change?.weightKg, 'kg')}</dd></div></dl></>}
+    {data?.standard?.status === 'AVAILABLE' && <p className="mt-4 text-xs leading-5 text-[#74848e]">{data.standard.source} 기준 백분위 · 키 {data.standard.heightPercentile == null ? '—' : `${data.standard.heightPercentile}%`} · 몸무게 {data.standard.weightPercentile == null ? '—' : `${data.standard.weightPercentile}%`}</p>}
+  </section>
 }
 
 function getToday() {

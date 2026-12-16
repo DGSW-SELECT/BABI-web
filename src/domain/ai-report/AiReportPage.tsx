@@ -4,8 +4,6 @@ import { Link } from 'react-router'
 import DateTimeSheet from '../../shared/components/DateTimeSheet'
 import { displayDate } from '../../shared/components/date-time-labels'
 import { parseRecordDate } from '../care-record/record-date'
-import { ApiError } from '../../global/api/sessionClient'
-import { getDailyReport } from './aiReportApi'
 import { listCareRecords, recordDateKey } from '../care-record/care-record-api'
 import type { CareRecord } from '../care-record/care-record-data'
 import Modal from '../../shared/components/Modal'
@@ -149,7 +147,6 @@ function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: stri
   const [picker, setPicker] = useState(false)
   const [tab, setTab] = useState<ReportTab>('all')
   const [data, setData] = useState<{ key: string; records: Record<string, CareRecord[]>; status: string }>({ key: '', records: {}, status: '' })
-  const [summary, setSummary] = useState<{ key: string; text: string } | null>(null)
   const selected = recordDateKey(date)
   const key = `${babyId ?? 'none'}:${selected}`
   const days = Array.from({length: 7}, (_, i) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - 6 + i))
@@ -166,11 +163,6 @@ function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: stri
       })
       setData({key, records, status: results.some(r => r.status === 'rejected') ? '일부 기록을 불러오지 못했어요.' : ''})
     })
-    void getDailyReport(babyId, selected).then(report => {
-      if (!controller.signal.aborted) setSummary({ key, text: report.summary })
-    }).catch(() => {
-      if (!controller.signal.aborted) setSummary({ key, text: '' })
-    })
     return () => controller.abort()
   }, [babyId, key, selected])
   const records = data.key === key ? (data.records[selected] ?? []) : []
@@ -181,7 +173,7 @@ function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: stri
     <div className="mobile-tabs" aria-label="리포트 항목">{reportTabs.map(item =>
       <button type="button" key={item.key} aria-pressed={tab === item.key} onClick={() => setTab(item.key)}>{item.label}</button>)}</div>
     {babyId === undefined ? <p className="app-empty">아기를 선택하면 리포트를 확인할 수 있어요.</p>
-      : !current ? <LoadingSkeleton label="육아 리포트 로딩 중" /> : <>
+      : !current ? <DailyReportSkeleton tab={tab} /> : <>
         {data.status && <p className="app-empty" role="status">{data.status}</p>}
         {tab === 'all' ? <>
           <section className="daily-report-card">
@@ -194,8 +186,6 @@ function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: stri
             <Link to={`/care-record?date=${selected}`}>{label} 기록 모두 보기</Link>
           </section>
           <section className="daily-report-ai" aria-label="BABI의 한마디"><h2>BABI의 한마디</h2><p>{encouragement}</p></section>
-          {summary?.key !== key && <LoadingSkeleton label="BABI 요약 로딩 중" />}
-          {summary?.key === key && summary.text && <section className="daily-report-ai"><h2>BABI 요약</h2><p>{summary.text}</p></section>}
         </> : <>
           <section className="daily-report-card">
             <h2>{metrics[tab].label} 요약</h2>
@@ -213,6 +203,27 @@ function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: stri
       </>}
     {picker && <DateTimeSheet title="리포트 날짜 선택" value={date} onClose={() => setPicker(false)} onSelect={value => { setDate(value); setPicker(false) }} />}
   </main>
+}
+
+function DailyReportSkeleton({ tab }: { tab: ReportTab }) {
+  return <div role="status" aria-label="육아 리포트 로딩 중">
+    <section className="daily-report-card" aria-hidden="true">
+      <span className="loading-skeleton-bar h-5 w-20" />
+      {tab === 'all' ? <div className="mt-4 space-y-4">{[0, 1, 2].map(index => <div key={index} className="flex justify-between gap-4">
+        <span className="loading-skeleton-bar h-4 w-16" /><span className="loading-skeleton-bar h-5 w-20" />
+      </div>)}</div> : <div className="daily-stat-grid">{[0, 1].map(index => <div key={index}>
+        <span className="loading-skeleton-bar h-3 w-24 max-w-full" /><span className="loading-skeleton-bar mt-2 h-6 w-20 max-w-full" />
+      </div>)}</div>}
+    </section>
+    {tab === 'all' ? <>
+      <section className="daily-report-records" aria-hidden="true">
+        <span className="loading-skeleton-bar h-5 w-28" />
+        <ul>{[0, 1, 2].map(index => <li key={index}><div className="flex-1"><span className="loading-skeleton-bar h-3 w-12" /><span className="loading-skeleton-bar mt-2 h-4 w-28" /></div><span className="loading-skeleton-bar h-3 w-12" /></li>)}</ul>
+        <span className="loading-skeleton-bar h-4 w-32" />
+      </section>
+      <section className="daily-report-ai" aria-hidden="true"><span className="loading-skeleton-bar h-5 w-24" /><span className="loading-skeleton-bar mt-3 h-4 w-full" /><span className="loading-skeleton-bar mt-2 h-4 w-3/4" /></section>
+    </> : <section className="daily-chart" aria-hidden="true"><span className="loading-skeleton-bar h-5 w-28" /><span className="loading-skeleton-bar mt-4 h-40 w-full rounded-xl" /></section>}
+  </div>
 }
 
 type AiReportPageProps = {
@@ -233,9 +244,6 @@ function ArchivedReportPage({ items = [], babyName = '아기', date = aiReportDa
   const [encouragement] = useState(() => encouragements[Math.floor(Math.random() * encouragements.length)])
   const [careRecords, setCareRecords] = useState<CareRecord[]>([])
   const [recordsStatus, setRecordsStatus] = useState('')
-  const [summary, setSummary] = useState('')
-  const [missing, setMissing] = useState(false)
-  const [error, setError] = useState('')
   useEffect(() => {
     if (onBack || babyId === undefined) return
     const controller = new AbortController()
@@ -245,18 +253,6 @@ function ArchivedReportPage({ items = [], babyName = '아기', date = aiReportDa
       if (!controller.signal.aborted) setRecordsStatus('기록을 불러오지 못했어요.')
     })
     return () => controller.abort()
-  }, [babyId, date, onBack])
-  useEffect(() => {
-    if (onBack || babyId === undefined) return
-    let cancelled = false
-    getDailyReport(babyId, date).then((report) => {
-      if (!cancelled) { setSummary(report.summary); setMissing(!report.summary?.trim()) }
-    }).catch((failure: unknown) => {
-      if (cancelled) return
-      if (failure instanceof ApiError && failure.status === 404) setMissing(true)
-      else setError(failure instanceof Error ? failure.message : '리포트를 불러오지 못했어요.')
-    })
-    return () => { cancelled = true }
   }, [babyId, date, onBack])
   const [selectedType, setSelectedType] = useState<AiReportType | null>(null)
   const displayedItems = onBack ? items : reportItems(careRecords, babyId === undefined ? '로그인 후 확인해주세요.' : recordsStatus)
@@ -283,9 +279,7 @@ function ArchivedReportPage({ items = [], babyName = '아기', date = aiReportDa
           </div>
           <img src="/ai-report-mascot.svg" alt="BABI 코끼리 캐릭터" width="96" height="115" className="h-[115px] w-full object-contain max-[360px]:h-24" />
         </section>
-        {!onBack && babyId !== undefined && !summary && !missing && !error && <LoadingSkeleton variant="inline" label="리포트 요약 로딩 중" />}
-        {(onBack ? comment : summary) && <section aria-label="리포트 요약" className="mt-4 rounded-[17px] border border-[#d6d6d6] bg-white p-4 text-sm leading-6 whitespace-pre-line"><h2 className="mb-2 font-medium">리포트 요약</h2>{onBack ? comment : summary}</section>}
-        {!onBack && !summary && (missing || error || babyId === undefined) && <p role={error ? 'alert' : 'status'} className="mt-3 text-center text-xs text-[#78848f]">{babyId === undefined ? '로그인한 뒤 아기를 선택해주세요.' : missing ? '이 날짜의 리포트가 없어요.' : error}</p>}
+        {comment && <section aria-label="리포트 요약" className="mt-4 rounded-[17px] border border-[#d6d6d6] bg-white p-4 text-sm leading-6 whitespace-pre-line"><h2 className="mb-2 font-medium">리포트 요약</h2>{comment}</section>}
       </div>
       {selectedReport && <AiReportDetailModal report={selectedReport} subtitle={`${babyName} · ${period ?? date.replaceAll('-', '. ')}`} timelineLabel={period ?? date.replaceAll('-', '. ')} onClose={() => setSelectedType(null)} />}
     </main>

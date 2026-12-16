@@ -1,9 +1,11 @@
 import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
+import CareToast from "../../shared/components/CareToast";
 import { getCurrentUserId } from "../../global/api/sessionClient";
 import { Link } from "react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import FamilyJoinForm from "./FamilyJoinForm";
 import FamilyInviteModal from "./FamilyInviteModal";
+import FamilyPermissionsModal from "./FamilyPermissionsModal";
 import { createBaby, listBabies, listMembers, type Baby, type Member } from "./family-api";
 import "./FamilyAccount.css";
 
@@ -29,12 +31,12 @@ function FamilyFormHeading({ title, description }: { title: string; description:
 }
 
 const roleLabels: Record<string, string> = {
-  OWNER: "소유자", GUARDIAN: "보호자", PARENT: "부모", CAREGIVER: "돌봄 보호자", VIEWER: "조회 전용",
+  OWNER: "관리자", GUARDIAN: "보호자", PARENT: "부모", CAREGIVER: "돌봄 보호자", VIEWER: "조회 전용",
 };
 
 export default function FamilyAccountManagement({ token, selectedBabyId, onBabyChange }: { token: string; selectedBabyId?: number; onBabyChange?: (id: number) => void }) {
   return (
-    <section className="mobile-my-page family-management-page flex h-full min-h-0 flex-col">
+    <section className="mobile-my-page family-management-page relative flex h-full min-h-0 flex-col">
       <header className="mobile-page-heading shrink-0">
         <Link to="/family" aria-label="마이페이지로 돌아가기" className="absolute bottom-2 left-4 grid size-11 place-items-center">
           <img src="/redesign/auth-back.svg" alt="" className="size-5" />
@@ -94,10 +96,10 @@ function ConnectedFamily({ token, selectedBabyId, onBabyChange }: { token: strin
   return (
     <main className="family-view h-full overflow-y-auto pb-6" data-input-scroll-container>
       {error || !selectedBaby ? (
-        <div className="px-[30px] pt-8">
+        <div className="px-[30px]">
           {error ? (
             <p role="alert" className="mt-5">{error} <button className="underline" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>다시 시도</button></p>
-          ) : <LoadingSkeleton variant="list" label="아기 목록 로딩 중" />}
+          ) : <FamilyMembersSkeleton label="아기 목록 로딩 중" />}
         </div>
       ) : (
         <BabyMembers
@@ -108,6 +110,10 @@ function ConnectedFamily({ token, selectedBabyId, onBabyChange }: { token: strin
       )}
     </main>
   );
+}
+
+function FamilyMembersSkeleton({ label }: { label: string }) {
+  return <div className="family-members-skeleton"><LoadingSkeleton variant="list" label={label} /></div>;
 }
 
 function BabyRegistration({ token, onRegistered }: { token: string; onRegistered: (baby: Baby) => void }) {
@@ -158,9 +164,12 @@ function BabyMembers({ baby, token }: {
   const babyId = baby?.babyId;
   const [members, setMembers] = useState<Member[] | null>(null);
   const [addingMember, setAddingMember] = useState(false);
+  const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [inviteMessage, setInviteMessage] = useState("");
+  const [permissionsSavedCount, setPermissionsSavedCount] = useState(0);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const isOwner = members?.some((member) => member.userId === getCurrentUserId() && member.role === "OWNER");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -175,6 +184,7 @@ function BabyMembers({ baby, token }: {
 
   return (
     <>
+      {permissionsSavedCount > 0 && <CareToast key={permissionsSavedCount} message="멤버 권한을 저장했어요" tone="success" />}
       <div className="px-[30px]">
           {!token && <Link to="/login" state={{ fromFamily: true }} className="mt-4 flex h-[49px] items-center justify-center gap-[9px] rounded-[13.4px] border border-[#d7d7d7] bg-black text-[13.5px] text-white">
             <img src="/family/add.svg" alt="" />
@@ -183,7 +193,7 @@ function BabyMembers({ baby, token }: {
           {inviteMessage && <p role="status" className="mt-5 rounded-xl bg-[#edf4fb] px-3 py-2 text-xs leading-5 text-[#587797]">{inviteMessage}</p>}
           {!token ? <p className="mt-5 rounded-[13px] border border-[#d7d7d7] bg-white p-4 text-sm text-[#706d6d]">로그인하면 보호자 목록을 볼 수 있어요.</p>
             : error ? <p role="alert" className="mt-5">{error} <button className="underline" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>다시 시도</button></p>
-            : members === null ? <LoadingSkeleton variant="list" label="보호자 목록 로딩 중" />
+            : members === null ? <FamilyMembersSkeleton label="보호자 목록 로딩 중" />
             : members.length === 0 && <p className="mt-5">표시할 보호자가 없어요.</p>}
           <ul className="mt-5 divide-y divide-[#d6e1f5]" aria-label="보호자 목록">
             {members?.map((member) => (
@@ -195,6 +205,7 @@ function BabyMembers({ baby, token }: {
                   <h2 className="truncate text-base font-semibold">{member.nickname}</h2>
                   <p className="mt-0.5 text-sm text-[#526687]">{roleLabels[member.role] ?? member.role}</p>
                 </div>
+                {isOwner && member.role !== "OWNER" && <button type="button" onClick={() => setEditingMember(member)} className="ml-auto shrink-0 rounded-lg border border-[#d6e1f5] px-3 py-2 text-xs font-semibold text-[#526687]" aria-label={`${member.nickname} 권한 설정`}>권한 설정</button>}
               </li>
             ))}
           </ul>
@@ -203,6 +214,7 @@ function BabyMembers({ baby, token }: {
             멤버 추가 <span aria-hidden="true">+</span>
           </button>}
       </div>
+      {editingMember && babyId !== undefined && <FamilyPermissionsModal token={token} babyId={babyId} member={editingMember} onClose={() => setEditingMember(null)} onSaved={() => { setEditingMember(null); setPermissionsSavedCount(count => count + 1); }} />}
       {addingMember && babyId !== undefined && members?.some((member) => member.userId === getCurrentUserId() && member.role === "OWNER") && (
         <FamilyInviteModal
           babyId={babyId}

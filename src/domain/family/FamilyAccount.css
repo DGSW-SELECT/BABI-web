@@ -2,6 +2,55 @@
   padding-top: 0;
 }
 
+.family-members-skeleton {
+  margin-top: 20px;
+}
+.family-members-skeleton .loading-skeleton {
+  gap: 0;
+  padding: 0;
+}
+.family-members-skeleton .loading-skeleton-card {
+  min-height: 72px;
+  gap: 12px;
+  padding: 12px 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.family-members-skeleton .loading-skeleton-card + .loading-skeleton-card {
+  border-top: 1px solid #d6e1f5;
+}
+.family-members-skeleton .loading-skeleton-avatar {
+  width: 40px;
+  height: 40px;
+}
+
+.family-permissions-page > div > header > button svg {
+  display: none;
+}
+.family-permissions-page > div > header > button::before {
+  content: '';
+  width: 20px;
+  height: 20px;
+  background: center / contain no-repeat url('/redesign/auth-back.svg');
+}
+.family-permissions-page > div > [role='region'] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+.family-permissions-list {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+.family-permissions-list > * {
+  flex-shrink: 0;
+}
+
 .family-view button {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;

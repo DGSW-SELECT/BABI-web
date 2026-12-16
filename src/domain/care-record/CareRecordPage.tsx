@@ -1,8 +1,9 @@
-import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
+import "../../shared/components/LoadingSkeleton.css";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocation } from "react-router";
 import CareToast from "../../shared/components/CareToast";
 import Modal from "../../shared/components/Modal";
+import VoiceInputModal from "../voice-record/VoiceInputModal";
 import RecordForm from "./RecordForm";
 import { isAddableCategory, type AddableCategory } from "./record-form-options";
 import type { CareRecord, Category } from "./care-record-data";
@@ -32,6 +33,7 @@ export default function CareRecordPage({
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [records, setRecords] = useState<CareRecord[]>([]);
+  const [filter, setFilter] = useState<Category | "전체">("전체");
   const { search, state } = useLocation();
   const [dateKey, setDateKey] = useState(() => {
     const date = parseRecordDate(new URLSearchParams(search).get("date") ?? "") ?? new Date();
@@ -58,7 +60,7 @@ export default function CareRecordPage({
       day.setDate(day.getDate() - offset);
       return recordDateKey(day);
     });
-    Promise.all(dates.map(date => listCareRecords(babyId, date, controller.signal)))
+    Promise.all(dates.map(date => listCareRecords(babyId, date, controller.signal, filter)))
       .then((days) => { if (!controller.signal.aborted) setRecords(days.flat()); })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setListError(error instanceof Error ? error.message : "기록을 불러오지 못했어요.");
@@ -67,7 +69,7 @@ export default function CareRecordPage({
     return () => { controller.abort(); moreController.current?.abort(); };
     // Loaded weeks are refreshed after edits or deletions, but appending does not refetch them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [babyId, dateKey, revision]);
+  }, [babyId, dateKey, revision, filter]);
 
   async function loadMore() {
     if (!babyId || loadingMore || moreController.current) return;
@@ -83,7 +85,7 @@ export default function CareRecordPage({
       return recordDateKey(day);
     });
     try {
-      const days = await Promise.all(dates.map(date => listCareRecords(babyId, date, controller.signal)));
+      const days = await Promise.all(dates.map(date => listCareRecords(babyId, date, controller.signal, filter)));
       if (!controller.signal.aborted) {
         setRecords(previous => [...previous, ...days.flat()]);
         setLoadedWeeks(previous => previous + 1);
@@ -95,10 +97,11 @@ export default function CareRecordPage({
     }
   }
   const [saveError, setSaveError] = useState("");
-  const [filter, setFilter] = useState<Category | "전체">("전체");
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<CareRecord | null>(null);
   const [deleting, setDeleting] = useState<CareRecord | null>(null);
+  const [voiceInputId, setVoiceInputId] = useState<number | null>(null);
+  const [voiceSaved, setVoiceSaved] = useState(0);
   const [category, setCategory] = useState<AddableCategory>("수유");
   const visibleRecords = records
     .filter(
@@ -123,6 +126,7 @@ export default function CareRecordPage({
 
   return (
     <div className="record-app relative w-full" data-adding={adding || undefined}>
+      {voiceSaved > 0 && !voiceInputId && <CareToast key={`voice-${voiceSaved}`} message="음성 내용을 저장했어요" tone="success" />}
       <main aria-label={adding ? "기록 추가" : "기록관리"} className={adding ? "record-main record-add" : "record-main"}>
         {!adding && (savedCount > 0 || state?.careToast) && <CareToast key={savedCount} message={savedCount > 0 ? "육아 기록이 저장되었어요" : state.careToast} tone="success" />}
         {adding && <header className="record-header">
@@ -258,6 +262,14 @@ export default function CareRecordPage({
                     <button key={item} type="button" aria-pressed={filter === item}
                       className={filter === item ? "selected" : ""}
                       onClick={() => {
+                        if (filter === item) return;
+                        moreController.current?.abort();
+                        moreController.current = null;
+                        setLoadingMore(false);
+                        setLoadedWeeks(1);
+                        setRecords([]);
+                        setListError("");
+                        setLoading(Boolean(babyId));
                         setFilter(item);
                         scrollRef.current?.scrollTo({ top: 0 });
                       }}
@@ -275,7 +287,7 @@ export default function CareRecordPage({
               aria-label="기록 목록"
               tabIndex={0}
             >
-              {loading ? <LoadingSkeleton variant="list" label="육아 기록 로딩 중" />
+              {loading ? <RecordListSkeleton />
                 : visibleRecords.length === 0 ? (
                   babyId && !listError && <section className="record-day">
                     {dateHeading(dateKey)}
@@ -323,9 +335,10 @@ export default function CareRecordPage({
                                   <p className="record-card-author" data-author-tone={Array.from(record.authorId).reduce((sum, character) => sum + character.charCodeAt(0), 0) % 4}>
                                     {record.authorName || "보호자"}
                                   </p>
-                                  {isAddableCategory(record.category) && <div className="record-card-actions">
-                                    <button type="button" disabled={!record.editInput || pending} onClick={() => { setEditing(record); setCategory(record.category as AddableCategory); setSaveError(""); setAdding(true); }}>수정</button>
-                                    <button type="button" disabled={pending} onClick={() => { setSaveError(""); setDeleting(record); }}>삭제</button>
+                                  {(isAddableCategory(record.category) || record.voiceInputId) && <div className="record-card-actions">
+                                    {record.voiceInputId && <button type="button" disabled={pending} onClick={() => setVoiceInputId(record.voiceInputId!)}>음성 원문</button>}
+                                    {isAddableCategory(record.category) && <><button type="button" disabled={!record.editInput || pending} onClick={() => { setEditing(record); setCategory(record.category as AddableCategory); setSaveError(""); setAdding(true); }}>수정</button>
+                                    <button type="button" disabled={pending} onClick={() => { setSaveError(""); setDeleting(record); }}>삭제</button></>}
                                   </div>}
                                 </div>
                               </article>
@@ -358,6 +371,7 @@ export default function CareRecordPage({
           </>
         )}
       </main>
+      {babyId && voiceInputId !== null && <VoiceInputModal babyId={babyId} voiceInputId={voiceInputId} onClose={() => setVoiceInputId(null)} onSaved={() => { setVoiceInputId(null); setVoiceSaved(count => count + 1); }} />}
       {deleting && <Modal title="기록 삭제" closeDisabled={pending} onClose={() => { setDeleting(null); setSaveError(""); }}>
         <p className="text-sm leading-6 text-[#526687]">{deleting.category} 기록을 삭제할까요?</p>
         {saveError && <p role="alert" className="mt-3 text-sm text-red-700">{saveError}</p>}
@@ -377,4 +391,20 @@ export default function CareRecordPage({
       </Modal>}
     </div>
   );
+}
+
+function RecordListSkeleton() {
+  return <div className="record-timeline" role="status" aria-label="육아 기록 로딩 중">
+    <section className="record-day" aria-hidden="true">
+      <h2><span className="loading-skeleton-bar block h-[15px] w-20" /></h2>
+      <ul>{[0, 1, 2].map(index => <li className="record-entry" key={index}>
+        <span className="record-marker loading-skeleton-avatar" />
+        <div className="record-card record-skeleton-card">
+          <div className="flex justify-between gap-3"><span className="loading-skeleton-bar h-3 w-12" /><span className="loading-skeleton-bar h-3 w-12" /></div>
+          <span className="loading-skeleton-bar mt-2 h-4 w-24" />
+          <span className="loading-skeleton-bar mt-3 h-3 w-14" />
+        </div>
+      </li>)}</ul>
+    </section>
+  </div>;
 }

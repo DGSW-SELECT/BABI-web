@@ -4,15 +4,17 @@ import CalendarTabs from '../../global/navigation/CalendarTabs'
 import CareToast from '../../shared/components/CareToast'
 import DateField from '../../shared/components/DateField'
 import Modal from '../../shared/components/Modal'
+import '../../shared/components/LoadingSkeleton.css'
 import { formatVaccinationDate, getDayLabel, getRecommendedPeriod, getToday, getVaccinationDate, getVaccinationTitle, isValidDate } from './vaccinationData'
 import type { VaccinationRecord, VaccinationSchedule } from './vaccinationData'
 
 type VaccinationPageProps = {
   schedules: VaccinationRecord[]
   onChangeStatus: (id: number, completedDate: string | null) => Promise<void>
+  onDelete: (id: number) => Promise<void>
 }
 
-export default function VaccinationPage({ schedules, onChangeStatus }: VaccinationPageProps) {
+export default function VaccinationPage({ schedules, onChangeStatus, onDelete }: VaccinationPageProps) {
   const navigate = useNavigate()
   const { state } = useLocation()
   const [today, setToday] = useState(getToday)
@@ -72,6 +74,10 @@ export default function VaccinationPage({ schedules, onChangeStatus }: Vaccinati
       {completedCount > 0 && <CareToast key={completedCount} tone="success" message="접종 완료로 기록했어요" />}
       {selectedSchedule && <VaccinationDetail key={selectedSchedule.vaccinationScheduleId} schedule={selectedSchedule} onClose={() => setSelectedId(null)}
         onEdit={() => navigate(`/vaccination/${selectedSchedule.vaccinationScheduleId}/edit`)}
+        onDelete={async () => {
+          await onDelete(selectedSchedule.vaccinationScheduleId)
+          setSelectedId(null)
+        }}
         onChangeStatus={async date => {
           await onChangeStatus(selectedSchedule.vaccinationScheduleId, date)
           setSelectedId(null)
@@ -80,6 +86,28 @@ export default function VaccinationPage({ schedules, onChangeStatus }: Vaccinati
         }} />}
     </main>
   )
+}
+
+export function VaccinationPageSkeleton() {
+  const { state } = useLocation()
+  const completed = Boolean(state?.completed)
+  const row = (index: number) => <div key={index} className="mobile-calendar-row mobile-vaccine-row" aria-hidden="true">
+    <span className="min-w-0 flex-1"><span className="loading-skeleton-bar h-5 w-28" /><span className="loading-skeleton-bar mt-2 h-3 w-20" /></span>
+    <span className="loading-skeleton-bar h-4 w-12 shrink-0" />
+  </div>
+  return <main className="calendar-tab-page page-content-start flex h-full min-h-0 flex-col overflow-hidden">
+    <div className="mobile-calendar-inset"><CalendarTabs /></div>
+    <div className="mobile-calendar-inset min-h-0 flex-1 overflow-y-auto pb-6">
+      <div className="mobile-calendar-subtabs" aria-hidden="true"><button type="button" disabled aria-pressed={!completed}>예정</button><button type="button" disabled aria-pressed={completed}>완료</button></div>
+      <div role="status" aria-label="예방접종 로딩 중">
+        {!completed && <section className="mobile-vaccine-next"><h2>가장 가까운 접종</h2>{row(0)}</section>}
+        <section className={completed ? '' : 'mobile-calendar-separated'}>
+          <div className="mobile-calendar-title"><h2>{completed ? '완료 내역' : '예정 내역'}</h2>{!completed && <span className="loading-skeleton-avatar" aria-hidden="true" />}</div>
+          {row(1)}{row(2)}
+        </section>
+      </div>
+    </div>
+  </main>
 }
 
 function VaccinationCard({ schedule, today, onClick }: { schedule: VaccinationRecord; today: string; onClick: () => void }) {
@@ -93,11 +121,12 @@ function VaccinationCard({ schedule, today, onClick }: { schedule: VaccinationRe
   )
 }
 
-function VaccinationDetail({ schedule, onClose, onEdit, onChangeStatus }: { schedule: VaccinationRecord; onClose: () => void; onEdit: () => void; onChangeStatus: (date: string | null) => Promise<void> }) {
+function VaccinationDetail({ schedule, onClose, onEdit, onChangeStatus, onDelete }: { schedule: VaccinationRecord; onClose: () => void; onEdit: () => void; onChangeStatus: (date: string | null) => Promise<void>; onDelete: () => Promise<void> }) {
   const [completedDate, setCompletedDate] = useState(() => schedule.completedDate ?? getToday())
   const [pending, setPending] = useState(false)
   const busy = useRef(false)
   const [error, setError] = useState('')
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const appointment = 'scheduledDate' in schedule ? schedule : null
 
   function completeVaccination() {
@@ -117,6 +146,21 @@ function VaccinationDetail({ schedule, onClose, onEdit, onChangeStatus }: { sche
       await onChangeStatus(date)
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : '접종 상태를 저장하지 못했어요.')
+    } finally {
+      busy.current = false
+      setPending(false)
+    }
+  }
+
+  async function deleteRecord() {
+    if (busy.current) return
+    busy.current = true
+    setPending(true)
+    setError('')
+    try {
+      await onDelete()
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : '접종 기록을 삭제하지 못했어요.')
     } finally {
       busy.current = false
       setPending(false)
@@ -149,6 +193,13 @@ function VaccinationDetail({ schedule, onClose, onEdit, onChangeStatus }: { sche
         {schedule.completed && appointment && <button type="button" onClick={() => void saveStatus(null)}
           className="mt-4 min-h-11 w-full cursor-pointer rounded-xl border border-[#aa83ff] text-sm font-semibold text-[#7952bf]">접종 예정으로 되돌리기</button>}
       </fieldset>
+      {confirmDelete ? <div className="mt-4 rounded-xl bg-[#f4f7fc] p-3">
+        <p className="text-sm">이 접종 기록을 삭제할까요?</p>
+        <div className="mt-3 flex gap-2">
+          <button type="button" disabled={pending} onClick={() => { setConfirmDelete(false); setError('') }} className="min-h-11 flex-1 rounded-xl border border-[#aa83ff] text-sm font-semibold text-[#7952bf]">취소</button>
+          <button type="button" disabled={pending} onClick={() => void deleteRecord()} className="min-h-11 flex-1 rounded-xl bg-[#dc2626] text-sm font-semibold text-white disabled:opacity-50">{pending ? '삭제 중…' : '삭제'}</button>
+        </div>
+      </div> : <button type="button" disabled={pending} onClick={() => { setConfirmDelete(true); setError('') }} className="mt-4 min-h-11 w-full text-sm font-semibold text-red-700 disabled:opacity-50">접종 기록 삭제</button>}
       {error && <p role="alert" className="mt-2 text-xs text-red-700">{error}</p>}
     </Modal>
   )

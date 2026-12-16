@@ -1,7 +1,7 @@
 import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { getProfile, logout, updateProfile, withdrawAccount } from '../auth/authApi'
+import { getProfile, getProfilePhoto, logout, updateProfile, uploadProfilePhoto, withdrawAccount } from '../auth/authApi'
 import { getCurrentUserId } from '../../global/api/sessionClient'
 import FamilyJoinForm from '../family/FamilyJoinForm'
 import { useSession } from '../auth/useSession'
@@ -11,7 +11,7 @@ import { Link } from 'react-router'
 import Modal from '../../shared/components/Modal'
 import Button from '../../shared/components/Button'
 import DateField from '../../shared/components/DateField'
-import { getBabyAge, getToday } from './myPageData'
+import { getBabyAge, getToday, readPhotoUrl } from './myPageData'
 import type { BabyProfileInput, MyPageData } from './myPageData'
 import type { BabyInput } from '../family/familyApi'
 
@@ -35,6 +35,7 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
   const { token } = useSession()
   const accountBusy = useRef(false)
   const profileRequest = useRef<AbortController | null>(null)
+  const photoRequest = useRef<AbortController | null>(null)
   const [serverNickname, setServerNickname] = useState<string | null>(null)
   const [serverEmail, setServerEmail] = useState('')
   useEffect(() => {
@@ -49,7 +50,18 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
     }).catch(() => { /* Fall back to the family member name. */ })
     return () => controller.abort()
   }, [userId])
-  const [deviceProfile, setDeviceProfile] = useState(() => readDeviceProfile(userId))
+  const [profileState, setProfileState] = useState(() => ({ userId, profile: readDeviceProfile(userId) }))
+  const deviceProfile = profileState.userId === userId ? profileState.profile : readDeviceProfile(userId)
+  useEffect(() => {
+    const controller = new AbortController()
+    photoRequest.current = controller
+    const fallback = readDeviceProfile(userId)
+    if (userId !== null) void getProfilePhoto(controller.signal).then(async photo => {
+      const photoUrl = photo ? await readPhotoUrl(photo) : fallback.photoUrl
+      if (!controller.signal.aborted && getCurrentUserId() === userId) setProfileState({ userId, profile: { ...fallback, photoUrl } })
+    }).catch(() => { /* Keep the existing local photo if retrieval fails. */ })
+    return () => controller.abort()
+  }, [userId])
   const [accountPending, setAccountPending] = useState(false)
   const [accountError, setAccountError] = useState('')
   const [dialog, setDialog] = useState<MyPageDialog | null>(null)
@@ -66,13 +78,20 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
     setDialog(null)
   }
 
-  async function saveProfile(next: DeviceProfile) {
+  async function saveProfile(next: DeviceProfile, photoChanged: boolean) {
     if (userId === null) return
     profileRequest.current?.abort()
     const saved = next.name === serverNickname ? { nickname: next.name, userId } : await updateProfile(next.name)
     if (saved.userId !== userId || getCurrentUserId() !== userId) throw new Error('로그인 상태가 변경되었어요.')
     setServerNickname(saved.nickname)
-    setDeviceProfile({ ...next, name: saved.nickname })
+    if (photoChanged) {
+      photoRequest.current?.abort()
+      const photo = await (await fetch(next.photoUrl)).blob()
+      if (getCurrentUserId() !== userId) throw new Error('로그인 상태가 변경되었어요.')
+      await uploadProfilePhoto(photo)
+      if (getCurrentUserId() !== userId) throw new Error('로그인 상태가 변경되었어요.')
+    }
+    setProfileState({ userId, profile: { ...next, name: saved.nickname } })
     try {
       localStorage.setItem(`babi-device-profile-${userId}`, JSON.stringify({ ...next, name: saved.nickname }))
     } catch { /* The nickname has already been saved on the server. */ }
@@ -156,9 +175,9 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
         </section>
         <section aria-label="계정과 그룹 관리" className="mt-6 text-sm">
           <h2 className="text-base font-semibold">계정과 그룹 관리</h2>
-          <button type="button" className="mobile-settings-row" onClick={() => setDialog({ type: 'join' })}>초대 코드로 다른 그룹 참여</button>
           <Link to="/family/manage" className="mobile-settings-row">가족 계정 관리</Link>
-          {isAdmin && data && data.members.length > 1 && <button type="button" className={smallButtonClass} onClick={() => setDialog({ type: 'transfer' })}>관리자 이전</button>}
+          <button type="button" className="mobile-settings-row" onClick={() => setDialog({ type: 'join' })}>초대 코드로 다른 그룹 참여</button>
+          {isAdmin && data && data.members.length > 1 && <button type="button" className="mobile-settings-row" onClick={() => setDialog({ type: 'transfer' })}>관리자 이전</button>}
           {data && !isAdmin && <button type="button" className="mobile-settings-row cursor-pointer" onClick={() => setDialog({ type: 'leave' })}>그룹 나가기</button>}
           <button type="button" className="mobile-settings-row mobile-settings-row--action" disabled={accountPending} onClick={() => setDialog({ type: 'logout' })}>{accountPending ? '로그아웃 중…' : '로그아웃'}</button>
           {accountError && <p role="alert" className="text-xs text-red-700">{accountError}</p>}
@@ -206,38 +225,48 @@ function readDeviceProfile(userId: number | null): DeviceProfile {
   } catch { return { name: '', photoUrl: '' } }
 }
 
-function ProfileDialog({ initial, onClose, onSave }: { initial: DeviceProfile; onClose: () => void; onSave: (value: DeviceProfile) => Promise<void> }) {
+function ProfileDialog({ initial, onClose, onSave }: { initial: DeviceProfile; onClose: () => void; onSave: (value: DeviceProfile, photoChanged: boolean) => Promise<void> }) {
   const [name, setName] = useState(initial.name)
   const [photoUrl, setPhotoUrl] = useState(initial.photoUrl)
+  const [photoChanged, setPhotoChanged] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const saving = useRef(false)
   return <Modal title="프로필 수정" variant="sheet" onClose={() => { if (!saving.current) onClose() }}>
-    <form className="space-y-5" onSubmit={async event => {
+    <form className="space-y-4" onSubmit={async event => {
       event.preventDefault()
       if (!name.trim() || loading || saving.current) return
       saving.current = true
       setLoading(true)
       setError('')
-      try { await onSave({ name: name.trim(), photoUrl }) }
+      try { await onSave({ name: name.trim(), photoUrl }, photoChanged) }
       catch (reason) { setError(reason instanceof Error ? reason.message : '프로필을 저장하지 못했어요.') }
       finally { saving.current = false; setLoading(false) }
     }}>
-      <div className="flex flex-col items-center gap-3">
-        <Avatar name={name || '나'} photoUrl={photoUrl} />
-        <button type="button" className="text-[#405eae]" disabled={loading} onClick={() => input.current?.click()}>사진 변경</button>
+      <div className="flex flex-col items-center gap-3 pb-2">
+        <button type="button" aria-label="프로필 사진 변경" disabled={loading} onClick={() => input.current?.click()}
+          className="relative cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-[#7895bb]">
+          <Avatar name={name || '나'} photoUrl={photoUrl} />
+          <span className="absolute -right-1 -bottom-1 flex size-6 items-center justify-center rounded-full border border-[#d6e4f1] bg-white text-[#6687ad]"><EditIcon /></span>
+        </button>
         <input ref={input} type="file" accept="image/*" className="sr-only" aria-label="프로필 사진 선택" onChange={async event => {
           const file = event.currentTarget.files?.[0]
           if (!file) return
           setLoading(true); setError('')
-          try { setPhotoUrl(await readBabyPhoto(file)) } catch { setError('사진을 열지 못했어요.') }
+          try { setPhotoUrl(await readBabyPhoto(file)); setPhotoChanged(true) } catch { setError('사진을 열지 못했어요.') }
           finally { setLoading(false); if (input.current) input.current.value = '' }
         }} />
+        <div className="flex items-center gap-4 text-xs text-[#6687ad]">
+          <button type="button" disabled={loading} onClick={() => input.current?.click()}>사진 변경</button>
+        </div>
       </div>
       <label className="block text-sm font-medium">닉네임<input className={inputClass} required maxLength={50} value={name} onChange={event => setName(event.currentTarget.value)} /></label>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      <button type="submit" className="babi-primary" disabled={!name.trim() || loading}>저장하기</button>
+      <div className="grid grid-cols-[minmax(80px,1fr)_minmax(0,2fr)] gap-2 border-t border-[#eef0f2] pt-3">
+        <button type="button" onClick={onClose} disabled={loading} className="rounded-[17px] border border-[#c9d5ed] bg-white text-sm font-semibold whitespace-nowrap">취소</button>
+        <button type="submit" className="babi-primary" disabled={!name.trim() || loading}>{loading ? '저장 중…' : '저장하기'}</button>
+      </div>
     </form>
   </Modal>
 }
@@ -339,11 +368,11 @@ function AccountActionDialog({ action, data, userId, onClose, onChanged }: { act
     } catch (error) { setError(error instanceof Error ? error.message : '요청을 처리하지 못했어요.') }
     finally { busy.current = false; setPending(false) }
   }
-  return <Modal title={title} onClose={() => { if (!busy.current) onClose() }}>
+  return <Modal title={title} variant={action === 'transfer' ? 'sheet' : 'center'} className={action === 'transfer' ? 'member-invite-sheet transfer-owner-sheet' : undefined} closeDisabled={pending} onClose={() => { if (!busy.current) onClose() }}>
     <form onSubmit={submit} className="space-y-4">
       <fieldset disabled={pending} className="space-y-4">
         {action === 'transfer' ? <>
-          <label className="block text-sm">새 관리자<select required aria-label="새 관리자" className={inputClass} value={nextOwner} onChange={(event) => { setNextOwner(event.target.value); setConfirmed(false) }}>
+          <label className="block text-sm font-medium">새 관리자<select required aria-label="새 관리자" className={`${inputClass} transfer-owner-select`} value={nextOwner} onChange={(event) => { setNextOwner(event.target.value); setConfirmed(false) }}>
             <option value="">멤버를 선택해주세요</option>{data?.members.filter((member) => member.userId !== userId).map((member) => <option key={member.userId} value={member.userId}>{member.name}</option>)}
           </select></label>
           {confirmed && <p className="text-sm leading-6">이전하면 나는 일반 멤버 권한으로 변경됩니다. 계속할까요?</p>}
@@ -354,12 +383,15 @@ function AccountActionDialog({ action, data, userId, onClose, onChanged }: { act
         </>}
       </fieldset>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      {action === 'withdraw' ? <div className="flex gap-3">
+      {action === 'transfer' ? <div className="grid grid-cols-[minmax(80px,1fr)_minmax(0,2fr)] gap-2 border-t border-[#eef0f2] pt-3">
+        <button type="button" disabled={pending} onClick={onClose} className="rounded-[17px] border border-[#c9d5ed] bg-white text-sm font-semibold disabled:opacity-50">취소</button>
+        <button type="submit" disabled={pending || !nextOwner} className="babi-primary">{pending ? '처리 중…' : confirmed ? '이전 확인' : '관리자 권한 이전하기'}</button>
+      </div> : action === 'withdraw' ? <div className="flex gap-3">
         <button type="button" disabled={pending} onClick={onClose} className="min-h-11 flex-1 rounded-xl border border-[#d6e1f5] bg-white text-sm font-semibold text-[#526687] disabled:opacity-50">취소</button>
         <button type="submit" disabled={pending} className="min-h-11 flex-1 rounded-xl bg-[#dc2626] text-sm font-semibold text-white disabled:opacity-50">{pending ? '처리 중…' : '계정 영구 탈퇴'}</button>
       </div> : <div className="grid grid-cols-2 gap-2">
         <Button variant="secondary" disabled={pending} onClick={onClose}>취소</Button>
-        <Button disabled={pending} type="submit">{pending ? '처리 중…' : action === 'transfer' ? confirmed ? '이전 확인' : '관리자 권한 이전하기' : '그룹에서 나가기'}</Button>
+        <Button disabled={pending} type="submit">{pending ? '처리 중…' : '그룹에서 나가기'}</Button>
       </div>}
     </form>
   </Modal>

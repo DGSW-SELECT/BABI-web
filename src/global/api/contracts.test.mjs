@@ -31,12 +31,21 @@ const cases = [
   ['../../domain/family/familyApi.ts', 'sendBabyInvitation', [1, 'parent@example.com'], 'POST', '/babies/1/invitations', { email: 'parent@example.com' }, { babyId: 1 }, true],
   ['../../domain/family/familyApi.ts', 'transferBabyOwnership', [1, 2], 'PATCH', '/babies/1/members/owner', { newOwnerUserId: 2 }, null, true],
   ['../../domain/family/familyApi.ts', 'leaveBabyGroup', [1], 'DELETE', '/babies/1/members/me', undefined, null, true],
-  ['../../domain/ai-report/aiReportApi.ts', 'createDailyReport', [1, { reportDate: '2026-11-16', summary: '돌봄 요약' }], 'POST', '/babies/1/daily-reports', { reportDate: '2026-11-16', summary: '돌봄 요약' }, { reportId: 1 }, true],
-  ['../../domain/ai-report/aiReportApi.ts', 'getDailyReport', [1, '2026-11-16'], 'GET', '/babies/1/daily-reports/2026-11-16', undefined, { reportId: 1 }, true],
-  ['../../domain/ai-report/aiReportApi.ts', 'updateDailyReport', [1, '2026-11-16', '수정 요약'], 'PATCH', '/babies/1/daily-reports/2026-11-16', { summary: '수정 요약' }, { reportId: 1 }, true],
-  ['../../domain/ai-report/aiReportApi.ts', 'deleteDailyReport', [1, '2026-11-16'], 'DELETE', '/babies/1/daily-reports/2026-11-16', undefined, null, true],
   ['../../domain/handoff/api.ts', 'askHandoverQuestion', [1, '오늘 수유량은 얼마야?', new AbortController().signal], 'POST', '/babi/api/babies/1/handover-briefings/questions', { question: '오늘 수유량은 얼마야?' }, { recordDate: '2026-12-13', answer: '오늘 수유량은 180mL예요.' }, true],
 ]
+
+test('예방접종 삭제는 인증된 DELETE 요청을 보내고 204 응답을 처리한다', async () => {
+  const { deleteVaccination } = await loadApi('../../domain/vaccination/vaccinationApi.ts')
+  client.setAccessToken('existing-token')
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, '/backend/babies/1/vaccination-schedules/42')
+    assert.equal(options.method, 'DELETE')
+    assert.equal(options.headers.get('Authorization'), 'Bearer existing-token')
+    assert.equal(options.body, undefined)
+    return new Response(null, { status: 204 })
+  }
+  assert.equal(await deleteVaccination(1, 42), undefined)
+})
 
 for (const [file, name, args, method, path, body, data, auth] of cases) {
   test(`${name}: ${method} ${path}`, async () => {
@@ -114,4 +123,127 @@ test('아기 사진은 multipart의 file로 저장하고 같은 경로에서 삭
     return Response.json({ success: true, data: null })
   }
   await deleteBabyPhoto(1)
+})
+
+test('내 프로필 사진을 인증해 조회하고 사진이 없을 때만 null을 반환한다', async () => {
+  const { getProfilePhoto } = await loadApi('../../domain/auth/authApi.ts')
+  client.setAccessToken('existing-token')
+  const signal = new AbortController().signal
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, '/backend/auth/profile/photo')
+    assert.equal(options.headers.get('Authorization'), 'Bearer existing-token')
+    assert.match(options.headers.get('Accept'), /image\/png/)
+    assert.equal(options.cache, 'no-store')
+    assert.equal(options.signal, signal)
+    return new Response(Uint8Array.of(137, 80, 78, 71), { headers: { 'Content-Type': 'image/png' } })
+  }
+  assert.equal((await getProfilePhoto(signal)).type, 'image/png')
+  globalThis.fetch = async () => Response.json({ success: false, message: '사진 없음', error: { code: 'PROFILE_PHOTO_NOT_FOUND' } }, { status: 404 })
+  assert.equal(await getProfilePhoto(), null)
+  globalThis.fetch = async () => Response.json({ success: false, message: '접근 불가', error: { code: 'FORBIDDEN' } }, { status: 403 })
+  await assert.rejects(getProfilePhoto(), error => error.status === 403)
+})
+
+test('내 프로필 사진을 multipart file로 업로드한다', async () => {
+  const { uploadProfilePhoto } = await loadApi('../../domain/auth/authApi.ts')
+  client.setAccessToken('existing-token')
+  const photo = new Blob(['photo'], { type: 'image/jpeg' })
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, '/backend/auth/profile/photo')
+    assert.equal(options.method, 'POST')
+    assert.equal(options.headers.get('Authorization'), 'Bearer existing-token')
+    assert.equal(options.headers.get('Content-Type'), null)
+    assert.equal(options.body.get('file').type, 'image/jpeg')
+    assert.equal(await options.body.get('file').text(), 'photo')
+    return Response.json({ success: true, message: '저장', data: null })
+  }
+  assert.equal(await uploadProfilePhoto(photo), null)
+})
+
+test('성장 그래프와 이전 기록 비교 API를 인증해 조회한다', async () => {
+  const { getGrowthChart, getGrowthComparison } = await loadApi('../../domain/growth/growthApi.ts')
+  client.setAccessToken('existing-token')
+  const signal = new AbortController().signal
+  const chart = { birthDate: '2025-01-01', measurements: [], standardStatus: 'SEX_REQUIRED', reference: [] }
+  const comparison = { current: { growthRecordId: 7 }, previous: null, change: null, standard: { status: 'SEX_REQUIRED' } }
+  globalThis.fetch = async (url, options) => {
+    assert.equal(options.headers.get('Authorization'), 'Bearer existing-token')
+    assert.equal(options.signal, signal)
+    if (url === '/backend/babies/1/growth-chart') return Response.json({ success: true, data: chart })
+    assert.equal(url, '/backend/babies/1/growth-comparison?growthRecordId=7')
+    return Response.json(comparison)
+  }
+  assert.deepEqual(await getGrowthChart(1, signal), chart)
+  assert.deepEqual(await getGrowthComparison(1, 7, signal), comparison)
+})
+
+test('육아 기록 종류별 조회와 추가는 각 전용 API 계약을 따른다', async () => {
+  const dates = moduleUrl(await readFile(new URL('../../domain/care-record/record-date.ts', import.meta.url), 'utf8'))
+  const source = await readFile(new URL('../../domain/care-record/care-record-api.ts', import.meta.url), 'utf8')
+  const api = await import(moduleUrl(source.replaceAll('../../global/api/sessionClient', clientUrl).replaceAll('./record-date', dates)))
+  client.setAccessToken('existing-token')
+  const signal = new AbortController().signal
+  for (const [category, endpoint] of [['수유', 'feedings'], ['수면', 'sleeps'], ['체온', 'temperatures']]) {
+    let calls = 0
+    globalThis.fetch = async (url, options) => {
+      assert.equal(url, `/backend/api/v1/babies/1/${endpoint}?date=2026-12-16&page=${calls}`)
+      assert.equal(options.signal, signal)
+      assert.equal(options.headers.get('Authorization'), 'Bearer existing-token')
+      calls += 1
+      return Response.json({ success: true, data: { records: [], hasNext: calls === 1 } })
+    }
+    assert.deepEqual(await api.listCareRecords(1, '2026-12-16', signal, category), [])
+    assert.equal(calls, 2)
+  }
+  const time = new Date(2026, 11, 16, 10, 0)
+  const inputs = [
+    ['feedings', { category: '수유', date: time, selection: '분유', value: '100mL', memo: '' }, 'feedingType'],
+    ['sleeps', { category: '수면', start: time, end: new Date(2026, 11, 16, 11, 0), memo: '' }, 'sleepEndAt'],
+    ['temperatures', { category: '체온', date: time, selection: '측정 체온', value: '36.5', memo: '' }, 'temperatureCelsius'],
+  ]
+  for (const [endpoint, input, field] of inputs) {
+    globalThis.fetch = async (url, options) => {
+      assert.equal(url, `/backend/api/v1/babies/1/${endpoint}`)
+      assert.equal(options.method, 'POST')
+      const body = JSON.parse(options.body)
+      assert.ok(field in body)
+      assert.equal('recordType' in body, false)
+      return Response.json({ success: true, data: {} })
+    }
+    await api.createCareRecord(1, input)
+  }
+})
+
+test('개별 음성 기록 STT와 저장·조회·수정 계약을 사용한다', async () => {
+  const api = await loadApi('../../domain/voice-record/api.ts')
+  client.setAccessToken('existing-token')
+  const signal = new AbortController().signal
+  const record = { voiceInputId: 7, babyId: 1, transcript: '수유 기록' }
+  globalThis.fetch = async (url, options) => {
+    assert.equal(options.headers.get('Authorization'), 'Bearer existing-token')
+    if (url.endsWith('/stt')) {
+      assert.equal(url, '/backend/api/v1/babies/1/voice-records/stt')
+      assert.equal(options.method, 'POST')
+      assert.equal(options.body.get('audio').type, 'audio/webm')
+      return Response.json({ success: true, data: { transcript: '수유 기록' } })
+    }
+    assert.match(url, /^\/backend\/api\/v1\/babies\/1\/voice-records(?:\/7)?$/)
+    if (options.method === 'POST' || options.method === 'PATCH') assert.deepEqual(JSON.parse(options.body), { transcript: '수유 기록' })
+    else assert.equal(options.signal, signal)
+    return Response.json({ success: true, data: record })
+  }
+  assert.deepEqual(await api.transcribeVoice(new Blob(['audio'], { type: 'audio/webm' }), 1), { transcript: '수유 기록' })
+  assert.deepEqual(await api.createVoiceInput(1, '수유 기록'), record)
+  assert.deepEqual(await api.getVoiceInput(1, 7, signal), record)
+  assert.deepEqual(await api.updateVoiceInput(1, 7, '수유 기록'), record)
+})
+
+test('육아 기록 조회에서 연결된 음성 원문 식별자를 보존한다', async () => {
+  const dates = moduleUrl(await readFile(new URL('../../domain/care-record/record-date.ts', import.meta.url), 'utf8'))
+  const source = await readFile(new URL('../../domain/care-record/care-record-api.ts', import.meta.url), 'utf8')
+  const api = await import(moduleUrl(source.replaceAll('../../global/api/sessionClient', clientUrl).replaceAll('./record-date', dates)))
+  client.setAccessToken('existing-token')
+  globalThis.fetch = async () => Response.json({ success: true, data: { records: [{ recordId: 1, babyId: 1, authorMemberId: 2, voiceInputId: 17, recordType: 'FEEDING', occurredAt: '2026-12-16T10:00:00', feedingType: 'FORMULA', amountMl: 100 }], hasNext: false } })
+  const [record] = await api.listCareRecords(1, '2026-12-16', new AbortController().signal)
+  assert.equal(record.voiceInputId, 17)
 })

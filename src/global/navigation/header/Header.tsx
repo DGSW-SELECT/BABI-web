@@ -40,11 +40,10 @@ type HeaderProps = {
   notifications?: HeaderNotification[]
   onBabyChange?: (babyId: number) => void
   onHandoff?: (trigger: HTMLButtonElement) => void
-  home?: boolean
   babyLoading?: boolean
 }
 
-export default function Header({ baby, babies = [baby], notifications = [], onBabyChange, onHandoff, home = false, babyLoading = false }: HeaderProps) {
+export default function Header({ baby, babies = [baby], notifications = [], onBabyChange, onHandoff, babyLoading = false }: HeaderProps) {
   const [panel, setPanel] = useState<'notifications' | 'baby' | null>(null)
   const [readIds, setReadIds] = useState<Set<string>>(() => new Set())
   const hasUnread = notifications.some((item) => !item.isRead && !readIds.has(item.id))
@@ -58,9 +57,7 @@ export default function Header({ baby, babies = [baby], notifications = [], onBa
             <img src="/redesign/header-handoff.svg" width="23" height="23" alt="" />
           </HeaderAction>
           <HeaderAction label="알림" unread={hasUnread} onClick={() => setPanel('notifications')}><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 16V9a7 7 0 0 1 14 0v7l2 3H3ZM9 20h6a3 3 0 0 1-6 0Z" /></svg></HeaderAction>
-          <HeaderAction label="아기 정보" onClick={babyLoading ? undefined : () => setPanel('baby')}>{home ? (
-            <svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7.5" r="4" /><path d="M4 21a8 8 0 0 1 16 0H4Z" /></svg>
-          ) : <BabyIcon />}</HeaderAction>
+          <HeaderAction label="아기 정보" onClick={babyLoading ? undefined : () => setPanel('baby')}><BabyIcon /></HeaderAction>
         </div>
       </header>
       {panel === 'notifications' && <NotificationsPanel notifications={notifications} readIds={readIds}

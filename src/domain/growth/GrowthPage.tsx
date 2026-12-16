@@ -4,14 +4,32 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import CalendarTabs from '../../global/navigation/CalendarTabs'
 import { growthLabels, growthTypes } from './growthData'
 import type { GrowthRecord, GrowthType } from './growthData'
+import { getGrowthChart, type GrowthChartData } from './growthApi'
+import '../../shared/components/LoadingSkeleton.css'
 
 type GrowthPageProps = {
   records: GrowthRecord[]
+  babyId: number
 }
 
-export default function GrowthPage({ records }: GrowthPageProps) {
+export default function GrowthPage({ records, babyId }: GrowthPageProps) {
   const navigate = useNavigate()
   const [selectedType, setSelectedType] = useState<GrowthType>('height')
+  const [chart, setChart] = useState<GrowthChartData | null>(null)
+  const [chartError, setChartError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    getGrowthChart(babyId, controller.signal).then(setChart).catch((error: unknown) => {
+      if (!controller.signal.aborted) setChartError(error instanceof Error ? error.message : '그래프를 불러오지 못했어요.')
+    })
+    return () => controller.abort()
+  }, [babyId, attempt])
+
+  const chartRecords = chart?.measurements.map(item => ({
+    ...records.find(record => record.id === item.growthRecordId), id: item.growthRecordId,
+    date: item.measuredDate, height: item.heightCm ?? undefined, weight: item.weightKg ?? undefined,
+  })) ?? []
 
   const measurements = sortGrowthRecords(records).reverse().filter(record => Number.isFinite(record[selectedType]))
 
@@ -23,7 +41,9 @@ export default function GrowthPage({ records }: GrowthPageProps) {
           {growthTypes.map(type => <button key={type} type="button" aria-pressed={type === selectedType}
             onClick={() => setSelectedType(type)}>{growthLabels[type].name}</button>)}
         </div>
-        <GrowthChart key={selectedType} records={records} selectedType={selectedType} />
+        {chartError ? <p role="alert" className="py-8 text-sm">{chartError} <button type="button" className="underline" onClick={() => { setChartError(''); setAttempt(value => value + 1) }}>다시 시도</button></p>
+          : chart ? <GrowthChart key={selectedType} records={chartRecords} selectedType={selectedType} />
+          : <GrowthChartSkeleton />}
         <section className="mobile-calendar-separated">
           <div className="mobile-calendar-title">
             <h2>측정 기록</h2>
@@ -38,6 +58,32 @@ export default function GrowthPage({ records }: GrowthPageProps) {
       </div>
     </main>
   )
+}
+
+function GrowthChartSkeleton() {
+  return <div role="status" aria-label="성장 그래프 로딩 중">
+    <span aria-hidden="true" className="loading-skeleton-bar mb-1 h-3 w-7" />
+    <div aria-hidden="true" className="aspect-[320/210] w-full py-3 pl-8 pr-4">
+      <div className="flex h-full flex-col justify-between border-b border-[#dce5f7]">
+        {[0, 1, 2, 3].map(index => <span key={index} className="h-px w-full bg-[#dce5f7]" />)}
+      </div>
+    </div>
+    <span aria-hidden="true" className="loading-skeleton-bar mt-1 h-3 w-52 max-w-full" />
+  </div>
+}
+
+export function GrowthPageSkeleton() {
+  return <main className="calendar-tab-page page-content-start flex h-full min-h-0 flex-col overflow-hidden">
+    <div className="mobile-calendar-inset"><CalendarTabs /></div>
+    <div className="mobile-calendar-inset min-h-0 flex-1 overflow-y-auto pb-6">
+      <div className="mobile-calendar-subtabs" aria-hidden="true"><button type="button" disabled aria-pressed="true">키</button><button type="button" disabled aria-pressed="false">몸무게</button></div>
+      <GrowthChartSkeleton />
+      <section className="mobile-calendar-separated" role="status" aria-label="성장 기록 로딩 중">
+        <div className="mobile-calendar-title"><h2>측정 기록</h2></div>
+        {[0, 1].map(index => <div key={index} className="mobile-calendar-row" aria-hidden="true"><span className="loading-skeleton-bar h-4 w-16" /><span className="loading-skeleton-bar h-4 w-20" /></div>)}
+      </section>
+    </div>
+  </main>
 }
 
 function formatMeasurementDate(date: string) {

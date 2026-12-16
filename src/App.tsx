@@ -21,7 +21,7 @@ import AiReportHistoryPage from "./domain/ai-report/AiReportHistoryPage";
 import { login } from "./global/api/auth";
 import AuthView from "./domain/auth/AuthView";
 import WelcomeView, { SplashView } from "./domain/auth/WelcomeView";
-import GrowthPage from "./domain/growth/GrowthPage";
+import GrowthPage, { GrowthPageSkeleton } from "./domain/growth/GrowthPage";
 import CareRecordPage from "./domain/care-record/CareRecordPage";
 import CareSkeleton from "./shared/components/CareSkeleton";
 import VoiceRecordView from "./domain/voice-record/VoiceRecordView";
@@ -31,10 +31,10 @@ import GrowthForm from "./domain/growth/GrowthForm";
 import type { GrowthRecord } from "./domain/growth/growthData";
 import { createGrowthRecord } from "./domain/growth/growthApi";
 import type { GrowthDraft } from "./domain/growth/growthApi";
-import VaccinationPage from "./domain/vaccination/VaccinationPage";
+import VaccinationPage, { VaccinationPageSkeleton } from "./domain/vaccination/VaccinationPage";
 import VaccinationForm from "./domain/vaccination/VaccinationForm";
 import type { VaccinationRecord } from "./domain/vaccination/vaccinationData";
-import { createVaccination, setVaccinationCompleted, updateVaccination } from "./domain/vaccination/vaccinationApi";
+import { createVaccination, deleteVaccination, setVaccinationCompleted, updateVaccination } from "./domain/vaccination/vaccinationApi";
 import type { VaccinationDraft } from "./domain/vaccination/vaccinationApi";
 import SchedulePage from "./domain/schedule/SchedulePage";
 import { getDateKey } from "./domain/schedule/scheduleData";
@@ -259,6 +259,12 @@ function AppLayout() {
     vaccinations.refresh();
   }
 
+  async function removeVaccination(id: number) {
+    if (!activeBabyId || myPageLoading) throw new Error("아기를 먼저 선택해주세요.");
+    await deleteVaccination(activeBabyId, id);
+    vaccinations.refresh();
+  }
+
   function closeHandoff() {
     finishEditing();
     setHandoffTrigger(null);
@@ -281,7 +287,6 @@ function AppLayout() {
           babyLoading={myPageLoading}
           notifications={[]}
           onHandoff={setHandoffTrigger}
-          home={redesignCare}
         />
       </div>
       {showHomeTabs && (
@@ -342,7 +347,7 @@ function AppLayout() {
           <Route path="/schedule/new" element={<Navigate to="/schedule" replace />} />
           <Route path="/growth" element={
             <CalendarGate babyId={activeBabyId} babyLoading={myPageLoading} babyError={myPageError} label="성장 기록" data={growth}>
-              <GrowthPage key={activeBabyId} records={growth.items} />
+              <GrowthPage key={activeBabyId} babyId={activeBabyId!} records={growth.items} />
             </CalendarGate>
           } />
           <Route
@@ -357,7 +362,7 @@ function AppLayout() {
             path="/growth/:recordId"
             element={
               <CalendarGate babyId={activeBabyId} babyLoading={myPageLoading} babyError={myPageError} label="성장 기록" data={growth}>
-                <GrowthDetailPage records={growth.items} onClose={closeGrowthForm} />
+                <GrowthDetailPage babyId={activeBabyId!} records={growth.items} onClose={closeGrowthForm} />
               </CalendarGate>
             }
           />
@@ -365,8 +370,8 @@ function AppLayout() {
           <Route
             path="/vaccination"
             element={
-              <CalendarGate babyId={activeBabyId} babyLoading={myPageLoading} babyError={myPageError} label="예방접종" data={vaccinations}>
-                <VaccinationPage key={activeBabyId} schedules={vaccinations.items} onChangeStatus={changeVaccinationStatus} />
+              <CalendarGate babyId={activeBabyId} babyLoading={myPageLoading} babyError={myPageError} label="예방접종" data={vaccinations} loadingView={<VaccinationPageSkeleton />}>
+                <VaccinationPage key={activeBabyId} schedules={vaccinations.items} onChangeStatus={changeVaccinationStatus} onDelete={removeVaccination} />
               </CalendarGate>
             }
           />
@@ -429,15 +434,18 @@ function CalendarLoadError({ label, error, onRetry }: { label: string; error: st
   </div>;
 }
 
-function CalendarGate({ babyId, babyLoading, babyError, label, data, children }: {
+function CalendarGate({ babyId, babyLoading, babyError, label, data, loadingView, children }: {
   babyId?: number;
   babyLoading: boolean;
   babyError: string;
   label: string;
   data?: { loading: boolean; error: string; ready: boolean; refresh: () => void };
+  loadingView?: ReactNode;
   children: ReactNode;
 }) {
   if (babyId && !babyLoading && (!data || data.ready && !data.error)) return children;
+  if ((babyLoading || data?.loading) && loadingView) return loadingView;
+  if ((babyLoading || data?.loading) && label === "성장 기록" && data) return <GrowthPageSkeleton />;
   return <main className="calendar-tab-page page-content-start min-h-0 p-5">
     <CalendarTabs />
     {babyLoading || data?.loading ? <LoadingSkeleton variant="list" label={`${label} 로딩 중`} />
@@ -451,7 +459,7 @@ function LegacyGrowthDetail() {
   return <Navigate to={`/growth/${recordId}`} replace />;
 }
 
-function GrowthDetailPage({ records, onClose }: { records: GrowthRecord[]; onClose: () => void }) {
+function GrowthDetailPage({ babyId, records, onClose }: { babyId: number; records: GrowthRecord[]; onClose: () => void }) {
   const { recordId } = useParams();
   const record = records.find((item) => String(item.id) === recordId);
   if (!record) return <Navigate to="/growth" replace />;
@@ -459,6 +467,7 @@ function GrowthDetailPage({ records, onClose }: { records: GrowthRecord[]; onClo
     <GrowthForm
       key={record.id}
       record={record}
+      babyId={babyId}
       onClose={onClose}
     />
   );
