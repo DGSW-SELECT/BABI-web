@@ -165,6 +165,7 @@ export default function CareRecordPage({
             <div
               id="record-form-panel"
               className="record-form-scroll"
+              data-editing={editing ? "true" : undefined}
               data-input-scroll-container
               role="tabpanel"
               aria-labelledby={`record-tab-${addCategories.find((item) => item.name === category)?.icon}`}

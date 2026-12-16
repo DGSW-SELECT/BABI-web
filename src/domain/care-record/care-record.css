@@ -69,6 +69,9 @@
   padding-bottom: 20px;
   scroll-padding-block: 16px;
 }
+.record-form-scroll[data-editing="true"] {
+  padding-top: 20px;
+}
 .record-timeline {
   --timeline-axis: 41px;
   --timeline-line-width: 2px;
