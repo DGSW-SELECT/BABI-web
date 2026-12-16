@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocation } from "react-router";
 import DateTimeSheet from "../../shared/components/DateTimeSheet";
 import CareToast from "../../shared/components/CareToast";
+import Modal from "../../shared/components/Modal";
 import RecordForm from "./RecordForm";
 import { isAddableCategory, type AddableCategory } from "./record-form-options";
 import type { CareRecord, Category } from "./care-record-data";
@@ -60,6 +61,7 @@ export default function CareRecordPage({
   const [filter, setFilter] = useState<Category | "전체">("전체");
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<CareRecord | null>(null);
+  const [deleting, setDeleting] = useState<CareRecord | null>(null);
   const [category, setCategory] = useState<AddableCategory>("수유");
   const visibleRecords = records
     .filter(
@@ -108,7 +110,7 @@ export default function CareRecordPage({
         <p className="sr-only">
           {babyName ?? "아기 선택"}의 공동 기록 · 모든 보호자의 기록을 함께 조회합니다.
         </p>
-        {saveError && (
+        {saveError && !deleting && (
           <p role="alert" className="record-save-error">
             {saveError}
           </p>
@@ -287,13 +289,7 @@ export default function CareRecordPage({
                                 )}
                                 {isAddableCategory(record.category) && <div className="record-card-actions">
                                   <button type="button" disabled={!record.editInput || pending} onClick={() => { setEditing(record); setCategory(record.category as AddableCategory); setSaveError(""); setAdding(true); }}>수정</button>
-                                  <button type="button" disabled={pending} onClick={async () => {
-                                    if (!babyId || saving.current || !window.confirm("이 기록을 삭제할까요?")) return;
-                                    saving.current = true; setPending(true); setSaveError("");
-                                    try { await deleteCareRecord(babyId, record); setRecords([]); setLoading(true); setListError(""); setRevision(value => value + 1); }
-                                    catch (error) { setSaveError(error instanceof Error ? error.message : "기록을 삭제하지 못했어요."); }
-                                    finally { saving.current = false; setPending(false); }
-                                  }}>삭제</button>
+                                  <button type="button" disabled={pending} onClick={() => { setSaveError(""); setDeleting(record); }}>삭제</button>
                                 </div>}
                                 <p className="record-card-author" data-author-tone={Array.from(record.authorId).reduce((sum, character) => sum + character.charCodeAt(0), 0) % 4}>
                                   {record.authorName || "보호자"}
@@ -323,6 +319,23 @@ export default function CareRecordPage({
           </>
         )}
       </main>
+      {deleting && <Modal title="기록 삭제" closeDisabled={pending} onClose={() => { setDeleting(null); setSaveError(""); }}>
+        <p className="text-sm leading-6 text-[#526687]">{deleting.category} 기록을 삭제할까요?</p>
+        {saveError && <p role="alert" className="mt-3 text-sm text-red-700">{saveError}</p>}
+        <div className="mt-5 flex gap-3">
+          <button type="button" disabled={pending} onClick={() => { setDeleting(null); setSaveError(""); }} className="min-h-11 flex-1 rounded-xl border border-[#d6e1f5] bg-white text-sm font-semibold text-[#526687] disabled:opacity-50">취소</button>
+          <button type="button" disabled={pending} onClick={async () => {
+            if (!babyId || saving.current) return;
+            saving.current = true; setPending(true); setSaveError("");
+            try {
+              await deleteCareRecord(babyId, deleting);
+              setDeleting(null); setRecords([]); setLoading(true); setListError(""); setRevision(value => value + 1);
+            } catch (error) {
+              setSaveError(error instanceof Error ? error.message : "기록을 삭제하지 못했어요.");
+            } finally { saving.current = false; setPending(false); }
+          }} className="min-h-11 flex-1 rounded-xl bg-[#405eae] text-sm font-semibold text-white disabled:opacity-50">{pending ? "삭제 중…" : "삭제"}</button>
+        </div>
+      </Modal>}
     </div>
   );
 }
