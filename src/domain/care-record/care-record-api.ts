@@ -1,4 +1,4 @@
-import { ApiError, request } from "../../global/api/sessionClient";
+import { request } from "../../global/api/sessionClient";
 import type { CareRecord, CareRecordInput, Category } from "./care-record-data";
 import { formatRecordDate, recordDateKey } from "./record-date";
 
@@ -57,16 +57,6 @@ function recordDetails(item: ServerRecord) {
     }
   }
   return { value: item.temperatureCelsius != null ? `${item.temperatureCelsius}°C` : "", note };
-}
-
-export async function hasOlderCareRecords(babyId: number, before: string, signal: AbortSignal) {
-  try {
-    return await request<boolean>(`/api/v1/babies/${babyId}/records/has-older?${new URLSearchParams({ before })}`, { signal });
-  } catch (error) {
-    // Older deployments do not yet expose the endpoint; keep records accessible.
-    if (error instanceof ApiError && error.status === 404) return true;
-    throw error;
-  }
 }
 
 export async function listCareRecords(babyId: number, date: string, signal: AbortSignal) {
