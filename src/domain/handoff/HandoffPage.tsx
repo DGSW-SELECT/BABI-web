@@ -51,21 +51,42 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
   useEffect(() => {
     if (babyId === undefined) return
     const controller = new AbortController()
-    function handleError(failure: unknown) {
-      if (controller.signal.aborted || (failure instanceof ApiError && failure.status === 404)) return
-      setError(failure instanceof Error ? failure.message : '인수인계 정보를 불러오지 못했어요.')
+    let inFlight = false
+    async function refresh() {
+      if (inFlight || controller.signal.aborted) return
+      inFlight = true
+      const [briefingResult, memoResult] = await Promise.allSettled([
+        getLatestBriefing(babyId!, controller.signal),
+        getLatestMemo(babyId!, controller.signal),
+      ])
+      inFlight = false
+      if (controller.signal.aborted) return
+
+      if (briefingResult.status === 'fulfilled') setBriefing(briefingResult.value ?? null)
+      else if (briefingResult.reason instanceof ApiError && briefingResult.reason.status === 404) setBriefing(null)
+      if (memoResult.status === 'fulfilled') setMemo(memoResult.value?.content ?? '')
+      else if (memoResult.reason instanceof ApiError && memoResult.reason.status === 404) setMemo('')
+
+      const failure = [briefingResult, memoResult].find(
+        (result) => result.status === 'rejected' && !(result.reason instanceof ApiError && result.reason.status === 404),
+      )
+      if (failure?.status === 'rejected') {
+        setError(failure.reason instanceof Error ? failure.reason.message : '인수인계 정보를 불러오지 못했어요.')
+      } else if (!isSending) setError('')
+      setLoadedBabyId(babyId)
     }
-    const briefingRequest = getLatestBriefing(babyId, controller.signal).then((briefing) => {
-      if (!controller.signal.aborted) setBriefing(briefing ?? null)
-    }).catch(handleError)
-    const memoRequest = getLatestMemo(babyId, controller.signal).then((record) => {
-      if (!controller.signal.aborted) setMemo(record?.content ?? '')
-    }).catch(handleError)
-    void Promise.allSettled([briefingRequest, memoRequest]).then(() => {
-      if (!controller.signal.aborted) setLoadedBabyId(babyId);
-    });
-    return () => controller.abort()
-  }, [babyId])
+    function refreshIfVisible() {
+      if (document.visibilityState === 'visible') void refresh()
+    }
+    void refresh()
+    const timer = isSending ? undefined : window.setInterval(refreshIfVisible, 10_000)
+    if (!isSending) document.addEventListener('visibilitychange', refreshIfVisible)
+    return () => {
+      controller.abort()
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', refreshIfVisible)
+    }
+  }, [babyId, isSending])
 
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
