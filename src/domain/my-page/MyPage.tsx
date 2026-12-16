@@ -234,7 +234,7 @@ function ProfileDialog({ initial, onClose, onSave }: { initial: DeviceProfile; o
   const input = useRef<HTMLInputElement>(null)
   const saving = useRef(false)
   return <Modal title="프로필 수정" variant="sheet" onClose={() => { if (!saving.current) onClose() }}>
-    <form className="space-y-5" onSubmit={async event => {
+    <form className="space-y-4" onSubmit={async event => {
       event.preventDefault()
       if (!name.trim() || loading || saving.current) return
       saving.current = true
@@ -244,9 +244,12 @@ function ProfileDialog({ initial, onClose, onSave }: { initial: DeviceProfile; o
       catch (reason) { setError(reason instanceof Error ? reason.message : '프로필을 저장하지 못했어요.') }
       finally { saving.current = false; setLoading(false) }
     }}>
-      <div className="flex flex-col items-center gap-3">
-        <Avatar name={name || '나'} photoUrl={photoUrl} />
-        <button type="button" className="text-[#405eae]" disabled={loading} onClick={() => input.current?.click()}>사진 변경</button>
+      <div className="flex flex-col items-center gap-3 pb-2">
+        <button type="button" aria-label="프로필 사진 변경" disabled={loading} onClick={() => input.current?.click()}
+          className="relative cursor-pointer rounded-full focus-visible:outline-2 focus-visible:outline-[#7895bb]">
+          <Avatar name={name || '나'} photoUrl={photoUrl} />
+          <span className="absolute -right-1 -bottom-1 flex size-6 items-center justify-center rounded-full border border-[#d6e4f1] bg-white text-[#6687ad]"><EditIcon /></span>
+        </button>
         <input ref={input} type="file" accept="image/*" className="sr-only" aria-label="프로필 사진 선택" onChange={async event => {
           const file = event.currentTarget.files?.[0]
           if (!file) return
@@ -254,10 +257,16 @@ function ProfileDialog({ initial, onClose, onSave }: { initial: DeviceProfile; o
           try { setPhotoUrl(await readBabyPhoto(file)); setPhotoChanged(true) } catch { setError('사진을 열지 못했어요.') }
           finally { setLoading(false); if (input.current) input.current.value = '' }
         }} />
+        <div className="flex items-center gap-4 text-xs text-[#6687ad]">
+          <button type="button" disabled={loading} onClick={() => input.current?.click()}>사진 변경</button>
+        </div>
       </div>
       <label className="block text-sm font-medium">닉네임<input className={inputClass} required maxLength={50} value={name} onChange={event => setName(event.currentTarget.value)} /></label>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      <button type="submit" className="babi-primary" disabled={!name.trim() || loading}>저장하기</button>
+      <div className="grid grid-cols-[minmax(80px,1fr)_minmax(0,2fr)] gap-2 border-t border-[#eef0f2] pt-3">
+        <button type="button" onClick={onClose} disabled={loading} className="rounded-[17px] border border-[#c9d5ed] bg-white text-sm font-semibold whitespace-nowrap">취소</button>
+        <button type="submit" className="babi-primary" disabled={!name.trim() || loading}>{loading ? '저장 중…' : '저장하기'}</button>
+      </div>
     </form>
   </Modal>
 }
