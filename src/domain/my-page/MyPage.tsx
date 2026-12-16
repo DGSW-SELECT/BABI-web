@@ -175,8 +175,8 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
         </section>
         <section aria-label="계정과 그룹 관리" className="mt-6 text-sm">
           <h2 className="text-base font-semibold">계정과 그룹 관리</h2>
-          <button type="button" className="mobile-settings-row" onClick={() => setDialog({ type: 'join' })}>초대 코드로 다른 그룹 참여</button>
           <Link to="/family/manage" className="mobile-settings-row">가족 계정 관리</Link>
+          <button type="button" className="mobile-settings-row" onClick={() => setDialog({ type: 'join' })}>초대 코드로 다른 그룹 참여</button>
           {isAdmin && data && data.members.length > 1 && <button type="button" className="mobile-settings-row" onClick={() => setDialog({ type: 'transfer' })}>관리자 이전</button>}
           {data && !isAdmin && <button type="button" className="mobile-settings-row cursor-pointer" onClick={() => setDialog({ type: 'leave' })}>그룹 나가기</button>}
           <button type="button" className="mobile-settings-row mobile-settings-row--action" disabled={accountPending} onClick={() => setDialog({ type: 'logout' })}>{accountPending ? '로그아웃 중…' : '로그아웃'}</button>
