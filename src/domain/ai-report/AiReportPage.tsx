@@ -13,14 +13,6 @@ import Modal from '../../shared/components/Modal'
 import { aiReportCategories, aiReportDate } from './aiReportData'
 import type { AiReportItem, AiReportType } from './aiReportData'
 
-const encouragements = [
-  '보호자님, 오늘도 힘내세요!\n바비가 응원할게요 💙',
-  '오늘도 사랑으로 함께해 주셔서 고마워요 💙',
-  '보호자님, 지금도 충분히 잘하고 계세요!',
-  '잠시 쉬어 가도 괜찮아요. 바비가 응원해요!',
-  '아이와 함께한 오늘도 정말 수고 많으셨어요!'
-]
-
 function sleepMinutes(record: CareRecord): number | null {
   const candidates = [record.value, ...(record.note?.split(' · ').slice(1, 2) ?? [])]
   for (const candidate of candidates) {
@@ -146,7 +138,6 @@ function ReportChart({ metric, days }: { metric: Metric; days: { date: Date; rec
 
 function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: string }) {
   const [date, setDate] = useState(() => new Date())
-  const [encouragement] = useState(() => encouragements[Math.floor(Math.random() * encouragements.length)])
   const [picker, setPicker] = useState(false)
   const [tab, setTab] = useState<ReportTab>('all')
   const [data, setData] = useState<{ key: string; records: Record<string, CareRecord[]>; status: string }>({ key: '', records: {}, status: '' })
@@ -188,7 +179,6 @@ function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: stri
               : <p className="app-empty">이 날짜에 남긴 기록이 없어요.</p>}
             <Link to={`/care-record?date=${selected}`}>{label} 기록 모두 보기</Link>
           </section>
-          <section className="daily-report-ai" aria-label="BABI의 한마디"><h2>BABI의 한마디</h2><p>{encouragement}</p></section>
           <ReportSummary key={key} babyId={babyId} date={selected} />
         </> : <>
           <section className="daily-report-card">
@@ -301,7 +291,6 @@ export default function AiReportPage(props: AiReportPageProps) {
 }
 
 function ArchivedReportPage({ items = [], babyName = '아기', date = aiReportDate, comment = '', period, onBack, babyId }: AiReportPageProps = {}) {
-  const [encouragement] = useState(() => encouragements[Math.floor(Math.random() * encouragements.length)])
   const [careRecords, setCareRecords] = useState<CareRecord[]>([])
   const [recordsStatus, setRecordsStatus] = useState('')
   const [summary, setSummary] = useState('')
@@ -347,13 +336,6 @@ function ArchivedReportPage({ items = [], babyName = '아기', date = aiReportDa
           {!onBack && babyId !== undefined && !recordsStatus && <LoadingSkeleton label="리포트 기록 로딩 중" />}
           {(onBack || babyId === undefined || recordsStatus) && displayedItems.map((report) => <AiReportCard key={report.type} report={report} onClick={() => setSelectedType(report.type)} />)}
         </div>
-        <section aria-label="BABI의 한마디" className="mt-7 grid min-h-[145px] grid-cols-[minmax(0,1fr)_96px] items-center gap-4 rounded-[17px] border border-[#d6d6d6] bg-white px-4 py-4 max-[360px]:grid-cols-[minmax(0,1fr)_76px] max-[360px]:gap-3 max-[360px]:px-3">
-          <div className="min-w-0">
-            <h2 className="text-center text-base leading-6 font-medium text-[#399fff] max-[360px]:text-sm">BABI의 한마디</h2>
-            <p className="relative mt-2 rounded-[32px] bg-[#f7f8f9] px-3 py-2 text-center text-xs leading-6 whitespace-pre-line break-keep after:absolute after:top-1/2 after:-right-2 after:-translate-y-1/2 after:border-y-[7px] after:border-l-[12px] after:border-y-transparent after:border-l-[#f7f8f9] max-[360px]:px-2 max-[360px]:text-[11px] max-[360px]:leading-5">{encouragement}</p>
-          </div>
-          <img src="/ai-report-mascot.svg" alt="BABI 코끼리 캐릭터" width="96" height="115" className="h-[115px] w-full object-contain max-[360px]:h-24" />
-        </section>
         {!onBack && babyId !== undefined && !summary && !missing && !error && <LoadingSkeleton variant="inline" label="리포트 요약 로딩 중" />}
         {(onBack ? comment : summary) && <section aria-label="리포트 요약" className="mt-4 rounded-[17px] border border-[#d6d6d6] bg-white p-4 text-sm leading-6 whitespace-pre-line"><h2 className="mb-2 font-medium">리포트 요약</h2>{onBack ? comment : summary}</section>}
         {!onBack && !summary && (missing || error || babyId === undefined) && <p role={error ? 'alert' : 'status'} className="mt-3 text-center text-xs text-[#78848f]">{babyId === undefined ? '로그인한 뒤 아기를 선택해주세요.' : missing ? '이 날짜의 리포트가 없어요.' : error}</p>}
