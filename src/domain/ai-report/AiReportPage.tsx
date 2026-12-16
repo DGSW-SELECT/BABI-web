@@ -173,7 +173,7 @@ function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: stri
     <div className="mobile-tabs" aria-label="리포트 항목">{reportTabs.map(item =>
       <button type="button" key={item.key} aria-pressed={tab === item.key} onClick={() => setTab(item.key)}>{item.label}</button>)}</div>
     {babyId === undefined ? <p className="app-empty">아기를 선택하면 리포트를 확인할 수 있어요.</p>
-      : !current ? <LoadingSkeleton label="육아 리포트 로딩 중" /> : <>
+      : !current ? <DailyReportSkeleton tab={tab} /> : <>
         {data.status && <p className="app-empty" role="status">{data.status}</p>}
         {tab === 'all' ? <>
           <section className="daily-report-card">
@@ -203,6 +203,27 @@ function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: stri
       </>}
     {picker && <DateTimeSheet title="리포트 날짜 선택" value={date} onClose={() => setPicker(false)} onSelect={value => { setDate(value); setPicker(false) }} />}
   </main>
+}
+
+function DailyReportSkeleton({ tab }: { tab: ReportTab }) {
+  return <div role="status" aria-label="육아 리포트 로딩 중">
+    <section className="daily-report-card" aria-hidden="true">
+      <span className="loading-skeleton-bar h-5 w-20" />
+      {tab === 'all' ? <div className="mt-4 space-y-4">{[0, 1, 2].map(index => <div key={index} className="flex justify-between gap-4">
+        <span className="loading-skeleton-bar h-4 w-16" /><span className="loading-skeleton-bar h-5 w-20" />
+      </div>)}</div> : <div className="daily-stat-grid">{[0, 1].map(index => <div key={index}>
+        <span className="loading-skeleton-bar h-3 w-24 max-w-full" /><span className="loading-skeleton-bar mt-2 h-6 w-20 max-w-full" />
+      </div>)}</div>}
+    </section>
+    {tab === 'all' ? <>
+      <section className="daily-report-records" aria-hidden="true">
+        <span className="loading-skeleton-bar h-5 w-28" />
+        <ul>{[0, 1, 2].map(index => <li key={index}><div className="flex-1"><span className="loading-skeleton-bar h-3 w-12" /><span className="loading-skeleton-bar mt-2 h-4 w-28" /></div><span className="loading-skeleton-bar h-3 w-12" /></li>)}</ul>
+        <span className="loading-skeleton-bar h-4 w-32" />
+      </section>
+      <section className="daily-report-ai" aria-hidden="true"><span className="loading-skeleton-bar h-5 w-24" /><span className="loading-skeleton-bar mt-3 h-4 w-full" /><span className="loading-skeleton-bar mt-2 h-4 w-3/4" /></section>
+    </> : <section className="daily-chart" aria-hidden="true"><span className="loading-skeleton-bar h-5 w-28" /><span className="loading-skeleton-bar mt-4 h-40 w-full rounded-xl" /></section>}
+  </div>
 }
 
 type AiReportPageProps = {
