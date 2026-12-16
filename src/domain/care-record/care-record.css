@@ -371,6 +371,8 @@
 .record-marker[data-category="체온"] { background: #e3f2e6; }
 .record-category-tabs:not(.record-filters) img { width: 24px; height: 24px; object-fit: contain; }
 
-.record-card-actions { display: flex; justify-content: flex-end; gap: 12px; }
+.record-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.record-card .record-card-footer .record-card-author { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.record-card-actions { flex-shrink: 0; display: flex; justify-content: flex-end; gap: 12px; }
 .record-card-actions button { color: #66738a; font-size: 13px; padding: 6px; }
 .record-card-actions button:disabled { opacity: .45; }
