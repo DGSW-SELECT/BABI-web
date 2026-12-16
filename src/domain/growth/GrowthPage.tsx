@@ -6,6 +6,8 @@ import { growthLabels, growthTypes } from './growthData'
 import type { GrowthRecord, GrowthType } from './growthData'
 import { getGrowthChart, type GrowthChartData } from './growthApi'
 import '../../shared/components/LoadingSkeleton.css'
+import { ACCESS_DENIED_MESSAGE } from '../../global/api/sessionClient'
+import PermissionDenied from '../../shared/components/PermissionDenied'
 
 type GrowthPageProps = {
   records: GrowthRecord[]
@@ -41,7 +43,7 @@ export default function GrowthPage({ records, babyId }: GrowthPageProps) {
           {growthTypes.map(type => <button key={type} type="button" aria-pressed={type === selectedType}
             onClick={() => setSelectedType(type)}>{growthLabels[type].name}</button>)}
         </div>
-        {chartError ? <p role="alert" className="py-8 text-sm">{chartError} <button type="button" className="underline" onClick={() => { setChartError(''); setAttempt(value => value + 1) }}>다시 시도</button></p>
+        {chartError === ACCESS_DENIED_MESSAGE ? <PermissionDenied /> : chartError ? <p role="alert" className="py-8 text-sm">{chartError} <button type="button" className="underline" onClick={() => { setChartError(''); setAttempt(value => value + 1) }}>다시 시도</button></p>
           : chart ? <GrowthChart key={selectedType} records={chartRecords} selectedType={selectedType} />
           : <GrowthChartSkeleton />}
         <section className="mobile-calendar-separated">
@@ -63,12 +65,17 @@ export default function GrowthPage({ records, babyId }: GrowthPageProps) {
 function GrowthChartSkeleton() {
   return <div role="status" aria-label="성장 그래프 로딩 중">
     <span aria-hidden="true" className="loading-skeleton-bar mb-1 h-3 w-7" />
-    <div aria-hidden="true" className="aspect-[320/210] w-full py-3 pl-8 pr-4">
-      <div className="flex h-full flex-col justify-between border-b border-[#dce5f7]">
-        {[0, 1, 2, 3].map(index => <span key={index} className="h-px w-full bg-[#dce5f7]" />)}
+    <div aria-hidden="true" className="aspect-[320/210] w-full py-3 pr-4">
+      <div className="flex h-full flex-col justify-between">
+        {[0, 1, 2, 3].map(index => <div key={index} className="flex items-center gap-2">
+          <span className="loading-skeleton-bar h-2.5 w-6 shrink-0" />
+          <span className="h-px flex-1 bg-[#dce5f7]" />
+        </div>)}
       </div>
     </div>
-    <span aria-hidden="true" className="loading-skeleton-bar mt-1 h-3 w-52 max-w-full" />
+    <div aria-hidden="true" className="flex justify-between pl-10 pr-4">
+      {[0, 1, 2, 3].map(index => <span key={index} className="loading-skeleton-bar h-2.5 w-9" />)}
+    </div>
   </div>
 }
 

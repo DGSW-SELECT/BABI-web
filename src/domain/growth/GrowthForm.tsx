@@ -1,3 +1,5 @@
+import { ACTION_DENIED_MESSAGE, ACCESS_DENIED_MESSAGE } from '../../global/api/sessionClient'
+import PermissionDenied from '../../shared/components/PermissionDenied'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ApiError } from '../../global/api/sessionClient'
@@ -112,7 +114,7 @@ export default function GrowthForm({ record, babyId, onSave, onClose }: GrowthFo
           <textarea id={`${formId}-memo`} value={memo} rows={2} maxLength={255} placeholder="특이사항을 입력해 주세요" onChange={(event) => setMemo(event.target.value)}
             className="block h-16 w-full resize-none rounded-2xl border border-[#d6d6d6] px-3 py-2 text-base outline-none placeholder:text-[#92979d] focus:outline-2 focus:outline-[#63c980]" />
           </fieldset>
-          {saveError && <p role="alert" className="mt-3 text-red-700">{saveError}</p>}
+          {saveError && saveError !== ACTION_DENIED_MESSAGE && <p role="alert" className="mt-3 text-red-700">{saveError}</p>}
         </form>}
         {record && babyId !== undefined && <GrowthComparisonPanel babyId={babyId} recordId={record.id} />}
       </div>
@@ -135,7 +137,7 @@ function GrowthComparisonPanel({ babyId, recordId }: { babyId: number; recordId:
   const difference = (value: number | null | undefined, unit: string) => value == null ? '비교할 측정값 없음' : `${value > 0 ? '+' : ''}${Number(value.toFixed(2))} ${unit}`
   return <section className="mt-4 rounded-[23px] bg-white px-5 py-4 shadow-[var(--app-shadow)]" aria-label="이전 기록 비교">
     <h2 className="font-bold">이전 기록과 비교</h2>
-    {error ? <p role="alert" className="mt-3">{error} <button type="button" className="underline" onClick={() => { setError(''); setAttempt(value => value + 1) }}>다시 시도</button></p>
+    {error === ACCESS_DENIED_MESSAGE ? <PermissionDenied /> : error ? <p role="alert" className="mt-3">{error} <button type="button" className="underline" onClick={() => { setError(''); setAttempt(value => value + 1) }}>다시 시도</button></p>
       : !data ? <LoadingSkeleton variant="inline" label="비교 기록 로딩 중" />
       : !data.previous ? <p className="mt-3 text-[#74848e]">비교할 이전 기록이 없어요.</p>
       : <><p className="mt-3 text-[#74848e]">이전 측정일 {data.previous.measuredDate} · {data.change?.days}일 전</p>

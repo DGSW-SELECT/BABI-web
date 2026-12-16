@@ -9,6 +9,8 @@ import type { CareRecord } from '../care-record/care-record-data'
 import Modal from '../../shared/components/Modal'
 import { aiReportCategories, aiReportDate } from './aiReportData'
 import type { AiReportItem, AiReportType } from './aiReportData'
+import { ApiError, ACCESS_DENIED_MESSAGE } from '../../global/api/sessionClient'
+import PermissionDenied from '../../shared/components/PermissionDenied'
 
 const encouragements = [
   '보호자님, 오늘도 힘내세요!\n바비가 응원할게요 💙',
@@ -161,13 +163,15 @@ function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: stri
       results.forEach((result, i) => {
         if (result.status === 'fulfilled') records[keys[i]] = result.value
       })
-      setData({key, records, status: results.some(r => r.status === 'rejected') ? '일부 기록을 불러오지 못했어요.' : ''})
+      const denied = results.every(r => r.status === 'rejected' && r.reason instanceof ApiError && r.reason.status === 403)
+      setData({key, records, status: denied ? ACCESS_DENIED_MESSAGE : results.some(r => r.status === 'rejected') ? '일부 기록을 불러오지 못했어요.' : ''})
     })
     return () => controller.abort()
   }, [babyId, key, selected])
   const records = data.key === key ? (data.records[selected] ?? []) : []
   const current = data.key === key
   const label = displayDate(date)
+  if (current && data.status === ACCESS_DENIED_MESSAGE) return <main className="daily-report"><PermissionDenied /></main>
   return <main className="daily-report" aria-label={`${babyName} 육아 리포트`}>
     <header className="daily-report-header"><h1>육아 리포트</h1><button type="button" onClick={() => setPicker(true)} aria-expanded={picker} aria-haspopup="dialog" aria-label={`${label} 리포트 날짜 선택`}><span>{label}</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="m4.5 6.25 3.5 3.5 3.5-3.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg></button></header>
     <div className="mobile-tabs" aria-label="리포트 항목">{reportTabs.map(item =>

@@ -1,4 +1,7 @@
 export const BASE_URL = (import.meta.env.VITE_PROFILE_API_URL?.trim() || '/backend').replace(/\/+$/, '')
+export const ACCESS_DENIED_MESSAGE = '이 내용을 볼 수 있는 권한이 없어요. 가족 그룹 관리자에게 권한을 확인해주세요.'
+export const ACTION_DENIED_MESSAGE = '이 작업을 수행할 권한이 없어요. 가족 그룹 관리자에게 권한을 확인해주세요.'
+export const PERMISSION_DENIED_EVENT = 'babi:permission-denied'
 export type ApiErrorDetail = { field: string; reason: string }
 
 export type ApiResponse<T> = {
@@ -102,6 +105,13 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     return request<T>(path, { ...init, headers: retryHeaders, auth, retryAuth: false, responseFormat, unwrapped })
   }
   if (response.status === 401 && auth && !retryAuth && requestToken === accessToken) clearAccessToken()
+  if (response.status === 403 && auth) {
+    const isRead = !init.method || ['GET', 'HEAD'].includes(init.method.toUpperCase())
+    if (!isRead && typeof window !== 'undefined') window.dispatchEvent(new Event(PERMISSION_DENIED_EVENT))
+    let errorInfo: { code?: string; error?: { code?: string; details?: ApiErrorDetail[] } } = {}
+    try { errorInfo = await response.json() } catch { /* 권한 오류는 응답 형식과 관계없이 안내한다. */ }
+    throw new ApiError(isRead ? ACCESS_DENIED_MESSAGE : ACTION_DENIED_MESSAGE, 403, errorInfo?.error?.code || errorInfo?.code || 'FORBIDDEN', errorInfo?.error?.details)
+  }
   const contentType = response.headers.get('Content-Type')?.toLowerCase()
   if (responseFormat === 'png' && response.ok) {
     if (contentType?.split(';', 1)[0].trim() !== 'image/png') {

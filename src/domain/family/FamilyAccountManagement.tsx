@@ -1,6 +1,7 @@
 import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
 import CareToast from "../../shared/components/CareToast";
-import { getCurrentUserId } from "../../global/api/sessionClient";
+import { ACCESS_DENIED_MESSAGE, ACTION_DENIED_MESSAGE, getCurrentUserId } from "../../global/api/sessionClient";
+import PermissionDenied from "../../shared/components/PermissionDenied";
 import { Link } from "react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import FamilyJoinForm from "./FamilyJoinForm";
@@ -97,7 +98,7 @@ function ConnectedFamily({ token, selectedBabyId, onBabyChange }: { token: strin
     <main className="family-view h-full overflow-y-auto pb-6" data-input-scroll-container>
       {error || !selectedBaby ? (
         <div className="px-[30px]">
-          {error ? (
+          {error === ACCESS_DENIED_MESSAGE ? <PermissionDenied /> : error ? (
             <p role="alert" className="mt-5">{error} <button className="underline" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>다시 시도</button></p>
           ) : <FamilyMembersSkeleton label="아기 목록 로딩 중" />}
         </div>
@@ -149,7 +150,7 @@ function BabyRegistration({ token, onRegistered }: { token: string; onRegistered
       <label className={formLabel}>생년월일
         <input className={formInput} name="birthDate" type="date" required />
       </label>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && error !== ACTION_DENIED_MESSAGE && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <button className={formButton} disabled={pending} type="submit">
         {pending ? "등록 중…" : "아기 등록"}
       </button>
@@ -192,7 +193,7 @@ function BabyMembers({ baby, token }: {
           </Link>}
           {inviteMessage && <p role="status" className="mt-5 rounded-xl bg-[#edf4fb] px-3 py-2 text-xs leading-5 text-[#587797]">{inviteMessage}</p>}
           {!token ? <p className="mt-5 rounded-[13px] border border-[#d7d7d7] bg-white p-4 text-sm text-[#706d6d]">로그인하면 보호자 목록을 볼 수 있어요.</p>
-            : error ? <p role="alert" className="mt-5">{error} <button className="underline" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>다시 시도</button></p>
+            : error === ACCESS_DENIED_MESSAGE ? <PermissionDenied /> : error ? <p role="alert" className="mt-5">{error} <button className="underline" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>다시 시도</button></p>
             : members === null ? <FamilyMembersSkeleton label="보호자 목록 로딩 중" />
             : members.length === 0 && <p className="mt-5">표시할 보호자가 없어요.</p>}
           <ul className="mt-5 divide-y divide-[#d6e1f5]" aria-label="보호자 목록">

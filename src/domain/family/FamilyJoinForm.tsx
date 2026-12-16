@@ -1,3 +1,4 @@
+import { ACTION_DENIED_MESSAGE } from '../../global/api/sessionClient'
 import { useRef, useState, type FormEvent } from "react";
 import { acceptInvitation, checkInvitation, type Baby } from "./family-api";
 
@@ -60,7 +61,7 @@ export default function FamilyJoinForm({ token, onJoined, initialCode = "", expa
           />
         </label>
         {checked && <p role="status">{checked.name}의 보호자로 참여할 수 있어요.</p>}
-        {error && <p role="alert" className="text-red-700">{error}</p>}
+        {error && error !== ACTION_DENIED_MESSAGE && <p role="alert" className="text-red-700">{error}</p>}
         <button type="submit" disabled={pending || (sheet && !validCode)} className={sheet ? "babi-primary" : "w-full rounded-[10px] bg-[#111] py-3 text-white disabled:opacity-60"}>
           {pending ? "처리 중…" : checked ? "초대 수락" : "코드 확인"}
         </button>

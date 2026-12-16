@@ -1,21 +1,50 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import HandoffPage from './HandoffPage'
+import { ApiError } from '../../global/api/sessionClient'
+import { getLatestBriefing, getLatestMemo } from './api'
 
 type HandoffDialogProps = {
   trigger: HTMLButtonElement
   babyId?: number
   onClose: () => void
   onDelivered: () => void
+  onDenied: () => void
   height: number
   offsetTop: number
 }
 
-export default function HandoffDialog({ trigger, babyId, onClose, onDelivered, height, offsetTop }: HandoffDialogProps) {
+export default function HandoffDialog({ trigger, babyId, onClose, onDelivered, onDenied, height, offsetTop }: HandoffDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [mode, setMode] = useState<'check' | 'send' | null>(null)
   const titleId = useId()
   const [closing, setClosing] = useState(false)
+  const [checking, setChecking] = useState(false)
+  const checkRef = useRef<AbortController | null>(null)
+
+  useEffect(() => () => checkRef.current?.abort(), [])
+
+  async function openMode(next: 'check' | 'send') {
+    if (checking) return
+    if (babyId === undefined) { setMode(next); return }
+    const controller = new AbortController()
+    checkRef.current = controller
+    setChecking(true)
+    try {
+      const results = await Promise.allSettled([
+        getLatestBriefing(babyId, controller.signal),
+        getLatestMemo(babyId, controller.signal),
+      ])
+      if (controller.signal.aborted) return
+      if (results.some(result => result.status === 'rejected' && result.reason instanceof ApiError && result.reason.status === 403)) {
+        onDenied()
+        return
+      }
+      setMode(next)
+    } finally {
+      if (!controller.signal.aborted) { checkRef.current = null; setChecking(false) }
+    }
+  }
 
   function dismiss() {
     if (closing) return
@@ -64,8 +93,8 @@ export default function HandoffDialog({ trigger, babyId, onClose, onDelivered, h
             className="absolute top-1 right-1 flex size-8 cursor-pointer items-center justify-center rounded-full text-lg text-[#68777e] hover:bg-[#f3f6f7] focus-visible:outline-2 focus-visible:outline-[#399fff]">×</button>
         </div>
         <div className="grid grid-cols-2 divide-x divide-[#dce5f7] border-t border-[#dce5f7] text-xs text-[#405eae]">
-          <button type="button" onClick={() => setMode('check')} className="min-h-11 cursor-pointer px-2 hover:bg-[#f2f7ff] focus-visible:bg-[#eaf3ff] focus-visible:outline-none">인수할 정보 확인하기</button>
-          <button type="button" onClick={() => setMode('send')} className="min-h-11 cursor-pointer px-2 hover:bg-[#f2f7ff] focus-visible:bg-[#eaf3ff] focus-visible:outline-none">인계할 정보 전달하기</button>
+          <button type="button" disabled={checking} onClick={() => void openMode('check')} className="min-h-11 cursor-pointer px-2 hover:bg-[#f2f7ff] focus-visible:bg-[#eaf3ff] focus-visible:outline-none disabled:opacity-60">인수할 정보 확인하기</button>
+          <button type="button" disabled={checking} onClick={() => void openMode('send')} className="min-h-11 cursor-pointer px-2 hover:bg-[#f2f7ff] focus-visible:bg-[#eaf3ff] focus-visible:outline-none disabled:opacity-60">인계할 정보 전달하기</button>
         </div>
       </>}
     </dialog>

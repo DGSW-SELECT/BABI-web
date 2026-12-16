@@ -324,6 +324,11 @@
 .mobile-handoff-brand { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; color: var(--app-blue); font-size: 13px; font-weight: 710; }
 .mobile-handoff-brand img { width: 29px; height: 24px; object-fit: contain; }
 .mobile-handoff-page section { background: #e2eaf9; }
+.mobile-handoff-page .handoff-summary { background: #fff; color: var(--app-ink); }
+.handoff-summary-title { border-color: var(--app-border); }
+.mobile-handoff-toolbar form { box-shadow: 0 3px 12px #314f9c0d; }
+.mobile-handoff-toolbar button[type="submit"] { border-radius: 50%; background: #edf3ff; color: var(--app-blue); }
+.mobile-handoff-toolbar button[type="submit"]:disabled { background: #f1f4fa; color: #a7b5ce; }
 .mobile-form > div:last-child { padding-inline: 30px; }
 .mobile-form label { color: var(--app-ink); }
 .mobile-date-field, .mobile-unit-field { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 45px; padding: 8px 12px; border: 1px solid var(--app-border); border-radius: 12px; background: var(--app-field); text-align: left; font-size: 15px; }
@@ -514,4 +519,7 @@ input, textarea, select, [contenteditable="true"] { resize: none; }
 
 [data-home-mode] .babi-screen--voice-idle { touch-action: pan-y pinch-zoom; }
 
-.transfer-owner-sheet .transfer-owner-select { background-color: var(--app-field); border-color: var(--app-border); border-radius: 14px; color: var(--app-ink); font-size: 15px; }
+.transfer-owner-field { position: relative; display: block; margin-top: 8px; }
+.transfer-owner-sheet .transfer-owner-select { appearance: none; display: block; width: 100%; min-height: 52px; padding: 0 46px 0 16px; border: 1px solid #d6e1f5; border-radius: 14px; background: #f5f8ff; color: var(--app-ink); font-size: 15px; font-weight: 500; cursor: pointer; }
+.transfer-owner-sheet .transfer-owner-select:focus-visible { outline: 2px solid #7895bb; outline-offset: 2px; }
+.transfer-owner-field svg { position: absolute; right: 15px; top: 50%; transform: translateY(-50%); color: #526da8; pointer-events: none; }

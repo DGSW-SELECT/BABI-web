@@ -133,6 +133,7 @@
 .care-skeleton-line { display: flex; align-items: center; gap: 12px; }
 .care-skeleton-actions { margin-top: auto; padding-top: 26px; display: grid; gap: 10px; }
 .care-toast { pointer-events: none; position: absolute; z-index: 3; top: 10px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90%; border-radius: 28px; padding: 10px 14px; background: #fff; color: #233150; font-size: 13px; box-shadow: 0 5px 15px #43568522; }
+[data-babi-layout] > .care-toast { top: max(10px, env(safe-area-inset-top)); }
 .care-toast span { display: inline-grid; place-items: center; width: 24px; height: 24px; margin-right: 8px; border-radius: 50%; background: #405caa; color: #fff; }
 @keyframes care-shimmer { from { background-position: 110% center; } to { background-position: -110% center; } }
 @media (prefers-reduced-motion: reduce) { .care-placeholder { animation: none; } }

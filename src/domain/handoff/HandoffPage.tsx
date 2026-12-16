@@ -2,7 +2,8 @@ import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { handoffRecords } from './handoffData'
-import { ApiError } from '../../global/api/sessionClient'
+import { ACCESS_DENIED_MESSAGE, ACTION_DENIED_MESSAGE, ApiError } from '../../global/api/sessionClient'
+import PermissionDenied from '../../shared/components/PermissionDenied'
 import { askHandoverQuestion, createBriefing, createMemo, getLatestBriefing, getLatestMemo } from './api'
 import type { HandoffMessage } from './handoffData'
 import type { HandoverBriefing } from './api'
@@ -22,6 +23,7 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
   const [note, setNote] = useState('')
   const [briefing, setBriefing] = useState<HandoverBriefing | null>(null)
   const [memo, setMemo] = useState('')
+  const visibleMemo = memo.trim() === '[테스트] 인수인계 메모 전달 확인입니다.' ? '' : memo
   const [error, setError] = useState('')
   const [pendingQuestion, setPendingQuestion] = useState('')
   const [questionError, setQuestionError] = useState('')
@@ -51,21 +53,42 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
   useEffect(() => {
     if (babyId === undefined) return
     const controller = new AbortController()
-    function handleError(failure: unknown) {
-      if (controller.signal.aborted || (failure instanceof ApiError && failure.status === 404)) return
-      setError(failure instanceof Error ? failure.message : '인수인계 정보를 불러오지 못했어요.')
+    let inFlight = false
+    async function refresh() {
+      if (inFlight || controller.signal.aborted) return
+      inFlight = true
+      const [briefingResult, memoResult] = await Promise.allSettled([
+        getLatestBriefing(babyId!, controller.signal),
+        getLatestMemo(babyId!, controller.signal),
+      ])
+      inFlight = false
+      if (controller.signal.aborted) return
+
+      if (briefingResult.status === 'fulfilled') setBriefing(briefingResult.value ?? null)
+      else if (briefingResult.reason instanceof ApiError && briefingResult.reason.status === 404) setBriefing(null)
+      if (memoResult.status === 'fulfilled') setMemo(memoResult.value?.content ?? '')
+      else if (memoResult.reason instanceof ApiError && memoResult.reason.status === 404) setMemo('')
+
+      const failure = [briefingResult, memoResult].find(
+        (result) => result.status === 'rejected' && !(result.reason instanceof ApiError && result.reason.status === 404),
+      )
+      if (failure?.status === 'rejected') {
+        setError(failure.reason instanceof Error ? failure.reason.message : '인수인계 정보를 불러오지 못했어요.')
+      } else if (!isSending) setError('')
+      setLoadedBabyId(babyId)
     }
-    const briefingRequest = getLatestBriefing(babyId, controller.signal).then((briefing) => {
-      if (!controller.signal.aborted) setBriefing(briefing ?? null)
-    }).catch(handleError)
-    const memoRequest = getLatestMemo(babyId, controller.signal).then((record) => {
-      if (!controller.signal.aborted) setMemo(record?.content ?? '')
-    }).catch(handleError)
-    void Promise.allSettled([briefingRequest, memoRequest]).then(() => {
-      if (!controller.signal.aborted) setLoadedBabyId(babyId);
-    });
-    return () => controller.abort()
-  }, [babyId])
+    function refreshIfVisible() {
+      if (document.visibilityState === 'visible') void refresh()
+    }
+    void refresh()
+    const timer = isSending ? undefined : window.setInterval(refreshIfVisible, 10_000)
+    if (!isSending) document.addEventListener('visibilitychange', refreshIfVisible)
+    return () => {
+      controller.abort()
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', refreshIfVisible)
+    }
+  }, [babyId, isSending])
 
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -143,15 +166,17 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
 
   const conversation = (
     <div role="log" aria-label="인수인계 대화" aria-relevant="additions" className={isSending ? 'space-y-5' : 'mt-5 space-y-5 empty:hidden'}>
-      {isSending && <ChatMessage message={{ sender: 'babi', texts: ['다음 보호자에게 남길 내용을 추가해주세요.'] }} />}
+      {isSending && <ChatMessage message={{ sender: 'babi', texts: ['오늘도 아이를 돌보느라 고생 많으셨어요.', '다음 보호자에게 알려줄 일이나 특이사항을 적어 주세요.'] }} />}
       {messages.map((message, index) => <ChatMessage key={index} message={message} />)}
       {pendingQuestion && <>
         <ChatMessage message={{ sender: 'me', texts: [pendingQuestion] }} />
         <p role="status" className="text-sm text-[#526685]">바비가 답변을 준비하고 있어요…</p>
       </>}
-      {questionError && <p role="alert" className="text-sm text-[#526685]">{questionError}</p>}
+      {questionError && questionError !== ACTION_DENIED_MESSAGE && <p role="alert" className="text-sm text-[#526685]">{questionError}</p>}
     </div>
   )
+
+  if (error === ACCESS_DENIED_MESSAGE) return <main className="mobile-handoff-page h-full"><PermissionDenied onClose={onClose} /></main>
 
   return (
     <main className="mobile-handoff-page flex h-full min-h-0 flex-col overflow-hidden bg-[#f7f8f9] text-[#121212]" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
@@ -166,34 +191,30 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
         <div className="mobile-handoff-brand"><img src="/ai-report-mascot.svg" alt="" /> BABI</div>
         {loading ? <LoadingSkeleton variant="list" label="인수인계 정보 로딩 중" /> : <>
         {isSending ? conversation : <div className="space-y-5">
-          <ChatMessage message={{ sender: 'babi', texts: ['가장 최근에 저장된 돌봄 내용을 전달드릴게요.'] }} />
+          <ChatMessage message={{ sender: 'babi', texts: [briefing || visibleMemo ? '남겨주신 돌봄 내용을 정리했어요.' : '아직 전달받은 돌봄 내용이 없어요.'] }} />
           {!hasStructuredSummary && summaryLines.length > 0 && <ChatMessage message={{ sender: 'babi', texts: summaryLines.map((line) => line.replace(/^오늘\s*\((\d{4}-\d{2}-\d{2})\)/, briefing?.briefingDate || '$1')) }} />}
         </div>}
-        {!isSending && memo && <section aria-label="이번 돌봄에서 챙길 것" className="mt-4 px-4 py-3 text-sm leading-6 whitespace-pre-wrap break-keep">
-          <h2 className="mb-1 font-semibold">이번 돌봄에서 챙길 것</h2>
-          {memo}
-        </section>}
-        {(isSending || hasStructuredSummary) && <section aria-label={isSending ? '다음 보호자에게 남길 내용' : '전달받은 돌봄 요약'} className="mt-6 rounded-xl bg-[#eceefa] p-3">
-          <h2 className="mb-3 flex items-center gap-2 text-xs font-medium text-[#625bd1]">
-            <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#d9d4ff] text-[#292449]">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V2h6v2M9 9h6M9 13h6M9 17h6" /></svg>
-            </span>
-            {isSending ? '전달할 내용' : briefing?.briefingDate ? briefing.briefingDate + ' 돌봄 내용' : '돌봄 내용'}
+        {(isSending || hasStructuredSummary) && <section aria-label={isSending ? '다음 보호자에게 남길 내용' : '전달받은 돌봄 요약'} className="handoff-summary mt-5 p-4">
+          <h2 className="handoff-summary-title mb-3 border-b pb-3 text-[15px] font-bold">
+            {isSending ? '전달할 내용' : briefing?.briefingDate === new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }) ? '오늘 육아 내용' : briefing?.briefingDate ? briefing.briefingDate + ' 육아 내용' : '육아 내용'}
           </h2>
-          {isSending ? <div className="rounded-xl bg-white px-4 py-3 text-xs leading-5 whitespace-pre-wrap break-keep wrap-anywhere">
+          {isSending ? <div className="text-sm leading-6 whitespace-pre-wrap break-keep wrap-anywhere">
             <p>{note || '다음 보호자에게 전할 특이사항을 입력해주세요.'}</p>
           </div> : <>
-            <div className="grid grid-cols-2 gap-2 rounded-xl bg-white p-2">
-              {handoffRecords.map((record) => <article key={record.type} className={`min-w-0 rounded-xl border p-2 ${recordStyles[record.type]}`}>
-                <h3 className="flex flex-wrap items-center gap-1 text-[11px] font-medium">
-                  <CareIcon type={record.type} /><span>{record.name}</span>
-                </h3>
-                <p className="mt-2 break-keep wrap-anywhere whitespace-pre-line text-[11px] leading-4 text-[#68727b]">{cardSummaryLines.find((line) => line.startsWith(record.name + ':') || line.startsWith(record.name + '：'))?.slice(record.name.length + 1).trim().replaceAll(', ', '\n') || '요약에 항목 없음'}</p>
+            <div className="grid grid-cols-2 gap-2">
+              {handoffRecords.map((record) => <article key={record.type} className="min-w-0 rounded-2xl bg-[#f3f6fc] px-3 py-3">
+                <h3 className="text-sm font-semibold text-[#1e2d49]">{record.name}</h3>
+                <p className="mt-2 break-keep wrap-anywhere whitespace-pre-line text-sm leading-6 text-[#526685]">{cardSummaryLines.find((line) => line.startsWith(record.name + ':') || line.startsWith(record.name + '：'))?.slice(record.name.length + 1).trim().replaceAll(', ', '\n') || '요약에 항목 없음'}</p>
               </article>)}
             </div>
           </>}
         </section>}
-        {error && <p role="alert" className="mt-3 text-xs">{error}</p>}
+        {!isSending && visibleMemo && <section aria-label="이번 돌봄에서 챙길 것" className="mt-3 px-4 py-3 text-sm leading-6 whitespace-pre-wrap break-keep">
+          <h2 className="mb-1 font-semibold">이번 돌봄에서 챙길 것</h2>
+          {visibleMemo}
+        </section>}
+        {!isSending && (briefing || visibleMemo) && <div className="mt-3"><ChatMessage message={{ sender: 'babi', texts: ['추가로 궁금한 내용이 있으신가요?'] }} /></div>}
+        {error && error !== ACTION_DENIED_MESSAGE && <p role="alert" className="mt-3 text-xs">{error}</p>}
         </>}
         {!isSending && conversation}
       </div>
@@ -228,23 +249,5 @@ function ChatMessage({ message }: { message: HandoffMessage }) {
           className="rounded-2xl px-3.5 py-3 text-[15px] leading-5 whitespace-pre-wrap break-keep wrap-anywhere">{text}</p>)}
       </div>
     </div>
-  )
-}
-
-const recordStyles = {
-  sleep: 'border-[#b8a3ff] bg-[#f7f3ff] text-[#8b6ed2]',
-  feeding: 'border-[#8fc8ff] bg-[#f0f7ff] text-[#3c92d6]',
-  temperature: 'border-[#8dd5a1] bg-[#f0f9f3] text-[#429c60]',
-  crying: 'border-[#ffc2ac] bg-[#fff5f0] text-[#d68c6d]',
-}
-
-function CareIcon({ type }: { type: keyof typeof recordStyles }) {
-  return (
-    <svg width="20" height="20" viewBox="0 0 36 36" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {type === 'sleep' && <path d="M18 3A15 15 0 1 0 33 19 12 12 0 0 1 18 3Z" />}
-      {type === 'feeding' && <g transform="rotate(43 18 18)"><path d="M15 8V5a3 3 0 0 1 6 0v3M13 8h10v5H13zM13 13h10l2 3v14a3 3 0 0 1-3 3h-8a3 3 0 0 1-3-3V16zM11 21h5M11 27h5" /></g>}
-      {type === 'temperature' && <><path d="M13 7a5 5 0 0 1 10 0v12a10 10 0 1 1-10 0ZM18 10v13" /><circle cx="18" cy="27" r="5" /></>}
-      {type === 'crying' && <><circle cx="18" cy="18" r="15" /><path d="M9 16v4M14 11v14M19 14v8M24 10v16M29 15v6" /></>}
-    </svg>
   )
 }
