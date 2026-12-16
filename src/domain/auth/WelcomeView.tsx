@@ -14,7 +14,7 @@ export function Brand({ tagline = false }: { tagline?: boolean }) {
 }
 
 export function SplashView() {
-  return <main className="auth-redesign auth-redesign--splash"><Brand tagline /></main>;
+  return <main className="auth-redesign auth-redesign--splash"><Brand /></main>;
 }
 
 export default function WelcomeView() {
