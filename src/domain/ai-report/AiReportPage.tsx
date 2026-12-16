@@ -1,11 +1,10 @@
 import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
 import DateTimeSheet from '../../shared/components/DateTimeSheet'
 import { displayDate } from '../../shared/components/date-time-labels'
 import { parseRecordDate } from '../care-record/record-date'
 import { ApiError } from '../../global/api/sessionClient'
-import { createDailyReport, deleteDailyReport, getDailyReport, updateDailyReport } from './aiReportApi'
+import { createDailyReport, deleteDailyReport, generateDailyReport, getDailyReport, updateDailyReport } from './aiReportApi'
 import type { DailyReport } from './aiReportApi'
 import { listCareRecords, recordDateKey } from '../care-record/care-record-api'
 import type { CareRecord } from '../care-record/care-record-data'
@@ -174,11 +173,6 @@ function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: stri
             <h2>돌봄 요약</h2>
             <dl>{metricOrder.map(metric => <div key={metric}><dt>{metrics[metric].summary}</dt><dd>{metricLabel(dailyMetric(records, metric), metric)}</dd></div>)}</dl>
           </section>
-          <section className="daily-report-records"><h2>이날의 돌봄 기록</h2>
-            {records.length ? <ul>{[...records].sort((a,b) => Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,3).map(record => <li key={record.id}><div><small>{record.category}</small><p>{record.value || record.note || record.title}</p></div><span>{record.time}</span></li>)}</ul>
-              : <p className="app-empty">이 날짜에 남긴 기록이 없어요.</p>}
-            <Link to={`/care-record?date=${selected}`}>{label} 기록 모두 보기</Link>
-          </section>
           <ReportSummary key={key} babyId={babyId} date={selected} />
         </> : <>
           <section className="daily-report-card">
@@ -209,17 +203,30 @@ function ReportSummary({ babyId, date }: { babyId: number; date: string }) {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [pending, setPending] = useState(false)
   const busy = useRef(false)
+  const requestInFlight = useRef<Promise<DailyReport> | null>(null)
 
   useEffect(() => {
     let active = true
-    void getDailyReport(babyId, date).then(value => {
+    if (!requestInFlight.current) {
+      requestInFlight.current = getDailyReport(babyId, date).catch(async (failure: unknown) => {
+        if (!(failure instanceof ApiError && failure.status === 404 && failure.code === 'DAILY_REPORT_NOT_FOUND')) throw failure
+        try {
+          return await generateDailyReport(babyId, date)
+        } catch (generationFailure) {
+          if (generationFailure instanceof ApiError && generationFailure.status === 409 && generationFailure.code === 'DAILY_REPORT_ALREADY_EXISTS') return getDailyReport(babyId, date)
+          throw generationFailure
+        }
+      })
+    }
+    const request = requestInFlight.current
+    void request.then(value => {
       if (active) { setReport(value); setError(''); setLoading(false) }
     }).catch((failure: unknown) => {
       if (!active) return
-      if (failure instanceof ApiError && failure.status === 404 && failure.code === 'DAILY_REPORT_NOT_FOUND') {
-        setReport(null); setError('')
-      } else setError(failure instanceof Error ? failure.message : '리포트를 불러오지 못했어요.')
+      setError(failure instanceof Error ? failure.message : '리포트를 불러오지 못했어요.')
       setLoading(false)
+    }).finally(() => {
+      if (requestInFlight.current === request) requestInFlight.current = null
     })
     return () => { active = false }
   }, [babyId, date, revision])
@@ -241,9 +248,9 @@ function ReportSummary({ babyId, date }: { babyId: number; date: string }) {
     }
   }
 
-  if (loading) return <LoadingSkeleton label="리포트 요약 로딩 중" />
-  return <section className="daily-report-ai" aria-label="리포트 요약">
-    <h2>리포트 요약</h2>
+  return <section className="daily-report-card mt-7" aria-label="바비의 리포트">
+    <h2>바비의 리포트</h2>
+    {loading ? <LoadingSkeleton label="리포트 생성 중" /> : <>
     {report ? <>
       {report.status === 'PENDING' ? <p>리포트를 생성하고 있어요. 잠시 후 다시 확인해주세요.</p> : <p className="whitespace-pre-wrap wrap-anywhere">{report.summary}</p>}
       {report.status !== 'PENDING' && <div className="mt-3 flex gap-3">
@@ -273,6 +280,7 @@ function ReportSummary({ babyId, date }: { babyId: number; date: string }) {
         <button type="button" disabled={pending} onClick={() => void run(async () => { await deleteDailyReport(babyId, date); return null })} className="min-h-11 flex-1 rounded-xl bg-[#dc2626] text-sm font-semibold text-white disabled:opacity-50">{pending ? '삭제 중…' : '삭제'}</button>
       </div>
     </Modal>}
+    </>}
   </section>
 }
 
