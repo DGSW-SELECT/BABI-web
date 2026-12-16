@@ -1,7 +1,6 @@
 import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocation } from "react-router";
-import DateTimeSheet from "../../shared/components/DateTimeSheet";
 import CareToast from "../../shared/components/CareToast";
 import Modal from "../../shared/components/Modal";
 import RecordForm from "./RecordForm";
@@ -38,7 +37,9 @@ export default function CareRecordPage({
     const date = parseRecordDate(new URLSearchParams(search).get("date") ?? "") ?? new Date();
     return recordDateKey(date);
   });
-  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [loadedWeeks, setLoadedWeeks] = useState(1);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const moreController = useRef<AbortController | null>(null);
   const [savedCount, setSavedCount] = useState(0);
   const [revision, setRevision] = useState(0);
   const [listError, setListError] = useState("");
@@ -51,7 +52,8 @@ export default function CareRecordPage({
     const controller = new AbortController();
     const anchor = parseRecordDate(dateKey);
     if (!anchor) return;
-    const dates = Array.from({ length: 7 }, (_, offset) => {
+    moreController.current?.abort();
+    const dates = Array.from({ length: loadedWeeks * 7 }, (_, offset) => {
       const day = new Date(anchor);
       day.setDate(day.getDate() - offset);
       return recordDateKey(day);
@@ -62,8 +64,36 @@ export default function CareRecordPage({
         if (!controller.signal.aborted) setListError(error instanceof Error ? error.message : "기록을 불러오지 못했어요.");
       })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
+    return () => { controller.abort(); moreController.current?.abort(); };
+    // Loaded weeks are refreshed after edits or deletions, but appending does not refetch them.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [babyId, dateKey, revision]);
+
+  async function loadMore() {
+    if (!babyId || loadingMore || moreController.current) return;
+    const anchor = parseRecordDate(dateKey);
+    if (!anchor) return;
+    const controller = new AbortController();
+    moreController.current = controller;
+    setLoadingMore(true);
+    setListError("");
+    const dates = Array.from({ length: 7 }, (_, offset) => {
+      const day = new Date(anchor);
+      day.setDate(day.getDate() - loadedWeeks * 7 - offset);
+      return recordDateKey(day);
+    });
+    try {
+      const days = await Promise.all(dates.map(date => listCareRecords(babyId, date, controller.signal)));
+      if (!controller.signal.aborted) {
+        setRecords(previous => [...previous, ...days.flat()]);
+        setLoadedWeeks(previous => previous + 1);
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) setListError(error instanceof Error ? error.message : "이전 기록을 불러오지 못했어요.");
+    } finally {
+      if (moreController.current === controller) { moreController.current = null; setLoadingMore(false); }
+    }
+  }
   const [saveError, setSaveError] = useState("");
   const [filter, setFilter] = useState<Category | "전체">("전체");
   const [adding, setAdding] = useState(false);
@@ -88,8 +118,7 @@ export default function CareRecordPage({
   function dateHeading(date: string) {
     const day = parseRecordDate(date);
     const label = day ? day.toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "long" }) : date;
-    return <h2><button type="button" className="record-date-heading" aria-label={`조회 날짜 선택, ${label}`} aria-haspopup="dialog"
-      onClick={() => setShowDatePicker(true)}>{label}</button></h2>;
+    return <h2>{label}</h2>;
   }
 
   return (
@@ -193,6 +222,7 @@ export default function CareRecordPage({
                         if (editing) await updateCareRecord(babyId, editing, input);
                         else await createCareRecord(babyId, input);
                         setDateKey(recordDateKey(input.category === "수면" ? input.start : input.date));
+                        setLoadedWeeks(1);
                         setRecords([]);
                         setLoading(true);
                         setListError("");
@@ -216,12 +246,6 @@ export default function CareRecordPage({
           </>
         ) : (
           <>
-            {showDatePicker && <DateTimeSheet title="기록 날짜 선택" value={parseRecordDate(dateKey) ?? new Date()} onClose={() => setShowDatePicker(false)} onSelect={(date) => {
-              const key = recordDateKey(date);
-              setShowDatePicker(false);
-              if (key === dateKey) return;
-              setRecords([]); setListError(""); setLoading(Boolean(babyId)); setDateKey(key);
-            }} />}
             {!babyId && <p role="status">로그인하고 아기를 등록하거나 선택해주세요.</p>}
             {listError && <p role="alert">{listError}</p>}
             <nav
@@ -256,7 +280,7 @@ export default function CareRecordPage({
                   babyId && !listError && <section className="record-day">
                     {dateHeading(dateKey)}
                     <p className="record-empty" role="status">
-                      {filter === "전체" ? "선택한 날짜까지 최근 7일간 기록이 없어요." : `선택한 날짜까지 최근 7일간 ${filter} 기록이 없어요.`}
+                      {filter === "전체" ? "조회한 기간에 기록이 없어요." : `조회한 기간에 ${filter} 기록이 없어요.`}
                     </p>
                   </section>
                 ) : <div className="record-timeline">
@@ -312,6 +336,11 @@ export default function CareRecordPage({
                     )
                   );
                 })}
+              </div>}
+              {babyId && !loading && <div className="record-more-wrap">
+                <button type="button" className="record-more-button" disabled={loadingMore} onClick={loadMore}>
+                  {loadingMore ? "불러오는 중…" : "이전 기록 더 보기"}
+                </button>
               </div>}
             </div>
             <button

@@ -82,7 +82,7 @@
   flex: 1 0 auto;
   align-content: start;
   gap: 36px;
-  padding-bottom: 100px;
+  padding-bottom: 20px;
   /* Extend the rail through the final spacing and to the bottom of short lists. */
   background-image: linear-gradient(#c5ccd4, #c5ccd4);
   background-position: calc(
@@ -389,3 +389,7 @@
   width: 2px;
   background: #a9bcdf;
 }
+
+.record-more-wrap { display: flex; justify-content: center; padding: 12px 0 100px; }
+.record-more-button { min-height: 44px; padding: 0 22px; border: 1px solid #d6e1f5; border-radius: 14px; background: white; color: #526687; font-size: 14px; font-weight: 600; }
+.record-more-button:disabled { opacity: .55; }
