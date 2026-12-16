@@ -5,13 +5,21 @@ import DateTimeSheet from '../../shared/components/DateTimeSheet'
 import { displayDate } from '../../shared/components/date-time-labels'
 import { parseRecordDate } from '../care-record/record-date'
 import { ApiError } from '../../global/api/sessionClient'
-import { createDailyReport, deleteDailyReport, generateDailyReport, getDailyReport, updateDailyReport } from './aiReportApi'
+import { createDailyReport, deleteDailyReport, getDailyReport, updateDailyReport } from './aiReportApi'
 import type { DailyReport } from './aiReportApi'
 import { listCareRecords, recordDateKey } from '../care-record/care-record-api'
 import type { CareRecord } from '../care-record/care-record-data'
 import Modal from '../../shared/components/Modal'
 import { aiReportCategories, aiReportDate } from './aiReportData'
 import type { AiReportItem, AiReportType } from './aiReportData'
+
+const encouragements = [
+  '보호자님, 오늘도 힘내세요!\n바비가 응원할게요 💙',
+  '오늘도 사랑으로 함께해 주셔서 고마워요 💙',
+  '보호자님, 지금도 충분히 잘하고 계세요!',
+  '잠시 쉬어 가도 괜찮아요. 바비가 응원해요!',
+  '아이와 함께한 오늘도 정말 수고 많으셨어요!'
+]
 
 function sleepMinutes(record: CareRecord): number | null {
   const candidates = [record.value, ...(record.note?.split(' · ').slice(1, 2) ?? [])]
@@ -88,6 +96,7 @@ const metrics: Record<Metric, { label: string; summary: string; chart: string; u
   feeding: { label: '수유', summary: '수유량', chart: '일별 수유량', unit: 'mL' },
   temperature: { label: '체온', summary: '평균 체온', chart: '일별 평균 체온', unit: '°C' },
 }
+const metricOrder: Metric[] = ['sleep', 'feeding', 'temperature']
 
 function dailyMetric(records: CareRecord[], metric: Metric): number | null {
   const label = metrics[metric].label
@@ -102,25 +111,6 @@ function metricLabel(value: number | null, metric: Metric) {
   if (value === null) return '—'
   if (metric === 'sleep') return formatMinutes(Math.round(value))
   return metric === 'temperature' ? `${value.toFixed(1)} °C` : `${Math.round(value)} mL`
-}
-
-function comparisonLines(days: CareRecord[][]) {
-  return (['sleep', 'feeding', 'temperature'] as const).flatMap(metric => {
-    const completeValue = (records: CareRecord[]) => {
-      const entries = records.filter(record => record.category === metrics[metric].label)
-      if (!entries.length || entries.some(record => metric === 'sleep' ? sleepMinutes(record) === null : !Number.isFinite(numericValue(record)))) return null
-      return dailyMetric(records, metric)
-    }
-    const current = completeValue(days.at(-1) ?? [])
-    const previous = days.slice(0, -1).map(completeValue).filter((value): value is number => value !== null)
-    if (current === null || previous.length < 2) return []
-    const average = previous.reduce((sum, value) => sum + value, 0) / previous.length
-    const difference = current - average
-    const rounded = metric === 'temperature' ? Math.round(Math.abs(difference) * 10) / 10 : Math.round(Math.abs(difference))
-    const direction = metric === 'temperature' ? (difference > 0 ? '높아요' : '낮아요') : (difference > 0 ? '많아요' : '적어요')
-    const comparison = rounded === 0 ? '평균과 비슷해요' : `평균보다 ${metricLabel(rounded, metric)} ${direction}`
-    return [`${metrics[metric].summary}은 이전 6일 중 기록이 있는 ${previous.length}일의 ${comparison}.`]
-  })
 }
 
 function ReportChart({ metric, days }: { metric: Metric; days: { date: Date; records?: CareRecord[] }[] }) {
@@ -156,6 +146,7 @@ function ReportChart({ metric, days }: { metric: Metric; days: { date: Date; rec
 
 function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: string }) {
   const [date, setDate] = useState(() => new Date())
+  const [encouragement] = useState(() => encouragements[Math.floor(Math.random() * encouragements.length)])
   const [picker, setPicker] = useState(false)
   const [tab, setTab] = useState<ReportTab>('all')
   const [data, setData] = useState<{ key: string; records: Record<string, CareRecord[]>; status: string }>({ key: '', records: {}, status: '' })
@@ -188,12 +179,17 @@ function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: stri
       : !current ? <LoadingSkeleton label="육아 리포트 로딩 중" /> : <>
         {data.status && <p className="app-empty" role="status">{data.status}</p>}
         {tab === 'all' ? <>
-          <ReportSummary key={key} babyId={babyId} date={selected} comparisons={data.status ? null : comparisonLines(days.map(day => data.records[recordDateKey(day)] ?? []))} />
+          <section className="daily-report-card">
+            <h2>돌봄 요약</h2>
+            <dl>{metricOrder.map(metric => <div key={metric}><dt>{metrics[metric].summary}</dt><dd>{metricLabel(dailyMetric(records, metric), metric)}</dd></div>)}</dl>
+          </section>
           <section className="daily-report-records"><h2>이날의 돌봄 기록</h2>
             {records.length ? <ul>{[...records].sort((a,b) => Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,3).map(record => <li key={record.id}><div><small>{record.category}</small><p>{record.value || record.note || record.title}</p></div><span>{record.time}</span></li>)}</ul>
               : <p className="app-empty">이 날짜에 남긴 기록이 없어요.</p>}
             <Link to={`/care-record?date=${selected}`}>{label} 기록 모두 보기</Link>
           </section>
+          <section className="daily-report-ai" aria-label="BABI의 한마디"><h2>BABI의 한마디</h2><p>{encouragement}</p></section>
+          <ReportSummary key={key} babyId={babyId} date={selected} />
         </> : <>
           <section className="daily-report-card">
             <h2>{metrics[tab].label} 요약</h2>
@@ -213,7 +209,7 @@ function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: stri
   </main>
 }
 
-function ReportSummary({ babyId, date, comparisons }: { babyId: number; date: string; comparisons: string[] | null }) {
+function ReportSummary({ babyId, date }: { babyId: number; date: string }) {
   const [report, setReport] = useState<DailyReport | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -223,30 +219,17 @@ function ReportSummary({ babyId, date, comparisons }: { babyId: number; date: st
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [pending, setPending] = useState(false)
   const busy = useRef(false)
-  const requestInFlight = useRef<Promise<DailyReport> | null>(null)
 
   useEffect(() => {
     let active = true
-    if (!requestInFlight.current) {
-      requestInFlight.current = getDailyReport(babyId, date).catch(async (failure: unknown) => {
-        if (!(failure instanceof ApiError && failure.status === 404 && failure.code === 'DAILY_REPORT_NOT_FOUND')) throw failure
-        try {
-          return await generateDailyReport(babyId, date)
-        } catch (generationFailure) {
-          if (generationFailure instanceof ApiError && generationFailure.status === 409 && generationFailure.code === 'DAILY_REPORT_ALREADY_EXISTS') return getDailyReport(babyId, date)
-          throw generationFailure
-        }
-      })
-    }
-    const request = requestInFlight.current
-    void request.then(value => {
+    void getDailyReport(babyId, date).then(value => {
       if (active) { setReport(value); setError(''); setLoading(false) }
     }).catch((failure: unknown) => {
       if (!active) return
-      setError(failure instanceof Error ? failure.message : '리포트를 불러오지 못했어요.')
+      if (failure instanceof ApiError && failure.status === 404 && failure.code === 'DAILY_REPORT_NOT_FOUND') {
+        setReport(null); setError('')
+      } else setError(failure instanceof Error ? failure.message : '리포트를 불러오지 못했어요.')
       setLoading(false)
-    }).finally(() => {
-      if (requestInFlight.current === request) requestInFlight.current = null
     })
     return () => { active = false }
   }, [babyId, date, revision])
@@ -268,17 +251,11 @@ function ReportSummary({ babyId, date, comparisons }: { babyId: number; date: st
     }
   }
 
-  return <section className="daily-report-card" aria-label="바비의 리포트">
-    <h2>바비의 리포트</h2>
-    {loading ? <LoadingSkeleton label="리포트 생성 중" /> : <>
+  if (loading) return <LoadingSkeleton label="리포트 요약 로딩 중" />
+  return <section className="daily-report-ai" aria-label="리포트 요약">
+    <h2>리포트 요약</h2>
     {report ? <>
       {report.status === 'PENDING' ? <p>리포트를 생성하고 있어요. 잠시 후 다시 확인해주세요.</p> : <p className="whitespace-pre-wrap wrap-anywhere">{report.summary}</p>}
-      {report.status !== 'PENDING' && <div className="mt-4 border-t border-[#d7e3f7] pt-3 text-sm leading-6">
-        <h3 className="font-semibold">최근 기록과 비교</h3>
-        {comparisons === null ? <p>일부 기록을 불러오지 못해 비교할 수 없어요.</p>
-          : comparisons.length ? comparisons.map(line => <p key={line}>{line}</p>)
-            : <p>비교할 수 있는 기록이 충분하지 않아요.</p>}
-      </div>}
       {report.status !== 'PENDING' && <div className="mt-3 flex gap-3">
         <button type="button" disabled={pending} onClick={() => { setDraft(report.summary); setEditor(true); setError('') }} className="text-sm font-semibold text-[#405eae]">수정</button>
         <button type="button" disabled={pending} onClick={() => { setConfirmDelete(true); setError('') }} className="text-sm font-semibold text-red-700">삭제</button>
@@ -306,7 +283,6 @@ function ReportSummary({ babyId, date, comparisons }: { babyId: number; date: st
         <button type="button" disabled={pending} onClick={() => void run(async () => { await deleteDailyReport(babyId, date); return null })} className="min-h-11 flex-1 rounded-xl bg-[#dc2626] text-sm font-semibold text-white disabled:opacity-50">{pending ? '삭제 중…' : '삭제'}</button>
       </div>
     </Modal>}
-    </>}
   </section>
 }
 
@@ -325,6 +301,7 @@ export default function AiReportPage(props: AiReportPageProps) {
 }
 
 function ArchivedReportPage({ items = [], babyName = '아기', date = aiReportDate, comment = '', period, onBack, babyId }: AiReportPageProps = {}) {
+  const [encouragement] = useState(() => encouragements[Math.floor(Math.random() * encouragements.length)])
   const [careRecords, setCareRecords] = useState<CareRecord[]>([])
   const [recordsStatus, setRecordsStatus] = useState('')
   const [summary, setSummary] = useState('')
@@ -370,6 +347,13 @@ function ArchivedReportPage({ items = [], babyName = '아기', date = aiReportDa
           {!onBack && babyId !== undefined && !recordsStatus && <LoadingSkeleton label="리포트 기록 로딩 중" />}
           {(onBack || babyId === undefined || recordsStatus) && displayedItems.map((report) => <AiReportCard key={report.type} report={report} onClick={() => setSelectedType(report.type)} />)}
         </div>
+        <section aria-label="BABI의 한마디" className="mt-7 grid min-h-[145px] grid-cols-[minmax(0,1fr)_96px] items-center gap-4 rounded-[17px] border border-[#d6d6d6] bg-white px-4 py-4 max-[360px]:grid-cols-[minmax(0,1fr)_76px] max-[360px]:gap-3 max-[360px]:px-3">
+          <div className="min-w-0">
+            <h2 className="text-center text-base leading-6 font-medium text-[#399fff] max-[360px]:text-sm">BABI의 한마디</h2>
+            <p className="relative mt-2 rounded-[32px] bg-[#f7f8f9] px-3 py-2 text-center text-xs leading-6 whitespace-pre-line break-keep after:absolute after:top-1/2 after:-right-2 after:-translate-y-1/2 after:border-y-[7px] after:border-l-[12px] after:border-y-transparent after:border-l-[#f7f8f9] max-[360px]:px-2 max-[360px]:text-[11px] max-[360px]:leading-5">{encouragement}</p>
+          </div>
+          <img src="/ai-report-mascot.svg" alt="BABI 코끼리 캐릭터" width="96" height="115" className="h-[115px] w-full object-contain max-[360px]:h-24" />
+        </section>
         {!onBack && babyId !== undefined && !summary && !missing && !error && <LoadingSkeleton variant="inline" label="리포트 요약 로딩 중" />}
         {(onBack ? comment : summary) && <section aria-label="리포트 요약" className="mt-4 rounded-[17px] border border-[#d6d6d6] bg-white p-4 text-sm leading-6 whitespace-pre-line"><h2 className="mb-2 font-medium">리포트 요약</h2>{onBack ? comment : summary}</section>}
         {!onBack && !summary && (missing || error || babyId === undefined) && <p role={error ? 'alert' : 'status'} className="mt-3 text-center text-xs text-[#78848f]">{babyId === undefined ? '로그인한 뒤 아기를 선택해주세요.' : missing ? '이 날짜의 리포트가 없어요.' : error}</p>}

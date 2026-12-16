@@ -29,10 +29,6 @@ export function getDailyReport(babyId: number, date: string) {
   return request<DailyReport>(`${reportPath(babyId)}/${encodeURIComponent(date)}`)
 }
 
-export function generateDailyReport(babyId: number, date: string) {
-  return request<DailyReport>(`${reportPath(babyId)}/${encodeURIComponent(date)}/generate`, { method: 'POST' })
-}
-
 export function updateDailyReport(babyId: number, date: string, summary: string) {
   return request<DailyReport>(`${reportPath(babyId)}/${encodeURIComponent(date)}`, {
     method: 'PATCH', body: JSON.stringify({ summary }),
