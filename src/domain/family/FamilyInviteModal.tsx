@@ -17,7 +17,6 @@ export default function FamilyInviteModal({ babyId, onClose, onInvited }: {
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
-  const [confirmReissue, setConfirmReissue] = useState(false);
   const sending = useRef(false);
   const title = page === "code" ? "초대 코드 공유" : page === "email" ? "이메일로 초대" : "멤버 초대";
 
@@ -36,7 +35,7 @@ export default function FamilyInviteModal({ babyId, onClose, onInvited }: {
   }, [page, token, babyId]);
 
   function change(next: typeof page) {
-    setStatus(""); setError(""); setCode(""); setConfirmReissue(false); setPage(next);
+    setStatus(""); setError(""); setCode(""); setPage(next);
   }
 
   async function copy() {
@@ -64,13 +63,13 @@ export default function FamilyInviteModal({ babyId, onClose, onInvited }: {
       {!code && !error && token ? <LoadingSkeleton variant="inline" label="초대 코드 로딩 중" />
         : <strong className="invite-code-value">{code || "—"}</strong>}
       <div className="invite-code-actions"><button disabled={!code || pending} type="button" onClick={() => void copy()}>복사</button><button disabled={!code || pending} type="button" className="babi-primary" onClick={() => void share()}>공유</button></div>
-      {confirmReissue ? <div className="mt-4 rounded-xl bg-[#f7f9fc] p-4 text-sm"><p>재발급하면 기존 코드와 수락되지 않은 초대가 무효화돼요. 계속할까요?</p><div className="mt-3 flex gap-3"><button type="button" disabled={pending} onClick={() => setConfirmReissue(false)}>취소</button><button type="button" disabled={pending} className="font-semibold text-[#405e8c]" onClick={async () => {
+      <button type="button" disabled={pending || !token || !code} className="mt-4 text-sm text-[#667b99] underline disabled:opacity-60" onClick={async () => {
         if (!token || pending) return;
         setPending(true); setError(""); setStatus("");
-        try { const result = await reissueInvitationCode(token, babyId); setCode(result.code); setConfirmReissue(false); setStatus("새 초대 코드를 발급했어요."); }
+        try { const result = await reissueInvitationCode(token, babyId); setCode(result.code); }
         catch (reason) { setError(reason instanceof Error ? reason.message : "초대 코드를 재발급하지 못했어요."); }
         finally { setPending(false); }
-      }}>{pending ? "발급 중…" : "재발급"}</button></div></div> : <button type="button" disabled={pending} className="mt-4 text-sm text-[#667b99] underline" onClick={() => { setError(""); setStatus(""); setConfirmReissue(true); }}>초대 코드 재발급</button>}
+      }}>{pending ? "발급 중…" : "초대 코드 재발급"}</button>
     </div> : <form className="invite-email" onSubmit={async event => {
       event.preventDefault();
       if (sending.current || !email.trim()) return;
