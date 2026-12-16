@@ -347,7 +347,7 @@ function AppLayout() {
           <Route path="/schedule/new" element={<Navigate to="/schedule" replace />} />
           <Route path="/growth" element={
             <CalendarGate babyId={activeBabyId} babyLoading={myPageLoading} babyError={myPageError} label="성장 기록" data={growth}>
-              <GrowthPage key={activeBabyId} records={growth.items} />
+              <GrowthPage key={activeBabyId} babyId={activeBabyId!} records={growth.items} />
             </CalendarGate>
           } />
           <Route
@@ -362,7 +362,7 @@ function AppLayout() {
             path="/growth/:recordId"
             element={
               <CalendarGate babyId={activeBabyId} babyLoading={myPageLoading} babyError={myPageError} label="성장 기록" data={growth}>
-                <GrowthDetailPage records={growth.items} onClose={closeGrowthForm} />
+                <GrowthDetailPage babyId={activeBabyId!} records={growth.items} onClose={closeGrowthForm} />
               </CalendarGate>
             }
           />
@@ -456,7 +456,7 @@ function LegacyGrowthDetail() {
   return <Navigate to={`/growth/${recordId}`} replace />;
 }
 
-function GrowthDetailPage({ records, onClose }: { records: GrowthRecord[]; onClose: () => void }) {
+function GrowthDetailPage({ babyId, records, onClose }: { babyId: number; records: GrowthRecord[]; onClose: () => void }) {
   const { recordId } = useParams();
   const record = records.find((item) => String(item.id) === recordId);
   if (!record) return <Navigate to="/growth" replace />;
@@ -464,6 +464,7 @@ function GrowthDetailPage({ records, onClose }: { records: GrowthRecord[]; onClo
     <GrowthForm
       key={record.id}
       record={record}
+      babyId={babyId}
       onClose={onClose}
     />
   );

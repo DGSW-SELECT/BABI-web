@@ -11,6 +11,27 @@ type GrowthItem = {
   memo: string | null
 }
 
+export type GrowthChartData = {
+  birthDate: string
+  measurements: { growthRecordId: number; measuredDate: string; ageDays: number; heightCm: number | null; weightKg: number | null }[]
+  standardStatus: string
+  source: string
+  sourceUrl: string
+  reference: { ageMonths: number; date: string; heightCm: { p3: number; p50: number; p97: number }; weightKg: { p3: number; p50: number; p97: number } }[]
+}
+export type GrowthComparison = {
+  current: GrowthItem
+  previous: GrowthItem | null
+  change: { days: number; heightCm: number | null; weightKg: number | null } | null
+  standard: { status: string; source: string; sourceUrl: string; heightPercentile: number | null; weightPercentile: number | null }
+}
+export function getGrowthChart(babyId: number, signal: AbortSignal) {
+  return request<GrowthChartData>(`/babies/${babyId}/growth-chart`, { signal })
+}
+export function getGrowthComparison(babyId: number, recordId: number, signal: AbortSignal) {
+  return request<GrowthComparison>(`/babies/${babyId}/growth-comparison?${new URLSearchParams({ growthRecordId: String(recordId) })}`, { signal, responseFormat: 'raw' })
+}
+
 export async function listGrowthRecords(babyId: number, signal: AbortSignal): Promise<GrowthRecord[]> {
   const records: GrowthRecord[] = []
   let cursor: number | null = null

@@ -4,14 +4,32 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import CalendarTabs from '../../global/navigation/CalendarTabs'
 import { growthLabels, growthTypes } from './growthData'
 import type { GrowthRecord, GrowthType } from './growthData'
+import { getGrowthChart, type GrowthChartData } from './growthApi'
+import LoadingSkeleton from '../../shared/components/LoadingSkeleton'
 
 type GrowthPageProps = {
   records: GrowthRecord[]
+  babyId: number
 }
 
-export default function GrowthPage({ records }: GrowthPageProps) {
+export default function GrowthPage({ records, babyId }: GrowthPageProps) {
   const navigate = useNavigate()
   const [selectedType, setSelectedType] = useState<GrowthType>('height')
+  const [chart, setChart] = useState<GrowthChartData | null>(null)
+  const [chartError, setChartError] = useState('')
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    getGrowthChart(babyId, controller.signal).then(setChart).catch((error: unknown) => {
+      if (!controller.signal.aborted) setChartError(error instanceof Error ? error.message : '그래프를 불러오지 못했어요.')
+    })
+    return () => controller.abort()
+  }, [babyId, attempt])
+
+  const chartRecords = chart?.measurements.map(item => ({
+    ...records.find(record => record.id === item.growthRecordId), id: item.growthRecordId,
+    date: item.measuredDate, height: item.heightCm ?? undefined, weight: item.weightKg ?? undefined,
+  })) ?? []
 
   const measurements = sortGrowthRecords(records).reverse().filter(record => Number.isFinite(record[selectedType]))
 
@@ -23,7 +41,9 @@ export default function GrowthPage({ records }: GrowthPageProps) {
           {growthTypes.map(type => <button key={type} type="button" aria-pressed={type === selectedType}
             onClick={() => setSelectedType(type)}>{growthLabels[type].name}</button>)}
         </div>
-        <GrowthChart key={selectedType} records={records} selectedType={selectedType} />
+        {chartError ? <p role="alert" className="py-8 text-sm">{chartError} <button type="button" className="underline" onClick={() => { setChartError(''); setAttempt(value => value + 1) }}>다시 시도</button></p>
+          : chart ? <><GrowthChart key={selectedType} records={chartRecords} selectedType={selectedType} /><p className="text-xs text-[#74848e]">그래프에는 생후 24개월까지의 측정 기록이 표시돼요.</p></>
+          : <LoadingSkeleton variant="cards" label="성장 그래프 로딩 중" />}
         <section className="mobile-calendar-separated">
           <div className="mobile-calendar-title">
             <h2>측정 기록</h2>

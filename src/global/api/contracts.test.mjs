@@ -159,3 +159,20 @@ test('내 프로필 사진을 multipart file로 업로드한다', async () => {
   }
   assert.equal(await uploadProfilePhoto(photo), null)
 })
+
+test('성장 그래프와 이전 기록 비교 API를 인증해 조회한다', async () => {
+  const { getGrowthChart, getGrowthComparison } = await loadApi('../../domain/growth/growthApi.ts')
+  client.setAccessToken('existing-token')
+  const signal = new AbortController().signal
+  const chart = { birthDate: '2025-01-01', measurements: [], standardStatus: 'SEX_REQUIRED', reference: [] }
+  const comparison = { current: { growthRecordId: 7 }, previous: null, change: null, standard: { status: 'SEX_REQUIRED' } }
+  globalThis.fetch = async (url, options) => {
+    assert.equal(options.headers.get('Authorization'), 'Bearer existing-token')
+    assert.equal(options.signal, signal)
+    if (url === '/backend/babies/1/growth-chart') return Response.json({ success: true, data: chart })
+    assert.equal(url, '/backend/babies/1/growth-comparison?growthRecordId=7')
+    return Response.json(comparison)
+  }
+  assert.deepEqual(await getGrowthChart(1, signal), chart)
+  assert.deepEqual(await getGrowthComparison(1, 7, signal), comparison)
+})

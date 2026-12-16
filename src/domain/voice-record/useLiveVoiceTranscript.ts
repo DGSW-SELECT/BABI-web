@@ -28,6 +28,11 @@ type RecognitionMode = {
 };
 
 async function prepareKoreanRecognition(): Promise<RecognitionMode | null> {
+  // Android WebView에서 별도의 실시간 음성 인식을 동시에 시작하지 않는다.
+  // 녹음 후 서버에 전송하는 음성 기록 분석은 그대로 사용한다.
+  const capacitor = (window as Window & { Capacitor?: { getPlatform?: () => string } }).Capacitor;
+  if (capacitor?.getPlatform?.() === "android" || /Android.*\bwv\b/i.test(navigator.userAgent)) return null;
+
   const speechWindow = window as Window & {
     SpeechRecognition?: RecognitionConstructor;
     webkitSpeechRecognition?: RecognitionConstructor;
