@@ -513,3 +513,5 @@ input, textarea, select, [contenteditable="true"] { resize: none; }
 }
 
 [data-home-mode] .babi-screen--voice-idle { touch-action: pan-y pinch-zoom; }
+
+.transfer-owner-sheet .transfer-owner-select { background-color: var(--app-field); border-color: var(--app-border); border-radius: 14px; color: var(--app-ink); font-size: 15px; }

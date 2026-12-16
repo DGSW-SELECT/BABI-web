@@ -368,11 +368,11 @@ function AccountActionDialog({ action, data, userId, onClose, onChanged }: { act
     } catch (error) { setError(error instanceof Error ? error.message : '요청을 처리하지 못했어요.') }
     finally { busy.current = false; setPending(false) }
   }
-  return <Modal title={title} variant={action === 'transfer' ? 'sheet' : 'center'} closeDisabled={pending} onClose={() => { if (!busy.current) onClose() }}>
+  return <Modal title={title} variant={action === 'transfer' ? 'sheet' : 'center'} className={action === 'transfer' ? 'member-invite-sheet transfer-owner-sheet' : undefined} closeDisabled={pending} onClose={() => { if (!busy.current) onClose() }}>
     <form onSubmit={submit} className="space-y-4">
       <fieldset disabled={pending} className="space-y-4">
         {action === 'transfer' ? <>
-          <label className="block text-sm">새 관리자<select required aria-label="새 관리자" className={inputClass} value={nextOwner} onChange={(event) => { setNextOwner(event.target.value); setConfirmed(false) }}>
+          <label className="block text-sm font-medium">새 관리자<select required aria-label="새 관리자" className={`${inputClass} transfer-owner-select`} value={nextOwner} onChange={(event) => { setNextOwner(event.target.value); setConfirmed(false) }}>
             <option value="">멤버를 선택해주세요</option>{data?.members.filter((member) => member.userId !== userId).map((member) => <option key={member.userId} value={member.userId}>{member.name}</option>)}
           </select></label>
           {confirmed && <p className="text-sm leading-6">이전하면 나는 일반 멤버 권한으로 변경됩니다. 계속할까요?</p>}
