@@ -376,3 +376,5 @@
 .record-card-actions { flex-shrink: 0; display: flex; justify-content: flex-end; gap: 12px; }
 .record-card-actions button { color: #66738a; font-size: 13px; padding: 6px; }
 .record-card-actions button:disabled { opacity: .45; }
+
+.record-range-label { margin: 0 0 12px; color: #718797; font-size: 12px; }

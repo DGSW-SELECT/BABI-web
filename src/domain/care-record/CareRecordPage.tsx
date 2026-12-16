@@ -49,8 +49,15 @@ export default function CareRecordPage({
   useEffect(() => {
     if (!babyId || !dateKey) return;
     const controller = new AbortController();
-    listCareRecords(babyId, dateKey, controller.signal)
-      .then((items) => { if (!controller.signal.aborted) setRecords(items); })
+    const anchor = parseRecordDate(dateKey);
+    if (!anchor) return;
+    const dates = Array.from({ length: 7 }, (_, offset) => {
+      const day = new Date(anchor);
+      day.setDate(day.getDate() - offset);
+      return recordDateKey(day);
+    });
+    Promise.all(dates.map(date => listCareRecords(babyId, date, controller.signal)))
+      .then((days) => { if (!controller.signal.aborted) setRecords(days.flat()); })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setListError(error instanceof Error ? error.message : "기록을 불러오지 못했어요.");
       })
@@ -237,6 +244,7 @@ export default function CareRecordPage({
                 },
               )}
             </nav>
+            <p className="record-range-label">선택한 날짜까지 최근 7일</p>
             <div
               className="record-list-scroll"
               ref={scrollRef}
@@ -249,7 +257,7 @@ export default function CareRecordPage({
                   babyId && !listError && <section className="record-day">
                     {dateHeading(dateKey)}
                     <p className="record-empty" role="status">
-                      {filter === "전체" ? "이 날짜에 남긴 기록이 없어요." : `이 날짜에 남긴 ${filter} 기록이 없어요.`}
+                      {filter === "전체" ? "선택한 날짜까지 최근 7일간 기록이 없어요." : `선택한 날짜까지 최근 7일간 ${filter} 기록이 없어요.`}
                     </p>
                   </section>
                 ) : <div className="record-timeline">
