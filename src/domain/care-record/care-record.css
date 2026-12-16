@@ -391,5 +391,5 @@
 }
 
 .record-more-wrap { display: flex; justify-content: center; padding: 12px 0 100px; }
-.record-more-button { min-height: 44px; padding: 0 22px; border: 1px solid #d6e1f5; border-radius: 14px; background: white; color: #526687; font-size: 14px; font-weight: 600; }
+.record-more-button { min-height: 44px; padding: 0 16px; border: 0; background: transparent; color: #526687; font-size: 14px; font-weight: 600; }
 .record-more-button:disabled { opacity: .55; }

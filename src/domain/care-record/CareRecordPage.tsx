@@ -6,7 +6,7 @@ import Modal from "../../shared/components/Modal";
 import RecordForm from "./RecordForm";
 import { isAddableCategory, type AddableCategory } from "./record-form-options";
 import type { CareRecord, Category } from "./care-record-data";
-import { createCareRecord, deleteCareRecord, listCareRecords, recordDateKey, updateCareRecord } from "./care-record-api";
+import { createCareRecord, deleteCareRecord, hasOlderCareRecords, listCareRecords, recordDateKey, updateCareRecord } from "./care-record-api";
 import {
   parseRecordDate,
 } from "./record-date";
@@ -39,6 +39,7 @@ export default function CareRecordPage({
   });
   const [loadedWeeks, setLoadedWeeks] = useState(1);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [hasOlder, setHasOlder] = useState(false);
   const moreController = useRef<AbortController | null>(null);
   const [savedCount, setSavedCount] = useState(0);
   const [revision, setRevision] = useState(0);
@@ -58,8 +59,10 @@ export default function CareRecordPage({
       day.setDate(day.getDate() - offset);
       return recordDateKey(day);
     });
-    Promise.all(dates.map(date => listCareRecords(babyId, date, controller.signal)))
-      .then((days) => { if (!controller.signal.aborted) setRecords(days.flat()); })
+    Promise.all([
+      Promise.all(dates.map(date => listCareRecords(babyId, date, controller.signal))),
+      hasOlderCareRecords(babyId, dates.at(-1)!, controller.signal),
+    ]).then(([days, older]) => { if (!controller.signal.aborted) { setRecords(days.flat()); setHasOlder(older); } })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setListError(error instanceof Error ? error.message : "기록을 불러오지 못했어요.");
       })
@@ -83,10 +86,14 @@ export default function CareRecordPage({
       return recordDateKey(day);
     });
     try {
-      const days = await Promise.all(dates.map(date => listCareRecords(babyId, date, controller.signal)));
+      const [days, older] = await Promise.all([
+        Promise.all(dates.map(date => listCareRecords(babyId, date, controller.signal))),
+        hasOlderCareRecords(babyId, dates.at(-1)!, controller.signal),
+      ]);
       if (!controller.signal.aborted) {
         setRecords(previous => [...previous, ...days.flat()]);
         setLoadedWeeks(previous => previous + 1);
+        setHasOlder(older);
       }
     } catch (error) {
       if (!controller.signal.aborted) setListError(error instanceof Error ? error.message : "이전 기록을 불러오지 못했어요.");
@@ -337,9 +344,9 @@ export default function CareRecordPage({
                   );
                 })}
               </div>}
-              {babyId && !loading && <div className="record-more-wrap">
+              {babyId && !loading && hasOlder && <div className="record-more-wrap">
                 <button type="button" className="record-more-button" disabled={loadingMore} onClick={loadMore}>
-                  {loadingMore ? "불러오는 중…" : "이전 기록 더 보기"}
+                  {loadingMore ? "불러오는 중…" : "더보기"}
                 </button>
               </div>}
             </div>
