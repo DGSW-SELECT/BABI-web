@@ -6,7 +6,7 @@ import CareToast from "../../shared/components/CareToast";
 import RecordForm from "./RecordForm";
 import { isAddableCategory, type AddableCategory } from "./record-form-options";
 import type { CareRecord, Category } from "./care-record-data";
-import { createCareRecord, listCareRecords, recordDateKey } from "./care-record-api";
+import { createCareRecord, deleteCareRecord, listCareRecords, recordDateKey, updateCareRecord } from "./care-record-api";
 import {
   parseRecordDate,
 } from "./record-date";
@@ -59,6 +59,7 @@ export default function CareRecordPage({
   const [saveError, setSaveError] = useState("");
   const [filter, setFilter] = useState<Category | "전체">("전체");
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<CareRecord | null>(null);
   const [category, setCategory] = useState<AddableCategory>("수유");
   const visibleRecords = records
     .filter(
@@ -95,13 +96,14 @@ export default function CareRecordPage({
               onClick={() => {
                 onFinishEditing();
                 setAdding(false);
+                setEditing(null);
                 setSaveError("");
               }}
             >
               <img src={asset("close")} alt="" />
             </button>
           )}
-          <h1>기록 추가</h1>
+          <h1>{editing ? "기록 수정" : "기록 추가"}</h1>
         </header>}
         <p className="sr-only">
           {babyName ?? "아기 선택"}의 공동 기록 · 모든 보호자의 기록을 함께 조회합니다.
@@ -113,7 +115,7 @@ export default function CareRecordPage({
         )}
         {adding ? (
           <>
-            <div
+            {!editing && <div
               className="record-category-tabs"
               role="tablist"
               aria-label="추가할 기록 종류"
@@ -157,7 +159,7 @@ export default function CareRecordPage({
                   <span>{item.name}</span>
                 </button>
               ))}
-            </div>
+            </div>}
             <div
               id="record-form-panel"
               className="record-form-scroll"
@@ -165,10 +167,11 @@ export default function CareRecordPage({
               role="tabpanel"
               aria-labelledby={`record-tab-${addCategories.find((item) => item.name === category)?.icon}`}
             >
-              {addCategories.map((item) => (
+              {addCategories.filter(item => !editing || item.name === editing.category).map((item) => (
                 <div key={item.name} hidden={category !== item.name}>
                   <RecordForm
                     category={item.name}
+                    initial={editing?.editInput}
                     dateKey={dateKey}
                     pending={pending || !babyId}
                     onSave={async (input) => {
@@ -177,7 +180,8 @@ export default function CareRecordPage({
                       setPending(true);
                       setSaveError("");
                       try {
-                        await createCareRecord(babyId, input);
+                        if (editing) await updateCareRecord(babyId, editing, input);
+                        else await createCareRecord(babyId, input);
                         setDateKey(recordDateKey(input.category === "수면" ? input.start : input.date));
                         setRecords([]);
                         setLoading(true);
@@ -186,6 +190,7 @@ export default function CareRecordPage({
                         onFinishEditing();
                         setFilter("전체");
                         setAdding(false);
+                        setEditing(null);
                         setSavedCount(count => count + 1);
                       } catch (error) {
                         setSaveError(error instanceof Error ? error.message : "기록을 저장하지 못했어요.");
@@ -280,6 +285,16 @@ export default function CareRecordPage({
                                     {record.note}
                                   </p>
                                 )}
+                                {isAddableCategory(record.category) && <div className="record-card-actions">
+                                  <button type="button" disabled={!record.editInput || pending} onClick={() => { setEditing(record); setCategory(record.category as AddableCategory); setSaveError(""); setAdding(true); }}>수정</button>
+                                  <button type="button" disabled={pending} onClick={async () => {
+                                    if (!babyId || saving.current || !window.confirm("이 기록을 삭제할까요?")) return;
+                                    saving.current = true; setPending(true); setSaveError("");
+                                    try { await deleteCareRecord(babyId, record); setRecords([]); setLoading(true); setListError(""); setRevision(value => value + 1); }
+                                    catch (error) { setSaveError(error instanceof Error ? error.message : "기록을 삭제하지 못했어요."); }
+                                    finally { saving.current = false; setPending(false); }
+                                  }}>삭제</button>
+                                </div>}
                                 <p className="record-card-author" data-author-tone={Array.from(record.authorId).reduce((sum, character) => sum + character.charCodeAt(0), 0) % 4}>
                                   {record.authorName || "보호자"}
                                 </p>
@@ -298,6 +313,7 @@ export default function CareRecordPage({
               type="button"
               aria-label="기록 추가"
               onClick={() => {
+                setEditing(null);
                 setCategory(isAddableCategory(filter) ? filter : "수유");
                 setAdding(true);
               }}

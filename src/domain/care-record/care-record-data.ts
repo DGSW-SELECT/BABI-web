@@ -16,4 +16,6 @@ export type CareRecord = {
   time: string;
   note?: string;
   icon: string;
+  editInput?: CareRecordInput;
+  hasAmount?: boolean;
 };

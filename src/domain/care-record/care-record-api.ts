@@ -21,7 +21,8 @@ type ServerRecord = {
   recordType: keyof typeof display;
   occurredAt: string;
   sleepEndAt?: string | null;
-  amountMl?: number;
+  feedingType?: string | null;
+  amountMl?: number | null;
   temperatureCelsius?: number;
   cryType?: string | null;
   note?: string;
@@ -78,17 +79,38 @@ export async function listCareRecords(babyId: number, date: string, signal: Abor
         category: category as Category, title: category, icon,
         time: occurredAt.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" }),
         ...recordDetails(item),
+        editInput: toEditInput(item), hasAmount: item.amountMl != null,
       });
     }
     if (!result.hasNext) return records;
   }
 }
 
+function toEditInput(item: ServerRecord): CareRecordInput | undefined {
+  const date = new Date(item.occurredAt);
+  if (item.recordType === "SLEEP") {
+    if (!item.sleepEndAt) return undefined;
+    return { category: "수면", start: date, end: new Date(item.sleepEndAt), memo: item.note ?? "" };
+  }
+  if (item.recordType === "TEMPERATURE" && item.temperatureCelsius != null) {
+    const note = item.note ?? "";
+    return { category: "체온", date, selection: "측정 체온", value: String(item.temperatureCelsius), memo: note.startsWith("측정 체온 · ") ? note.slice(8) : note === "측정 체온" ? "" : note };
+  }
+  if (item.recordType === "FEEDING") {
+    const selection = ({ FORMULA: "분유", BREAST_MILK: "모유", BABY_FOOD: "이유식", OTHER: "기타" } as Record<string, string>)[item.feedingType ?? ""] ?? "기타";
+    const parts = (item.note ?? "").split(" · ");
+    if (parts[0] === selection) parts.shift();
+    const value = item.amountMl != null ? `${item.amountMl}mL` : selection === "모유" || selection === "이유식" ? parts.shift() ?? "" : "";
+    return { category: "수유", date, selection, value, memo: parts.join(" · ") };
+  }
+  return undefined;
+}
+
 function recordTimestamp(date: Date) {
   return `${recordDateKey(date)}T${date.toTimeString().slice(0, 8)}`;
 }
 
-export async function createCareRecord(babyId: number, input: CareRecordInput) {
+function recordBody(input: CareRecordInput) {
   const { category, memo } = input;
   const occurredAt = recordTimestamp(input.category === "수면" ? input.start : input.date);
   const body: Record<string, string | number> = { recordType: types[category], occurredAt };
@@ -112,7 +134,26 @@ export async function createCareRecord(babyId: number, input: CareRecordInput) {
     }
     body.note = [selection, category === "울음" || (category === "수유" && body.amountMl == null) ? value : "", memo].filter(Boolean).join(" · ");
   }
+  return body;
+}
+
+export async function createCareRecord(babyId: number, input: CareRecordInput) {
   await request<ServerRecord>(`/api/v1/babies/${babyId}/records`, {
-    method: "POST", body: JSON.stringify(body), retryAuth: false,
+    method: "POST", body: JSON.stringify(recordBody(input)), retryAuth: false,
   });
+}
+
+const paths = { 수유: "feedings", 수면: "sleeps", 체온: "temperatures" } as const;
+export async function updateCareRecord(babyId: number, record: CareRecord, input: CareRecordInput) {
+  if (input.category === "울음") throw new Error("수정할 수 없는 기록이에요.");
+  const body = recordBody(input);
+  delete body.recordType;
+  if (input.category === "수유" && record.hasAmount && body.amountMl == null) {
+    throw new Error("기존 수유량은 삭제할 수 없어 분유 기록으로만 수정할 수 있어요.");
+  }
+  await request(`/api/v1/babies/${babyId}/${paths[input.category]}/${record.id}`, { method: "PATCH", body: JSON.stringify(body), retryAuth: false });
+}
+export async function deleteCareRecord(babyId: number, record: CareRecord) {
+  if (record.category === "울음") throw new Error("삭제할 수 없는 기록이에요.");
+  await request(`/api/v1/babies/${babyId}/${paths[record.category]}/${record.id}`, { method: "DELETE", retryAuth: false });
 }
