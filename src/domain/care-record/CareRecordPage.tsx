@@ -288,13 +288,13 @@ export default function CareRecordPage({
                                     {record.note}
                                   </p>
                                 )}
+                                <p className="record-card-author" data-author-tone={Array.from(record.authorId).reduce((sum, character) => sum + character.charCodeAt(0), 0) % 4}>
+                                  {record.authorName || "보호자"}
+                                </p>
                                 {isAddableCategory(record.category) && <div className="record-card-actions">
                                   <button type="button" disabled={!record.editInput || pending} onClick={() => { setEditing(record); setCategory(record.category as AddableCategory); setSaveError(""); setAdding(true); }}>수정</button>
                                   <button type="button" disabled={pending} onClick={() => { setSaveError(""); setDeleting(record); }}>삭제</button>
                                 </div>}
-                                <p className="record-card-author" data-author-tone={Array.from(record.authorId).reduce((sum, character) => sum + character.charCodeAt(0), 0) % 4}>
-                                  {record.authorName || "보호자"}
-                                </p>
                               </article>
                             </li>
                           ))}
