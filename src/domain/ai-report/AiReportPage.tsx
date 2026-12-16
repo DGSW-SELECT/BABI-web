@@ -1,5 +1,6 @@
 import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import DateTimeSheet from '../../shared/components/DateTimeSheet'
 import { displayDate } from '../../shared/components/date-time-labels'
 import { parseRecordDate } from '../care-record/record-date'
@@ -87,7 +88,6 @@ const metrics: Record<Metric, { label: string; summary: string; chart: string; u
   feeding: { label: '수유', summary: '수유량', chart: '일별 수유량', unit: 'mL' },
   temperature: { label: '체온', summary: '평균 체온', chart: '일별 평균 체온', unit: '°C' },
 }
-const metricOrder: Metric[] = ['sleep', 'feeding', 'temperature']
 
 function dailyMetric(records: CareRecord[], metric: Metric): number | null {
   const label = metrics[metric].label
@@ -169,11 +169,12 @@ function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: stri
       : !current ? <LoadingSkeleton label="육아 리포트 로딩 중" /> : <>
         {data.status && <p className="app-empty" role="status">{data.status}</p>}
         {tab === 'all' ? <>
-          <section className="daily-report-card">
-            <h2>돌봄 요약</h2>
-            <dl>{metricOrder.map(metric => <div key={metric}><dt>{metrics[metric].summary}</dt><dd>{metricLabel(dailyMetric(records, metric), metric)}</dd></div>)}</dl>
-          </section>
           <ReportSummary key={key} babyId={babyId} date={selected} />
+          <section className="daily-report-records"><h2>이날의 돌봄 기록</h2>
+            {records.length ? <ul>{[...records].sort((a,b) => Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,3).map(record => <li key={record.id}><div><small>{record.category}</small><p>{record.value || record.note || record.title}</p></div><span>{record.time}</span></li>)}</ul>
+              : <p className="app-empty">이 날짜에 남긴 기록이 없어요.</p>}
+            <Link to={`/care-record?date=${selected}`}>{label} 기록 모두 보기</Link>
+          </section>
         </> : <>
           <section className="daily-report-card">
             <h2>{metrics[tab].label} 요약</h2>
@@ -248,7 +249,7 @@ function ReportSummary({ babyId, date }: { babyId: number; date: string }) {
     }
   }
 
-  return <section className="daily-report-card mt-7" aria-label="바비의 리포트">
+  return <section className="daily-report-card" aria-label="바비의 리포트">
     <h2>바비의 리포트</h2>
     {loading ? <LoadingSkeleton label="리포트 생성 중" /> : <>
     {report ? <>
