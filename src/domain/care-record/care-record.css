@@ -70,7 +70,7 @@
   scroll-padding-block: 16px;
 }
 .record-form-scroll[data-editing="true"] {
-  padding-top: 20px;
+  padding-top: 40px;
 }
 .record-timeline {
   --timeline-axis: 41px;
