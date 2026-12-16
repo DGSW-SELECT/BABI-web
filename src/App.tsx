@@ -287,7 +287,6 @@ function AppLayout() {
           babyLoading={myPageLoading}
           notifications={[]}
           onHandoff={setHandoffTrigger}
-          home={redesignCare}
         />
       </div>
       {showHomeTabs && (
