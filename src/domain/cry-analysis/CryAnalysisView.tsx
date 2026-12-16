@@ -142,7 +142,12 @@ export default function CryAnalysisView({ babyId }: { babyId?: number }) {
         <div className="voice-home-intro">
           <h1>울음소리 분석</h1>
           <p>울음소리를 5초간 들려주세요.</p>
-          <div className="voice-home-example voice-home-example--solo"><img src="/redesign/babi-wave.png" alt="" /></div>
+          <div className="voice-home-example">
+            <img src="/redesign/babi-wave.png" alt="" />
+            <ul aria-label="울음소리 분석 안내">
+              <li>👶 아기 울음에 귀 기울일게요</li>
+            </ul>
+          </div>
         </div>
 
         <div className="babi-voice-controls">
