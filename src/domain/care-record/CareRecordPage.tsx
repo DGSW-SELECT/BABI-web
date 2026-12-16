@@ -244,7 +244,6 @@ export default function CareRecordPage({
                 },
               )}
             </nav>
-            <p className="record-range-label">선택한 날짜까지 최근 7일</p>
             <div
               className="record-list-scroll"
               ref={scrollRef}

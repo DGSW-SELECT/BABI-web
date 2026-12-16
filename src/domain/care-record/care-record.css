@@ -379,7 +379,6 @@
 .record-card-actions button { color: #66738a; font-size: 13px; padding: 6px; }
 .record-card-actions button:disabled { opacity: .45; }
 
-.record-range-label { margin: 0 0 12px; color: #718797; font-size: 12px; }
 
 [data-babi-layout] .record-day:not(:last-child) .record-entry:last-child::before {
   content: "";
