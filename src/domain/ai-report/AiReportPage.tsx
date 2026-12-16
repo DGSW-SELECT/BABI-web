@@ -104,6 +104,25 @@ function metricLabel(value: number | null, metric: Metric) {
   return metric === 'temperature' ? `${value.toFixed(1)} °C` : `${Math.round(value)} mL`
 }
 
+function comparisonLines(days: CareRecord[][]) {
+  return (['sleep', 'feeding', 'temperature'] as const).flatMap(metric => {
+    const completeValue = (records: CareRecord[]) => {
+      const entries = records.filter(record => record.category === metrics[metric].label)
+      if (!entries.length || entries.some(record => metric === 'sleep' ? sleepMinutes(record) === null : !Number.isFinite(numericValue(record)))) return null
+      return dailyMetric(records, metric)
+    }
+    const current = completeValue(days.at(-1) ?? [])
+    const previous = days.slice(0, -1).map(completeValue).filter((value): value is number => value !== null)
+    if (current === null || previous.length < 2) return []
+    const average = previous.reduce((sum, value) => sum + value, 0) / previous.length
+    const difference = current - average
+    const rounded = metric === 'temperature' ? Math.round(Math.abs(difference) * 10) / 10 : Math.round(Math.abs(difference))
+    const direction = metric === 'temperature' ? (difference > 0 ? '높아요' : '낮아요') : (difference > 0 ? '많아요' : '적어요')
+    const comparison = rounded === 0 ? '평균과 비슷해요' : `평균보다 ${metricLabel(rounded, metric)} ${direction}`
+    return [`${metrics[metric].summary}은 이전 6일 중 기록이 있는 ${previous.length}일의 ${comparison}.`]
+  })
+}
+
 function ReportChart({ metric, days }: { metric: Metric; days: { date: Date; records?: CareRecord[] }[] }) {
   const values = days.map(day => dailyMetric(day.records ?? [], metric))
   const numberValues = values.filter((v): v is number => v !== null)
@@ -169,7 +188,7 @@ function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: stri
       : !current ? <LoadingSkeleton label="육아 리포트 로딩 중" /> : <>
         {data.status && <p className="app-empty" role="status">{data.status}</p>}
         {tab === 'all' ? <>
-          <ReportSummary key={key} babyId={babyId} date={selected} />
+          <ReportSummary key={key} babyId={babyId} date={selected} comparisons={data.status ? null : comparisonLines(days.map(day => data.records[recordDateKey(day)] ?? []))} />
           <section className="daily-report-records"><h2>이날의 돌봄 기록</h2>
             {records.length ? <ul>{[...records].sort((a,b) => Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,3).map(record => <li key={record.id}><div><small>{record.category}</small><p>{record.value || record.note || record.title}</p></div><span>{record.time}</span></li>)}</ul>
               : <p className="app-empty">이 날짜에 남긴 기록이 없어요.</p>}
@@ -194,7 +213,7 @@ function DailyReportView({ babyId, babyName }: { babyId?: number; babyName: stri
   </main>
 }
 
-function ReportSummary({ babyId, date }: { babyId: number; date: string }) {
+function ReportSummary({ babyId, date, comparisons }: { babyId: number; date: string; comparisons: string[] | null }) {
   const [report, setReport] = useState<DailyReport | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -254,6 +273,12 @@ function ReportSummary({ babyId, date }: { babyId: number; date: string }) {
     {loading ? <LoadingSkeleton label="리포트 생성 중" /> : <>
     {report ? <>
       {report.status === 'PENDING' ? <p>리포트를 생성하고 있어요. 잠시 후 다시 확인해주세요.</p> : <p className="whitespace-pre-wrap wrap-anywhere">{report.summary}</p>}
+      {report.status !== 'PENDING' && <div className="mt-4 border-t border-[#d7e3f7] pt-3 text-sm leading-6">
+        <h3 className="font-semibold">최근 기록과 비교</h3>
+        {comparisons === null ? <p>일부 기록을 불러오지 못해 비교할 수 없어요.</p>
+          : comparisons.length ? comparisons.map(line => <p key={line}>{line}</p>)
+            : <p>비교할 수 있는 기록이 충분하지 않아요.</p>}
+      </div>}
       {report.status !== 'PENDING' && <div className="mt-3 flex gap-3">
         <button type="button" disabled={pending} onClick={() => { setDraft(report.summary); setEditor(true); setError('') }} className="text-sm font-semibold text-[#405eae]">수정</button>
         <button type="button" disabled={pending} onClick={() => { setConfirmDelete(true); setError('') }} className="text-sm font-semibold text-red-700">삭제</button>
