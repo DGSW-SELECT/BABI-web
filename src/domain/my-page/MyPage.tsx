@@ -1,7 +1,7 @@
 import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { getProfile, logout, updateProfile, withdrawAccount } from '../auth/authApi'
+import { getProfile, getProfilePhoto, logout, updateProfile, uploadProfilePhoto, withdrawAccount } from '../auth/authApi'
 import { getCurrentUserId } from '../../global/api/sessionClient'
 import FamilyJoinForm from '../family/FamilyJoinForm'
 import { useSession } from '../auth/useSession'
@@ -11,7 +11,7 @@ import { Link } from 'react-router'
 import Modal from '../../shared/components/Modal'
 import Button from '../../shared/components/Button'
 import DateField from '../../shared/components/DateField'
-import { getBabyAge, getToday } from './myPageData'
+import { getBabyAge, getToday, readPhotoUrl } from './myPageData'
 import type { BabyProfileInput, MyPageData } from './myPageData'
 import type { BabyInput } from '../family/familyApi'
 
@@ -35,6 +35,7 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
   const { token } = useSession()
   const accountBusy = useRef(false)
   const profileRequest = useRef<AbortController | null>(null)
+  const photoRequest = useRef<AbortController | null>(null)
   const [serverNickname, setServerNickname] = useState<string | null>(null)
   const [serverEmail, setServerEmail] = useState('')
   useEffect(() => {
@@ -49,7 +50,18 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
     }).catch(() => { /* Fall back to the family member name. */ })
     return () => controller.abort()
   }, [userId])
-  const [deviceProfile, setDeviceProfile] = useState(() => readDeviceProfile(userId))
+  const [profileState, setProfileState] = useState(() => ({ userId, profile: readDeviceProfile(userId) }))
+  const deviceProfile = profileState.userId === userId ? profileState.profile : readDeviceProfile(userId)
+  useEffect(() => {
+    const controller = new AbortController()
+    photoRequest.current = controller
+    const fallback = readDeviceProfile(userId)
+    if (userId !== null) void getProfilePhoto(controller.signal).then(async photo => {
+      const photoUrl = photo ? await readPhotoUrl(photo) : fallback.photoUrl
+      if (!controller.signal.aborted && getCurrentUserId() === userId) setProfileState({ userId, profile: { ...fallback, photoUrl } })
+    }).catch(() => { /* Keep the existing local photo if retrieval fails. */ })
+    return () => controller.abort()
+  }, [userId])
   const [accountPending, setAccountPending] = useState(false)
   const [accountError, setAccountError] = useState('')
   const [dialog, setDialog] = useState<MyPageDialog | null>(null)
@@ -66,13 +78,20 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
     setDialog(null)
   }
 
-  async function saveProfile(next: DeviceProfile) {
+  async function saveProfile(next: DeviceProfile, photoChanged: boolean) {
     if (userId === null) return
     profileRequest.current?.abort()
     const saved = next.name === serverNickname ? { nickname: next.name, userId } : await updateProfile(next.name)
     if (saved.userId !== userId || getCurrentUserId() !== userId) throw new Error('로그인 상태가 변경되었어요.')
     setServerNickname(saved.nickname)
-    setDeviceProfile({ ...next, name: saved.nickname })
+    if (photoChanged) {
+      photoRequest.current?.abort()
+      const photo = await (await fetch(next.photoUrl)).blob()
+      if (getCurrentUserId() !== userId) throw new Error('로그인 상태가 변경되었어요.')
+      await uploadProfilePhoto(photo)
+      if (getCurrentUserId() !== userId) throw new Error('로그인 상태가 변경되었어요.')
+    }
+    setProfileState({ userId, profile: { ...next, name: saved.nickname } })
     try {
       localStorage.setItem(`babi-device-profile-${userId}`, JSON.stringify({ ...next, name: saved.nickname }))
     } catch { /* The nickname has already been saved on the server. */ }
@@ -206,9 +225,10 @@ function readDeviceProfile(userId: number | null): DeviceProfile {
   } catch { return { name: '', photoUrl: '' } }
 }
 
-function ProfileDialog({ initial, onClose, onSave }: { initial: DeviceProfile; onClose: () => void; onSave: (value: DeviceProfile) => Promise<void> }) {
+function ProfileDialog({ initial, onClose, onSave }: { initial: DeviceProfile; onClose: () => void; onSave: (value: DeviceProfile, photoChanged: boolean) => Promise<void> }) {
   const [name, setName] = useState(initial.name)
   const [photoUrl, setPhotoUrl] = useState(initial.photoUrl)
+  const [photoChanged, setPhotoChanged] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const input = useRef<HTMLInputElement>(null)
@@ -220,7 +240,7 @@ function ProfileDialog({ initial, onClose, onSave }: { initial: DeviceProfile; o
       saving.current = true
       setLoading(true)
       setError('')
-      try { await onSave({ name: name.trim(), photoUrl }) }
+      try { await onSave({ name: name.trim(), photoUrl }, photoChanged) }
       catch (reason) { setError(reason instanceof Error ? reason.message : '프로필을 저장하지 못했어요.') }
       finally { saving.current = false; setLoading(false) }
     }}>
@@ -231,7 +251,7 @@ function ProfileDialog({ initial, onClose, onSave }: { initial: DeviceProfile; o
           const file = event.currentTarget.files?.[0]
           if (!file) return
           setLoading(true); setError('')
-          try { setPhotoUrl(await readBabyPhoto(file)) } catch { setError('사진을 열지 못했어요.') }
+          try { setPhotoUrl(await readBabyPhoto(file)); setPhotoChanged(true) } catch { setError('사진을 열지 못했어요.') }
           finally { setLoading(false); if (input.current) input.current.value = '' }
         }} />
       </div>

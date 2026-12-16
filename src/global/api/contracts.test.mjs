@@ -124,3 +124,38 @@ test('아기 사진은 multipart의 file로 저장하고 같은 경로에서 삭
   }
   await deleteBabyPhoto(1)
 })
+
+test('내 프로필 사진을 인증해 조회하고 사진이 없을 때만 null을 반환한다', async () => {
+  const { getProfilePhoto } = await loadApi('../../domain/auth/authApi.ts')
+  client.setAccessToken('existing-token')
+  const signal = new AbortController().signal
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, '/backend/auth/profile/photo')
+    assert.equal(options.headers.get('Authorization'), 'Bearer existing-token')
+    assert.match(options.headers.get('Accept'), /image\/png/)
+    assert.equal(options.cache, 'no-store')
+    assert.equal(options.signal, signal)
+    return new Response(Uint8Array.of(137, 80, 78, 71), { headers: { 'Content-Type': 'image/png' } })
+  }
+  assert.equal((await getProfilePhoto(signal)).type, 'image/png')
+  globalThis.fetch = async () => Response.json({ success: false, message: '사진 없음', error: { code: 'PROFILE_PHOTO_NOT_FOUND' } }, { status: 404 })
+  assert.equal(await getProfilePhoto(), null)
+  globalThis.fetch = async () => Response.json({ success: false, message: '접근 불가', error: { code: 'FORBIDDEN' } }, { status: 403 })
+  await assert.rejects(getProfilePhoto(), error => error.status === 403)
+})
+
+test('내 프로필 사진을 multipart file로 업로드한다', async () => {
+  const { uploadProfilePhoto } = await loadApi('../../domain/auth/authApi.ts')
+  client.setAccessToken('existing-token')
+  const photo = new Blob(['photo'], { type: 'image/jpeg' })
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, '/backend/auth/profile/photo')
+    assert.equal(options.method, 'POST')
+    assert.equal(options.headers.get('Authorization'), 'Bearer existing-token')
+    assert.equal(options.headers.get('Content-Type'), null)
+    assert.equal(options.body.get('file').type, 'image/jpeg')
+    assert.equal(await options.body.get('file').text(), 'photo')
+    return Response.json({ success: true, message: '저장', data: null })
+  }
+  assert.equal(await uploadProfilePhoto(photo), null)
+})

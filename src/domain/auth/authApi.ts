@@ -10,6 +10,21 @@ export function updateProfile(nickname: string) {
   return request<Profile>('/auth/profile', { method: 'PATCH', body: JSON.stringify({ nickname }) })
 }
 
+export async function getProfilePhoto(signal?: AbortSignal): Promise<Blob | null> {
+  try {
+    return await request<Blob>('/auth/profile/photo', { signal, responseFormat: 'png', cache: 'no-store' })
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404 && error.code === 'PROFILE_PHOTO_NOT_FOUND') return null
+    throw error
+  }
+}
+
+export function uploadProfilePhoto(photo: Blob) {
+  const body = new FormData()
+  body.set('file', photo, 'profile.jpg')
+  return request<null>('/auth/profile/photo', { method: 'POST', body })
+}
+
 export type LoginResult = { accessToken: string }
 let loginEmail = ''
 let loginUserId: number | null = null
