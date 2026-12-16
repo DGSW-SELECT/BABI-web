@@ -146,15 +146,7 @@ export default function CryAnalysisView({ babyId }: { babyId?: number }) {
             <img src="/redesign/babi-wave.png" alt="" />
             <ul aria-label="울음소리 분석 안내">
               <li className="cry-home-message">
-                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-                  <circle cx="9" cy="9.5" r="6.7" fill="#FFE0C9" />
-                  <path d="M8.8 3c-.8-1.5 1-2.1 1.4-1 .3.7-.2 1.3-.9 1.3" stroke="#966A58" strokeWidth="1.1" strokeLinecap="round" />
-                  <circle cx="6.7" cy="9" r=".75" fill="#4E3E43" />
-                  <circle cx="11.3" cy="9" r=".75" fill="#4E3E43" />
-                  <circle cx="5.2" cy="10.8" r="1" fill="#F6A9AD" opacity=".7" />
-                  <circle cx="12.8" cy="10.8" r="1" fill="#F6A9AD" opacity=".7" />
-                  <path d="M7.5 11.1c.4 1.1 2.6 1.1 3 0" stroke="#B86B6D" strokeWidth=".9" strokeLinecap="round" />
-                </svg>
+                <span className="cry-home-icon" aria-hidden="true"><img src="/redesign/cry-baby-face.png" alt="" /></span>
                 <span>아기 울음에 귀 기울일게요</span>
               </li>
             </ul>

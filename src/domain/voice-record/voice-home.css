@@ -55,7 +55,8 @@
 .voice-home-example ul { position: absolute; top: 42%; right: 0; display: grid; gap: 6px; justify-items: end; }
 .voice-home-example li { padding: 8px 10px; color: #263554; border-radius: 13px; background: #fffffff0; box-shadow: 0 3px 9px #62547813; font-size: clamp(9px, 3.2vw, 13px); white-space: nowrap; }
 .voice-home-example .cry-home-message { display: flex; align-items: center; gap: 5px; }
-.voice-home-example .cry-home-message svg { flex: none; }
+.voice-home-example .cry-home-icon { position: relative; flex: none; width: 18px; height: 18px; }
+.voice-home-example .cry-home-icon img { position: absolute; width: 32px; height: 32px; inset: 50% auto auto 50%; transform: translate(-50%, -50%); object-fit: contain; }
 .babi-screen--voice-home .babi-voice-controls { bottom: clamp(14px, 6dvh, 52px); }
 .babi-screen--voice-home .babi-voice-mic {
   width: clamp(86px, 16.6dvh, 145px);
