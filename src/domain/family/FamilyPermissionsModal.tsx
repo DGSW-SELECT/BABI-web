@@ -45,12 +45,12 @@ export default function FamilyPermissionsModal({ token, babyId, member, onClose,
   }
 
   return <Modal title="멤버 권한 설정" variant="page" className="family-permissions-page" closeDisabled={pending} onClose={onClose}>
-    <p className="mb-4 text-sm leading-5 text-[#74848e]">{member.nickname}님의 기능별 접근 권한을 설정해요.</p>
-    {levels ? <div className="space-y-4">
+    <p className="mb-3 text-sm leading-5 text-[#74848e]">{member.nickname}님의 기능별 접근 권한을 설정해요.</p>
+    {levels ? <div className="space-y-2">
       {role === "VIEWER" && <p className="text-xs leading-5 text-[#74848e]">조회 전용 멤버는 작성 권한을 설정할 수 없어요.</p>}
-      {features.map(({ key, label }) => <fieldset key={key} className="rounded-xl bg-[#f7f9fc] p-3">
+      {features.map(({ key, label }) => <fieldset key={key}>
         <legend className="sr-only">{label} 권한</legend>
-        <p className="mb-2 text-sm font-semibold">{label}</p>
+        <p className="mb-1 text-sm font-semibold">{label}</p>
         <div className="grid grid-cols-3 gap-1.5">
           {([ ["NONE", "접근 불가"], ["READ", "조회"], ["WRITE", "조회·작성"] ] as const).map(([value, text]) => <label key={value} className={`flex min-h-10 items-center justify-center rounded-lg border px-1 text-xs ${levels[key] === value ? "border-[#7895bb] bg-[#ebf2fc] font-semibold text-[#405e8c]" : "border-[#e2e7ed] bg-white text-[#66747d]"} ${role === "VIEWER" && value === "WRITE" ? "opacity-40" : ""}`}>
             <input className="sr-only" type="radio" name={key} value={value} checked={levels[key] === value} disabled={pending || (role === "VIEWER" && value === "WRITE")} onChange={() => setLevels({ ...levels, [key]: value })} />{text}
@@ -58,9 +58,9 @@ export default function FamilyPermissionsModal({ token, babyId, member, onClose,
         </div>
       </fieldset>)}
       <button type="button" disabled={pending} onClick={() => void save()} className="babi-primary min-h-12 w-full rounded-xl disabled:opacity-60">{pending ? "저장 중…" : "권한 저장"}</button>
-    </div> : !error ? <div className="space-y-4" role="status" aria-label="권한 로딩 중">
-      {features.map(({ key }) => <div key={key} aria-hidden="true" className="rounded-xl bg-[#f7f9fc] p-3">
-        <span className="loading-skeleton-bar mb-2 h-5 w-20" />
+    </div> : !error ? <div className="space-y-2" role="status" aria-label="권한 로딩 중">
+      {features.map(({ key }) => <div key={key} aria-hidden="true">
+        <span className="loading-skeleton-bar mb-1 h-5 w-20" />
         <div className="grid grid-cols-3 gap-1.5">{[0, 1, 2].map(index => <span key={index} className="loading-skeleton-bar h-10 rounded-lg" />)}</div>
       </div>)}
       <span aria-hidden="true" className="loading-skeleton-bar block h-[49px] w-full rounded-xl" />
