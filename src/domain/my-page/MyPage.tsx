@@ -339,7 +339,7 @@ function AccountActionDialog({ action, data, userId, onClose, onChanged }: { act
     } catch (error) { setError(error instanceof Error ? error.message : '요청을 처리하지 못했어요.') }
     finally { busy.current = false; setPending(false) }
   }
-  return <Modal title={title} onClose={() => { if (!busy.current) onClose() }}>
+  return <Modal title={title} variant={action === 'transfer' ? 'sheet' : 'center'} closeDisabled={pending} onClose={() => { if (!busy.current) onClose() }}>
     <form onSubmit={submit} className="space-y-4">
       <fieldset disabled={pending} className="space-y-4">
         {action === 'transfer' ? <>
@@ -354,12 +354,15 @@ function AccountActionDialog({ action, data, userId, onClose, onChanged }: { act
         </>}
       </fieldset>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      {action === 'withdraw' ? <div className="flex gap-3">
+      {action === 'transfer' ? <div className="grid grid-cols-[minmax(80px,1fr)_minmax(0,2fr)] gap-2 border-t border-[#eef0f2] pt-3">
+        <button type="button" disabled={pending} onClick={onClose} className="rounded-[17px] border border-[#c9d5ed] bg-white text-sm font-semibold disabled:opacity-50">취소</button>
+        <button type="submit" disabled={pending || !nextOwner} className="babi-primary">{pending ? '처리 중…' : confirmed ? '이전 확인' : '관리자 권한 이전하기'}</button>
+      </div> : action === 'withdraw' ? <div className="flex gap-3">
         <button type="button" disabled={pending} onClick={onClose} className="min-h-11 flex-1 rounded-xl border border-[#d6e1f5] bg-white text-sm font-semibold text-[#526687] disabled:opacity-50">취소</button>
         <button type="submit" disabled={pending} className="min-h-11 flex-1 rounded-xl bg-[#dc2626] text-sm font-semibold text-white disabled:opacity-50">{pending ? '처리 중…' : '계정 영구 탈퇴'}</button>
       </div> : <div className="grid grid-cols-2 gap-2">
         <Button variant="secondary" disabled={pending} onClick={onClose}>취소</Button>
-        <Button disabled={pending} type="submit">{pending ? '처리 중…' : action === 'transfer' ? confirmed ? '이전 확인' : '관리자 권한 이전하기' : '그룹에서 나가기'}</Button>
+        <Button disabled={pending} type="submit">{pending ? '처리 중…' : '그룹에서 나가기'}</Button>
       </div>}
     </form>
   </Modal>
