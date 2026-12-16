@@ -21,7 +21,7 @@ import AiReportHistoryPage from "./domain/ai-report/AiReportHistoryPage";
 import { login } from "./global/api/auth";
 import AuthView from "./domain/auth/AuthView";
 import WelcomeView, { SplashView } from "./domain/auth/WelcomeView";
-import GrowthPage from "./domain/growth/GrowthPage";
+import GrowthPage, { GrowthPageSkeleton } from "./domain/growth/GrowthPage";
 import CareRecordPage from "./domain/care-record/CareRecordPage";
 import CareSkeleton from "./shared/components/CareSkeleton";
 import VoiceRecordView from "./domain/voice-record/VoiceRecordView";
@@ -443,6 +443,7 @@ function CalendarGate({ babyId, babyLoading, babyError, label, data, children }:
   children: ReactNode;
 }) {
   if (babyId && !babyLoading && (!data || data.ready && !data.error)) return children;
+  if ((babyLoading || data?.loading) && label === "성장 기록" && data) return <GrowthPageSkeleton />;
   return <main className="calendar-tab-page page-content-start min-h-0 p-5">
     <CalendarTabs />
     {babyLoading || data?.loading ? <LoadingSkeleton variant="list" label={`${label} 로딩 중`} />
