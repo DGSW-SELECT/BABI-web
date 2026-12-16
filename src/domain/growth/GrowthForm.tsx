@@ -73,13 +73,13 @@ export default function GrowthForm({ record, onSave, onClose }: GrowthFormProps)
     <main className="mobile-form flex h-full min-h-0 flex-col overflow-hidden bg-[#f7f8f9] text-sm text-[#121212]" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
       <header className="relative z-10 flex min-h-14 shrink-0 items-center justify-center bg-[#f7f8f9] px-5">
         <button type="button" onClick={onClose} disabled={pending} aria-label="성장 기록으로 돌아가기"
-          className="absolute left-2.5 flex size-11 cursor-pointer items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-[#63c980]">
+          className="absolute left-2.5 flex size-11 cursor-pointer items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-[var(--app-blue)]">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true"><path d="m4 4 16 16M20 4 4 20" /></svg>
         </button>
         <h1 ref={titleRef} tabIndex={-1} className="text-[22px] font-bold outline-none">{record ? '성장 기록 상세' : '성장 기록 추가'}</h1>
       </header>
       <div data-input-scroll-container className="min-h-0 flex-1 overflow-y-auto overscroll-none px-5 pt-3 pb-6 max-[360px]:px-3" style={{ scrollPaddingBlock: 24 }}>
-        {record ? <dl className="space-y-4 rounded-[17px] border border-[#d6d6d6] bg-white px-5 py-4">
+        {record ? <dl className="space-y-4 rounded-[23px] bg-white px-5 py-4 shadow-[var(--app-shadow)]">
           <div><dt className="font-bold">측정일</dt><dd className="mt-1">{record.date}</dd></div>
           {growthTypes.map(type => <div key={type}>
             <dt className="font-bold">{growthLabels[type].name}</dt>

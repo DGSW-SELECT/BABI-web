@@ -104,20 +104,20 @@ function GrowthTooltip({ record, onClose }: { record: GrowthRecord; onClose: () 
       onMouseMove={(event) => event.stopPropagation()}
       onTouchMove={(event) => event.stopPropagation()}
       onTouchEnd={(event) => event.stopPropagation()}
-      className="w-[220px] max-w-[calc(100vw_-_80px)] rounded-2xl border border-[#badfc5] bg-white p-3 text-xs text-[#121212] shadow-[0_5px_20px_rgba(24,74,40,0.16)]">
+      className="w-[220px] max-w-[calc(100vw_-_80px)] rounded-[20px] border border-[var(--app-border)] bg-white p-3 text-xs text-[var(--app-ink)] shadow-[var(--app-shadow)]">
       <div className="mb-2 flex items-center justify-between gap-1">
-        <h3 className="font-bold">{record.date.replaceAll('-', '. ')} 기록</h3>
+        <h3 className="text-sm font-bold">{record.date.replaceAll('-', '. ')} 기록</h3>
         <button type="button" aria-label="기록 상세 닫기" onClick={(event) => { event.stopPropagation(); onClose() }}
-          className="flex size-8 cursor-pointer items-center justify-center rounded-full text-lg text-[#69766d] hover:bg-[#eff8f1]">×</button>
+          className="flex size-8 cursor-pointer items-center justify-center rounded-full bg-[var(--app-field)] text-lg text-[var(--app-muted)] hover:text-[var(--app-blue)] focus-visible:outline-2 focus-visible:outline-[var(--app-blue)]">×</button>
       </div>
-      <dl className="grid grid-cols-2 gap-2 rounded-lg bg-[#f0f8f2] p-2">
-        <div><dt className="text-[11px] text-[#64756a]">키</dt><dd className="mt-0.5 font-semibold">{formatGrowthValue(record.height, 'cm')}</dd></div>
-        <div><dt className="text-[11px] text-[#64756a]">몸무게</dt><dd className="mt-0.5 font-semibold">{formatGrowthValue(record.weight, 'kg')}</dd></div>
+      <dl className="grid grid-cols-2 gap-2 rounded-xl bg-[var(--app-field)] p-2">
+        <div><dt className="text-[11px] text-[var(--app-muted)]">키</dt><dd className="mt-0.5 font-semibold">{formatGrowthValue(record.height, 'cm')}</dd></div>
+        <div><dt className="text-[11px] text-[var(--app-muted)]">몸무게</dt><dd className="mt-0.5 font-semibold">{formatGrowthValue(record.weight, 'kg')}</dd></div>
       </dl>
       <p className="mt-2 font-semibold">메모</p>
-      <p className="mt-1 max-h-20 overflow-y-auto overscroll-contain whitespace-pre-wrap wrap-anywhere text-[#657169]">{record.memo?.trim() || '메모 없음'}</p>
+      <p className="mt-1 max-h-20 overflow-y-auto overscroll-contain whitespace-pre-wrap wrap-anywhere text-[var(--app-muted)]">{record.memo?.trim() || '메모 없음'}</p>
       <button type="button" onClick={(event) => { event.stopPropagation(); navigate(`/growth/${record.id}`) }}
-        className="mt-3 min-h-9 w-full cursor-pointer rounded-xl bg-[#121212] text-xs font-medium text-white hover:bg-[#292929] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#405eae]">상세 보기</button>
+        className="babi-primary mt-3 cursor-pointer hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-blue)]">상세 보기</button>
     </div>
   )
 }
