@@ -53,7 +53,14 @@
 .voice-home-example li { padding: 8px 10px; color: #263554; border-radius: 13px; background: #fffffff0; box-shadow: 0 3px 9px #62547813; font-size: clamp(9px, 3.2vw, 13px); white-space: nowrap; }
 .voice-home-example .cry-home-icon { position: relative; display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.15em; }
 .voice-home-example .cry-home-icon img { position: absolute; width: 100%; height: 100%; inset: 50% auto auto 50%; transform: translate(-50%, -50%); object-fit: contain; }
-.babi-screen--voice-home .babi-voice-controls { bottom: clamp(14px, 6dvh, 52px); }
+.babi-screen--voice-home {
+  --voice-controls-inset: clamp(14px, 6dvh, 52px);
+  overflow: clip;
+}
+.babi-screen--voice-home .babi-voice-controls {
+  /* Anchor the button independently of the hint's text metrics. */
+  bottom: calc(var(--voice-controls-inset) + 27px);
+}
 .babi-screen--voice-home .babi-voice-mic {
   width: clamp(86px, 16.6dvh, 145px);
   height: clamp(86px, 16.6dvh, 145px);
@@ -64,11 +71,18 @@
 }
 .babi-screen--voice-home .babi-voice-mic svg { width: 48px; height: 48px; stroke: white; }
 .babi-screen--voice-home .babi-voice-mic svg rect { fill: none; stroke: white; }
-.babi-screen--voice-home .babi-voice-hint { margin-top: 13px; font-size: 15px; color: #5e6375; }
+.babi-screen--voice-home .babi-voice-hint {
+  position: absolute;
+  top: calc(100% + 13px);
+  inset-inline: 0;
+  margin: 0;
+  font-size: 15px;
+  color: #5e6375;
+}
 .babi-screen--voice-home .babi-voice-hint--error { color: #a72b43; }
 @media (max-height: 680px) {
   .voice-home-intro { padding-top: 32px; }
-  .babi-screen--voice-home .babi-voice-controls { bottom: 12px; }
+  .babi-screen--voice-home { --voice-controls-inset: 12px; }
 }
 
 .babi-screen--voice-home.babi-screen--voice-recording .voice-home-example { visibility: hidden; }
@@ -158,13 +172,13 @@
   .voice-home-intro { padding-top: clamp(28px, 8.75dvh, 82px); }
   .voice-home-intro h1 { font-size: clamp(24px, 7.7vw, 34px); }
   .voice-home-example { width: min(88%, 330px); height: clamp(95px, 22dvh, 205px); }
-  .babi-screen--voice-home .babi-voice-controls { bottom: clamp(20px, 8.2dvh, 77px); }
+  .babi-screen--voice-home { --voice-controls-inset: clamp(20px, 8.2dvh, 77px); }
   .babi-screen--voice-home .babi-voice-mic { width: clamp(86px, 16.6dvh, 155px); height: clamp(86px, 16.6dvh, 155px); }
 }
 @media (max-width: 480px) and (max-height: 740px) {
   .voice-home-intro { padding-top: 35px; }
   .voice-home-example { height: clamp(85px, 19dvh, 140px); }
-  .babi-screen--voice-home .babi-voice-controls { bottom: clamp(12px, 4dvh, 30px); }
+  .babi-screen--voice-home { --voice-controls-inset: clamp(12px, 4dvh, 30px); }
 }
 
 [data-babi-layout] .babi-screen--voice-recording .care-toast {
