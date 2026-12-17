@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import Modal from "../../shared/components/Modal";
 import "../../shared/components/LoadingSkeleton.css";
+import { ACCESS_DENIED_MESSAGE, ACTION_DENIED_MESSAGE } from "../../global/api/sessionClient";
+import PermissionDenied from "../../shared/components/PermissionDenied";
 import { getMemberPermissions, updateMemberPermissions, type Feature, type Member, type PermissionLevel } from "./family-api";
 
 const features: { key: Feature; label: string }[] = [
@@ -45,6 +47,7 @@ export default function FamilyPermissionsModal({ token, babyId, member, onClose,
   }
 
   return <Modal title="멤버 권한 설정" variant="page" className="family-permissions-page" closeDisabled={pending} onClose={onClose}>
+    {error === ACCESS_DENIED_MESSAGE ? <PermissionDenied onClose={onClose} /> : <>
     <p className="mb-3 text-sm leading-5 text-[#74848e]">{member.nickname}님의 기능별 접근 권한을 설정해요.</p>
     {levels ? <div className="family-permissions-list">
       {role === "VIEWER" && <p className="text-xs leading-5 text-[#74848e]">조회 전용 멤버는 작성 권한을 설정할 수 없어요.</p>}
@@ -65,6 +68,7 @@ export default function FamilyPermissionsModal({ token, babyId, member, onClose,
       </div>)}
       <span aria-hidden="true" className="loading-skeleton-bar block h-[49px] w-full rounded-xl" />
     </div> : <button type="button" className="underline" onClick={() => { setError(""); setAttempt(value => value + 1); }}>다시 시도</button>}
-    {error && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
+    {error && error !== ACTION_DENIED_MESSAGE && <p role="alert" className="mt-3 text-sm text-red-700">{error}</p>}
+    </>}
   </Modal>;
 }

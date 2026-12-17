@@ -10,7 +10,7 @@ export const authPolicies = {
     },
     {
       "heading": "03 문의처",
-      "body": "운영 주체: SELECT팀\n문의 이메일: [실제 문의 이메일]"
+      "body": "운영 주체: SELECT팀\n문의 이메일: sym387200@gmail.com"
     }
   ],
   "개인정보 처리방침": [
@@ -28,7 +28,7 @@ export const authPolicies = {
     },
     {
       "heading": "04 개인정보 문의처",
-      "body": "개인정보의 열람·정정·삭제·처리정지 등\n개인정보 관련 문의는 아래로 연락해 주세요.\n\n담당: SELECT팀 [담당자 또는 부서 확인]\n이메일: [실제 문의 이메일]\n연락처: [실제 연락처]"
+      "body": "개인정보의 열람·정정·삭제·처리정지 등\n개인정보 관련 문의는 아래로 연락해 주세요.\n\n담당: SELECT팀 손영만\n이메일: sym387200@gmail.com\n연락처: 010-3872-7829"
     }
   ]
 } as const;

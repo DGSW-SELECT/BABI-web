@@ -23,7 +23,6 @@ import AuthView from "./domain/auth/AuthView";
 import WelcomeView, { SplashView } from "./domain/auth/WelcomeView";
 import GrowthPage, { GrowthPageSkeleton } from "./domain/growth/GrowthPage";
 import CareRecordPage from "./domain/care-record/CareRecordPage";
-import CareSkeleton from "./shared/components/CareSkeleton";
 import VoiceRecordView from "./domain/voice-record/VoiceRecordView";
 import ActivityRecommendView from "./domain/activity-recommend/ActivityRecommendView";
 import CryAnalysisView from "./domain/cry-analysis/CryAnalysisView";
@@ -56,6 +55,8 @@ import "./shared/styles/babi.css";
 import "./domain/voice-record/voice-home.css";
 import "./shared/styles/mobile-refresh.css";
 import CareToast from "./shared/components/CareToast";
+import { ACCESS_DENIED_MESSAGE, ACTION_DENIED_MESSAGE, PERMISSION_DENIED_EVENT } from "./global/api/sessionClient";
+import PermissionDenied from "./shared/components/PermissionDenied";
 
 const ENABLE_HEADER_PREVIEW = true;
 const headerPreviewPaths = ["/care-record", "/schedule", "/growth", "/vaccination", "/ai-report/records"];
@@ -101,6 +102,8 @@ function AppLayout() {
   const [selectedDate, setSelectedDate] = useState(getDateKey);
   const [handoffTrigger, setHandoffTrigger] = useState<HTMLButtonElement | null>(null);
   const [handoffToast, setHandoffToast] = useState(0);
+  const [permissionToast, setPermissionToast] = useState(0);
+  const [permissionToastTarget, setPermissionToastTarget] = useState<Element | null>(null);
   const [myPageData, setMyPageData] = useState<MyPageData | null>(null);
   const [babies, setBabies] = useState<Baby[]>([]);
   const [selectedBabyId, setSelectedBabyId] = useState<number | null>(() => { const id = Number(new URLSearchParams(search).get("babyId")); return Number.isSafeInteger(id) && id > 0 ? id : null; });
@@ -109,6 +112,16 @@ function AppLayout() {
   const [reloadKey, setReloadKey] = useState(0);
   const email = getLoginEmail();
   const usesPersonalGroup = pathname !== "/family/manage" && pathname !== "/family/integration";
+
+  useEffect(() => {
+    const notify = () => {
+      const dialogs = document.querySelectorAll('dialog[open]');
+      setPermissionToastTarget(dialogs.item(dialogs.length - 1));
+      setPermissionToast(value => value + 1);
+    };
+    window.addEventListener(PERMISSION_DENIED_EVENT, notify);
+    return () => window.removeEventListener(PERMISSION_DENIED_EVENT, notify);
+  }, []);
 
   useEffect(() => {
     if (userId === null || !usesPersonalGroup) return;
@@ -270,6 +283,11 @@ function AppLayout() {
     setHandoffTrigger(null);
   }
 
+  const anchoredToasts = <>
+    {handoffToast > 0 && <CareToast inline key={handoffToast} message="인계 내용을 전달했어요" tone="success" onExpire={() => setHandoffToast(value => value === handoffToast ? 0 : value)} />}
+    {permissionToast > 0 && <CareToast inline target={permissionToastTarget} key={`permission-${permissionToast}`} message={ACTION_DENIED_MESSAGE} tone="error" onExpire={() => setPermissionToast(value => value === permissionToast ? 0 : value)} />}
+  </>;
+
   return (
     <div
       ref={containerRef}
@@ -289,31 +307,29 @@ function AppLayout() {
           onHandoff={setHandoffTrigger}
         />
       </div>
+      {showMobileTitle && <header className="mobile-page-heading"><h1>마이페이지</h1></header>}
+      <div data-toast-anchor className="relative z-30">{anchoredToasts}</div>
       {showHomeTabs && (
         <nav className="babi-voice-tabs" aria-label="홈 기능">
           <NavLink to="/voice-record" end>음성 기록</NavLink>
           <NavLink to="/cry-analysis" end>울음소리 분석</NavLink>
         </nav>
       )}
-      {showMobileTitle && <header className="mobile-page-heading"><h1>마이페이지</h1></header>}
-      {handoffToast > 0 && <CareToast key={handoffToast} message="인계 내용을 전달했어요" tone="success" />}
       <div
         data-home-mode={showHomeTabs || undefined}
-        className="min-h-0 flex-1 overflow-hidden"
+        className="relative min-h-0 flex-1 overflow-hidden"
         onPointerDown={startHomeSwipe}
         onPointerUp={endHomeSwipe}
         onPointerCancel={() => { homeSwipe.current = null; }}
       >
         <Routes>
           <Route path="/" element={<Navigate to="/voice-record" replace />} />
-          <Route path="/voice-record" element={activeBabyId && !myPageLoading
-            ? <VoiceRecordView key={activeBabyId} babyId={activeBabyId} />
-            : <main aria-busy={myPageLoading} className="care-view justify-center text-center">
-                {myPageLoading ? <CareSkeleton /> : <>
+          <Route path="/voice-record" element={activeBabyId || myPageLoading
+            ? <VoiceRecordView key={activeBabyId ?? "loading"} babyId={myPageLoading ? null : activeBabyId ?? null} />
+            : myPageError === ACCESS_DENIED_MESSAGE ? <main className="care-view"><PermissionDenied /></main> : <main className="care-view justify-center text-center">
                   <h1>{myPageError ? "아기 정보를 확인할 수 없어요" : "아기를 먼저 등록해주세요"}</h1>
                   {myPageError && <p role="alert" className="care-subtitle">{myPageError}</p>}
                   <Link to="/family" className="mt-5 underline">아기와 가족 그룹 확인</Link>
-                </>}
               </main>} />
           <Route path="/activity-recommend" element={<ActivityRecommendView />} />
           <Route path="/cry-analysis" element={<CryAnalysisView key={activeBabyId} babyId={activeBabyId} />} />
@@ -339,7 +355,7 @@ function AppLayout() {
                 status={<>
                   {!myPageLoading && !activeBabyId && <p className="app-empty">{myPageError || "아기를 먼저 등록해주세요."}</p>}
                   <CalendarLoadError label="성장 기록" error={growth.error} onRetry={growth.refresh} />
-                  <CalendarLoadError label="예방접종" error={vaccinations.error} onRetry={vaccinations.refresh} />
+                  <CalendarLoadError label="예방접종" error={vaccinations.error === ACCESS_DENIED_MESSAGE && growth.error === ACCESS_DENIED_MESSAGE ? "" : vaccinations.error} onRetry={vaccinations.refresh} />
                 </>}
               />
             }
@@ -417,6 +433,7 @@ function AppLayout() {
           trigger={handoffTrigger}
           babyId={userId === null ? undefined : myPageData?.baby.babyId ?? babies.find((baby) => baby.babyId === selectedBabyId)?.babyId}
           onClose={closeHandoff}
+          onDenied={() => { closeHandoff(); setPermissionToastTarget(null); setPermissionToast(value => value + 1); }}
           onDelivered={() => { closeHandoff(); setHandoffToast(value => value + 1); }}
           height={height}
           offsetTop={offsetTop}
@@ -428,6 +445,7 @@ function AppLayout() {
 
 function CalendarLoadError({ label, error, onRetry }: { label: string; error: string; onRetry: () => void }) {
   if (!error) return null;
+  if (error === ACCESS_DENIED_MESSAGE) return <PermissionDenied />;
   return <div className="app-empty">
     <p role="alert">{label} · {error}</p>
     <button type="button" className="mt-2 underline" onClick={onRetry}>다시 불러오기</button>
@@ -449,7 +467,7 @@ function CalendarGate({ babyId, babyLoading, babyError, label, data, loadingView
   return <main className="calendar-tab-page page-content-start min-h-0 p-5">
     <CalendarTabs />
     {babyLoading || data?.loading ? <LoadingSkeleton variant="list" label={`${label} 로딩 중`} />
-      : !babyId ? <p className="app-empty">{babyError || "아기를 먼저 등록해주세요."}</p>
+      : !babyId ? babyError === ACCESS_DENIED_MESSAGE ? <PermissionDenied /> : <p className="app-empty">{babyError || "아기를 먼저 등록해주세요."}</p>
       : data && <CalendarLoadError label={label} error={data.error} onRetry={data.refresh} />}
   </main>;
 }

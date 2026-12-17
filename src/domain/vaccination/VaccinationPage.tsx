@@ -1,3 +1,4 @@
+import { ACTION_DENIED_MESSAGE } from '../../global/api/sessionClient'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import CalendarTabs from '../../global/navigation/CalendarTabs'
@@ -168,7 +169,7 @@ function VaccinationDetail({ schedule, onClose, onEdit, onChangeStatus, onDelete
   }
 
   return (
-    <Modal title={schedule.completed ? "접종 상세" : "접종 완료"} onClose={() => { if (!busy.current) onClose() }} variant="sheet">
+    <Modal title={schedule.completed ? "접종 상세" : "접종 완료"} onClose={() => { if (!busy.current) onClose() }} closeDisabled={pending} variant="sheet" className="member-invite-sheet vaccination-detail-sheet">
       <h3 className="mb-1 text-xl font-bold">{getVaccinationTitle(schedule)}</h3>
       {appointment && <p className="mb-2 text-xs text-[#566988]">{getRecommendedPeriod(appointment)}</p>}
       <dl className="space-y-2 rounded-xl bg-[#f4f7fc] p-3 text-sm">
@@ -180,7 +181,7 @@ function VaccinationDetail({ schedule, onClose, onEdit, onChangeStatus, onDelete
         </>}
       </dl>
       {!schedule.completed && <button type="button" disabled={pending} onClick={onEdit}
-        className="mt-4 min-h-11 w-full cursor-pointer rounded-xl bg-[#121212] text-sm font-medium text-white hover:bg-[#292929] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#aa83ff]">수정하기</button>}
+        className="babi-secondary mt-4">수정하기</button>}
       <fieldset disabled={pending} className="mt-4">
         <p className="mb-2 text-sm font-semibold">실제 접종일</p>
         <DateField label="실제 접종일 선택" value={completedDate} max={getToday()} onChange={date => {
@@ -191,16 +192,16 @@ function VaccinationDetail({ schedule, onClose, onEdit, onChangeStatus, onDelete
           {pending ? '저장 중…' : schedule.completed ? '접종일 저장' : '접종 완료'}
         </button>
         {schedule.completed && appointment && <button type="button" onClick={() => void saveStatus(null)}
-          className="mt-4 min-h-11 w-full cursor-pointer rounded-xl border border-[#aa83ff] text-sm font-semibold text-[#7952bf]">접종 예정으로 되돌리기</button>}
+          className="babi-secondary mt-4">접종 예정으로 되돌리기</button>}
       </fieldset>
       {confirmDelete ? <div className="mt-4 rounded-xl bg-[#f4f7fc] p-3">
         <p className="text-sm">이 접종 기록을 삭제할까요?</p>
         <div className="mt-3 flex gap-2">
-          <button type="button" disabled={pending} onClick={() => { setConfirmDelete(false); setError('') }} className="min-h-11 flex-1 rounded-xl border border-[#aa83ff] text-sm font-semibold text-[#7952bf]">취소</button>
+          <button type="button" disabled={pending} onClick={() => { setConfirmDelete(false); setError('') }} className="min-h-11 flex-1 rounded-xl border border-[#d6e1f5] bg-white text-sm font-semibold text-[#526687] disabled:opacity-50">취소</button>
           <button type="button" disabled={pending} onClick={() => void deleteRecord()} className="min-h-11 flex-1 rounded-xl bg-[#dc2626] text-sm font-semibold text-white disabled:opacity-50">{pending ? '삭제 중…' : '삭제'}</button>
         </div>
       </div> : <button type="button" disabled={pending} onClick={() => { setConfirmDelete(true); setError('') }} className="mt-4 min-h-11 w-full text-sm font-semibold text-red-700 disabled:opacity-50">접종 기록 삭제</button>}
-      {error && <p role="alert" className="mt-2 text-xs text-red-700">{error}</p>}
+      {error && error !== ACTION_DENIED_MESSAGE && <p role="alert" className="mt-2 text-xs text-red-700">{error}</p>}
     </Modal>
   )
 }

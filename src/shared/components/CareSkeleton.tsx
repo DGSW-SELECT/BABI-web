@@ -13,7 +13,10 @@ export default function CareSkeleton({ result = false }: { result?: boolean }) {
     </div>
     <div className="care-skeleton-actions">
       <div className="care-placeholder care-placeholder--button" />
-      <div className="care-placeholder care-placeholder--button" />
+      {result ? <div className="care-placeholder care-placeholder--button" /> : <div className="care-action-pair">
+        <div className="care-placeholder care-placeholder--button" />
+        <div className="care-placeholder care-placeholder--button" />
+      </div>}
     </div>
   </div>;
 }

@@ -6,6 +6,8 @@ import { growthLabels, growthTypes } from './growthData'
 import type { GrowthRecord, GrowthType } from './growthData'
 import { getGrowthChart, type GrowthChartData } from './growthApi'
 import '../../shared/components/LoadingSkeleton.css'
+import { ACCESS_DENIED_MESSAGE } from '../../global/api/sessionClient'
+import PermissionDenied from '../../shared/components/PermissionDenied'
 
 type GrowthPageProps = {
   records: GrowthRecord[]
@@ -41,9 +43,9 @@ export default function GrowthPage({ records, babyId }: GrowthPageProps) {
           {growthTypes.map(type => <button key={type} type="button" aria-pressed={type === selectedType}
             onClick={() => setSelectedType(type)}>{growthLabels[type].name}</button>)}
         </div>
-        {chartError ? <p role="alert" className="py-8 text-sm">{chartError} <button type="button" className="underline" onClick={() => { setChartError(''); setAttempt(value => value + 1) }}>다시 시도</button></p>
+        {chartError === ACCESS_DENIED_MESSAGE ? <PermissionDenied /> : chartError ? <p role="alert" className="py-8 text-sm">{chartError} <button type="button" className="underline" onClick={() => { setChartError(''); setAttempt(value => value + 1) }}>다시 시도</button></p>
           : chart ? <GrowthChart key={selectedType} records={chartRecords} selectedType={selectedType} />
-          : <GrowthChartSkeleton />}
+          : <GrowthChartLoading selectedType={selectedType} />}
         <section className="mobile-calendar-separated">
           <div className="mobile-calendar-title">
             <h2>측정 기록</h2>
@@ -60,15 +62,10 @@ export default function GrowthPage({ records, babyId }: GrowthPageProps) {
   )
 }
 
-function GrowthChartSkeleton() {
-  return <div role="status" aria-label="성장 그래프 로딩 중">
-    <span aria-hidden="true" className="loading-skeleton-bar mb-1 h-3 w-7" />
-    <div aria-hidden="true" className="aspect-[320/210] w-full py-3 pl-8 pr-4">
-      <div className="flex h-full flex-col justify-between border-b border-[#dce5f7]">
-        {[0, 1, 2, 3].map(index => <span key={index} className="h-px w-full bg-[#dce5f7]" />)}
-      </div>
-    </div>
-    <span aria-hidden="true" className="loading-skeleton-bar mt-1 h-3 w-52 max-w-full" />
+function GrowthChartLoading({ selectedType }: { selectedType: GrowthType }) {
+  return <div role="status" aria-label="성장 그래프를 불러오는 중">
+    <p className="pb-1 text-xs text-[#566988]">{growthLabels[selectedType].unit}</p>
+    <div className="flex aspect-[320/210] w-full items-center justify-center text-sm text-[#94999e]">그래프를 불러오는 중…</div>
   </div>
 }
 
@@ -77,7 +74,7 @@ export function GrowthPageSkeleton() {
     <div className="mobile-calendar-inset"><CalendarTabs /></div>
     <div className="mobile-calendar-inset min-h-0 flex-1 overflow-y-auto pb-6">
       <div className="mobile-calendar-subtabs" aria-hidden="true"><button type="button" disabled aria-pressed="true">키</button><button type="button" disabled aria-pressed="false">몸무게</button></div>
-      <GrowthChartSkeleton />
+      <GrowthChartLoading selectedType="height" />
       <section className="mobile-calendar-separated" role="status" aria-label="성장 기록 로딩 중">
         <div className="mobile-calendar-title"><h2>측정 기록</h2></div>
         {[0, 1].map(index => <div key={index} className="mobile-calendar-row" aria-hidden="true"><span className="loading-skeleton-bar h-4 w-16" /><span className="loading-skeleton-bar h-4 w-20" /></div>)}
@@ -105,7 +102,10 @@ function GrowthChart({ records, selectedType }: { records: GrowthRecord[]; selec
     return () => document.removeEventListener('pointerdown', closeTooltip)
   }, [])
 
-  if (chartRecords.length === 0) return <p className="py-[70px] text-center text-[#94999e]">아직 성장 기록이 없어요.</p>
+  if (chartRecords.length === 0) return <div>
+    <p className="pb-1 text-xs text-[#566988]">{unit}</p>
+    <p className="flex aspect-[320/210] w-full items-center justify-center text-[#94999e]">아직 성장 기록이 없어요.</p>
+  </div>
 
   const valueAxis = getValueAxis(chartRecords.map((record) => record.value), step)
 

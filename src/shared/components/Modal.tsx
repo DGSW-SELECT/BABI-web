@@ -32,9 +32,9 @@ export default function Modal({ title, subtitle, children, onClose, icon, classN
 
   useEffect(() => {
     if (!isClosing) return
-    const timer = window.setTimeout(onClose, 220)
+    const timer = window.setTimeout(onClose, variant === "page" ? 270 : 220)
     return () => window.clearTimeout(timer)
-  }, [isClosing, onClose])
+  }, [isClosing, onClose, variant])
 
   function requestClose() {
     if (isClosing || closeDisabled) return

@@ -2,14 +2,14 @@ import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { getProfile, getProfilePhoto, logout, updateProfile, uploadProfilePhoto, withdrawAccount } from '../auth/authApi'
-import { getCurrentUserId } from '../../global/api/sessionClient'
+import { ACCESS_DENIED_MESSAGE, ACTION_DENIED_MESSAGE, getCurrentUserId } from '../../global/api/sessionClient'
+import PermissionDenied from '../../shared/components/PermissionDenied'
 import FamilyJoinForm from '../family/FamilyJoinForm'
 import { useSession } from '../auth/useSession'
 import { transferBabyOwnership, leaveBabyGroup } from '../family/familyApi'
 import '../family/FamilyAccount.css'
 import { Link } from 'react-router'
 import Modal from '../../shared/components/Modal'
-import Button from '../../shared/components/Button'
 import DateField from '../../shared/components/DateField'
 import { getBabyAge, getToday, readPhotoUrl } from './myPageData'
 import type { BabyProfileInput, MyPageData } from './myPageData'
@@ -131,7 +131,7 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
         </button>
       </section>}
         {loading ? <LoadingSkeleton variant="list" label="아기와 멤버 정보 로딩 중" />
-          : error ? <div className="space-y-3 rounded-[17px] border border-[#d6d6d6] bg-white p-4">
+          : error === ACCESS_DENIED_MESSAGE ? <PermissionDenied /> : error ? <div className="space-y-3 rounded-[17px] border border-[#d6d6d6] bg-white p-4">
             <p role="alert" className="text-sm text-red-700">{error}</p>
             {userId === null ? <Link to="/login" className={smallButtonClass}>로그인하기</Link> : <button type="button" onClick={onRetry} className={smallButtonClass}>다시 불러오기</button>}
           </div>
@@ -180,7 +180,7 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
           {isAdmin && data && data.members.length > 1 && <button type="button" className="mobile-settings-row" onClick={() => setDialog({ type: 'transfer' })}>관리자 이전</button>}
           {data && !isAdmin && <button type="button" className="mobile-settings-row cursor-pointer" onClick={() => setDialog({ type: 'leave' })}>그룹 나가기</button>}
           <button type="button" className="mobile-settings-row mobile-settings-row--action" disabled={accountPending} onClick={() => setDialog({ type: 'logout' })}>{accountPending ? '로그아웃 중…' : '로그아웃'}</button>
-          {accountError && <p role="alert" className="text-xs text-red-700">{accountError}</p>}
+          {accountError && accountError !== ACTION_DENIED_MESSAGE && <p role="alert" className="text-xs text-red-700">{accountError}</p>}
           <button type="button" className="mobile-settings-row mobile-settings-row--action" onClick={() => setDialog({ type: 'withdraw' })}>회원 탈퇴</button>
         </section>
       </div>
@@ -197,7 +197,7 @@ export default function MyPage({ data, userId, email, loading, error, onRetry, o
       </Modal>}
       {dialog?.type === 'logout' && <Modal title="로그아웃" onClose={() => setDialog(null)}>
         <p className="text-sm leading-6 text-[#526687]">로그아웃할까요? 다시 이용하려면 로그인해야 해요.</p>
-        {accountError && <p role="alert" className="mt-3 text-sm text-red-700">{accountError}</p>}
+        {accountError && accountError !== ACTION_DENIED_MESSAGE && <p role="alert" className="mt-3 text-sm text-red-700">{accountError}</p>}
         <div className="mt-5 flex gap-3">
           <button type="button" disabled={accountPending} onClick={() => setDialog(null)} className="min-h-11 flex-1 rounded-xl border border-[#d6e1f5] bg-white text-sm font-semibold text-[#526687] disabled:opacity-50">취소</button>
           <button type="button" disabled={accountPending} onClick={signOut} className="min-h-11 flex-1 rounded-xl bg-[#dc2626] text-sm font-semibold text-white disabled:opacity-50">{accountPending ? '로그아웃 중…' : '로그아웃'}</button>
@@ -262,7 +262,7 @@ function ProfileDialog({ initial, onClose, onSave }: { initial: DeviceProfile; o
         </div>
       </div>
       <label className="block text-sm font-medium">닉네임<input className={inputClass} required maxLength={50} value={name} onChange={event => setName(event.currentTarget.value)} /></label>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && error !== ACTION_DENIED_MESSAGE && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <div className="grid grid-cols-[minmax(80px,1fr)_minmax(0,2fr)] gap-2 border-t border-[#eef0f2] pt-3">
         <button type="button" onClick={onClose} disabled={loading} className="rounded-[17px] border border-[#c9d5ed] bg-white text-sm font-semibold whitespace-nowrap">취소</button>
         <button type="submit" className="babi-primary" disabled={!name.trim() || loading}>{loading ? '저장 중…' : '저장하기'}</button>
@@ -332,7 +332,7 @@ function BabyDialog({ baby, onClose, onSave }: { baby?: BabyProfileInput; onClos
           <DateField label="생년월일 선택" value={birthDate} max={getToday()} onChange={setBirthDate} />
         </div>
       </fieldset>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && error !== ACTION_DENIED_MESSAGE && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <div className="grid grid-cols-[minmax(80px,1fr)_minmax(0,2fr)] gap-2 border-t border-[#eef0f2] pt-3">
         <button type="button" onClick={close} disabled={pending || photoPending} className="rounded-[17px] border border-[#c9d5ed] bg-white text-sm font-semibold whitespace-nowrap">취소</button>
         <button type="submit" disabled={pending || photoPending} className="babi-primary">{pending ? '저장 중…' : baby ? '저장하기' : '등록하기'}</button>
@@ -372,26 +372,31 @@ function AccountActionDialog({ action, data, userId, onClose, onChanged }: { act
     <form onSubmit={submit} className="space-y-4">
       <fieldset disabled={pending} className="space-y-4">
         {action === 'transfer' ? <>
-          <label className="block text-sm font-medium">새 관리자<select required aria-label="새 관리자" className={`${inputClass} transfer-owner-select`} value={nextOwner} onChange={(event) => { setNextOwner(event.target.value); setConfirmed(false) }}>
-            <option value="">멤버를 선택해주세요</option>{data?.members.filter((member) => member.userId !== userId).map((member) => <option key={member.userId} value={member.userId}>{member.name}</option>)}
-          </select></label>
+          <label className="block text-sm font-medium">새 관리자
+            <span className="transfer-owner-field">
+              <select required aria-label="새 관리자" className="transfer-owner-select" value={nextOwner} onChange={(event) => { setNextOwner(event.target.value); setConfirmed(false) }}>
+                <option value="">멤버를 선택해주세요</option>{data?.members.filter((member) => member.userId !== userId).map((member) => <option key={member.userId} value={member.userId}>{member.name}</option>)}
+              </select>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="m5 7 4 4 4-4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </span>
+          </label>
           {confirmed && <p className="text-sm leading-6">이전하면 나는 일반 멤버 권한으로 변경됩니다. 계속할까요?</p>}
-        </> : action === 'leave' ? <p className="text-sm leading-6">{data?.baby.name} 그룹에서 나가면 이 아기의 기록을 더 이상 볼 수 없어요. 다시 참여하려면 초대가 필요해요.</p> : <>
+        </> : action === 'leave' ? <p className="text-sm leading-6">{data?.baby.name}님의 그룹에서 나가면 이 아기의 기록을 더 이상 볼 수 없어요. 다시 참여하려면 초대가 필요해요.</p> : <>
           <p className="text-sm leading-6">계정이 삭제되고 그룹 권한을 잃어요. 관리 중인 그룹이 있다면 먼저 관리자 권한을 이전해주세요.</p>
           <label className="block text-sm">현재 비밀번호<input className={inputClass} name="password" type="password" autoComplete="current-password" maxLength={20} required /></label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" required />탈퇴 안내를 확인했어요</label>
         </>}
       </fieldset>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+      {error && error !== ACTION_DENIED_MESSAGE && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {action === 'transfer' ? <div className="grid grid-cols-[minmax(80px,1fr)_minmax(0,2fr)] gap-2 border-t border-[#eef0f2] pt-3">
         <button type="button" disabled={pending} onClick={onClose} className="rounded-[17px] border border-[#c9d5ed] bg-white text-sm font-semibold disabled:opacity-50">취소</button>
         <button type="submit" disabled={pending || !nextOwner} className="babi-primary">{pending ? '처리 중…' : confirmed ? '이전 확인' : '관리자 권한 이전하기'}</button>
       </div> : action === 'withdraw' ? <div className="flex gap-3">
         <button type="button" disabled={pending} onClick={onClose} className="min-h-11 flex-1 rounded-xl border border-[#d6e1f5] bg-white text-sm font-semibold text-[#526687] disabled:opacity-50">취소</button>
         <button type="submit" disabled={pending} className="min-h-11 flex-1 rounded-xl bg-[#dc2626] text-sm font-semibold text-white disabled:opacity-50">{pending ? '처리 중…' : '계정 영구 탈퇴'}</button>
-      </div> : <div className="grid grid-cols-2 gap-2">
-        <Button variant="secondary" disabled={pending} onClick={onClose}>취소</Button>
-        <Button disabled={pending} type="submit">{pending ? '처리 중…' : '그룹에서 나가기'}</Button>
+      </div> : <div className="flex gap-3">
+        <button type="button" disabled={pending} onClick={onClose} className="min-h-11 flex-1 rounded-xl border border-[#d6e1f5] bg-white text-sm font-semibold text-[#526687] disabled:opacity-50">취소</button>
+        <button type="submit" disabled={pending} className="min-h-11 flex-1 rounded-xl bg-[#dc2626] text-sm font-semibold text-white disabled:opacity-50">{pending ? '처리 중…' : '그룹에서 나가기'}</button>
       </div>}
     </form>
   </Modal>

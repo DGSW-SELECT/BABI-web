@@ -1,14 +1,13 @@
-import { ApiError } from "../../global/api/sessionClient";
+import { ACTION_DENIED_MESSAGE } from '../../global/api/sessionClient'
 import MicIcon from "../../shared/components/MicIcon";
 import "./voice-home.css";
-import { useState, useCallback } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { useState, useCallback, useEffect } from "react";
+import { useLocation, useNavigate } from "react-router";
 import { recordDateKey } from "../care-record/record-date";
 import useRecorder from "../../shared/utils/useRecorder";
 import { parseVoiceRecord, saveVoiceRecord } from "./api";
 import { classifyEditedTranscript } from "./classifyEditedTranscript";
 import CareToast from "../../shared/components/CareToast";
-import CareSkeleton from "../../shared/components/CareSkeleton";
 import type { ParsedVoiceRecord } from "./types";
 import useLiveVoiceTranscript from "./useLiveVoiceTranscript";
 
@@ -24,7 +23,7 @@ const itemLabels: Record<string, readonly [string, string?]> = {
   diaper: ["기저귀"],
 };
 
-export default function VoiceRecordView({ babyId }: { babyId: number }) {
+export default function VoiceRecordView({ babyId }: { babyId: number | null }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [toast, setToast] = useState<VoiceToast | null>(() =>
@@ -35,8 +34,14 @@ export default function VoiceRecordView({ babyId }: { babyId: number }) {
   const [saving, setSaving] = useState(false);
   const [step, setStep] = useState<Step>("idle");
   const [parsed, setParsed] = useState<ParsedVoiceRecord | null>(null);
-  const [accessDenied, setAccessDenied] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
+  const [showPreparing, setShowPreparing] = useState(false);
+
+  useEffect(() => {
+    if (babyId !== null) return;
+    const timer = window.setTimeout(() => setShowPreparing(true), 500);
+    return () => window.clearTimeout(timer);
+  }, [babyId]);
 
   const { transcript: liveTranscript, prepare, startListening, stopListening } = useLiveVoiceTranscript();
 
@@ -45,6 +50,7 @@ export default function VoiceRecordView({ babyId }: { babyId: number }) {
     setStep("analyzing");
 
     try {
+      if (babyId === null) throw new Error("아기 정보를 불러오는 중이에요.");
       const record = await parseVoiceRecord(blob, babyId);
       if (!record.transcript?.trim() || !record.items?.length) {
         setParsed(null);
@@ -55,7 +61,6 @@ export default function VoiceRecordView({ babyId }: { babyId: number }) {
       setParsed(record);
       setStep("confirm");
     } catch (e) {
-      if (e instanceof ApiError && e.status === 403) setAccessDenied(true);
       setApiError(
         e instanceof Error
           ? e.message
@@ -77,6 +82,7 @@ export default function VoiceRecordView({ babyId }: { babyId: number }) {
   });
 
   const onMic = async () => {
+    if (babyId === null) return;
     setApiError(null);
     setToast(null);
 
@@ -89,7 +95,7 @@ export default function VoiceRecordView({ babyId }: { babyId: number }) {
   };
 
   const onSave = async () => {
-    if (!parsed?.items.length || editing || saving) return;
+    if (!parsed?.items.length || editing || saving || babyId === null) return;
     setSaving(true);
     setApiError(null);
 
@@ -101,7 +107,6 @@ export default function VoiceRecordView({ babyId }: { babyId: number }) {
       const label = parsed.items.length === 1 ? itemLabels[parsed.items[0].type.toLowerCase()]?.[0] : undefined;
       navigate(`/care-record?date=${key}`, { state: { careToast: `${label ?? "육아"} 기록이 저장되었어요!` } });
     } catch (e) {
-      if (e instanceof ApiError && e.status === 403) setAccessDenied(true);
       setApiError(
         e instanceof Error
           ? e.message
@@ -133,24 +138,19 @@ export default function VoiceRecordView({ babyId }: { babyId: number }) {
     setDraft(null);
   }
 
-  const notification = apiError || (step === "idle" ? error : null) || toast?.message;
+  const notification = (apiError === ACTION_DENIED_MESSAGE ? null : apiError) || (step === "idle" ? error : null) || toast?.message;
   const tone = apiError || error || toast?.retry ? "error" : "success";
   const showMic = step === "idle" || step === "recording";
   const firstItem = parsed?.items[0];
   const icon = firstItem && itemLabels[firstItem.type.toLowerCase()]?.[1];
 
-  if (accessDenied) {
-    return <main className="care-view justify-center text-center">
-      <h1>이 아기의 기록을 남길 권한이 없어요</h1>
-      <p className="care-subtitle">가족 그룹에서 참여 상태를 확인해주세요.</p>
-      <Link to="/family" className="mt-5 underline">가족 그룹 확인</Link>
-    </main>;
-  }
-
   if (!showMic) {
-    return <section className="care-view relative" aria-label="음성 육아 기록" aria-busy={step === "analyzing" || saving}>
+    return <section className="care-view care-view--voice-result relative" aria-label="음성 육아 기록" aria-busy={step === "analyzing" || saving}>
       {step === "confirm" && !saving && notification && <CareToast key={notification} message={notification} tone={tone} />}
-      {step === "analyzing" || saving ? <CareSkeleton /> : parsed && <>
+      {step === "analyzing" ? <div className="voice-analysis-loading" role="status">
+        <span className="voice-analysis-spinner" aria-hidden="true" />
+        <p>음성을 분석하고 있어요</p>
+      </div> : parsed && <>
         <h1>이 내용이 맞나요?</h1>
         <div className="care-card care-card--voice">
           <div className="care-item-preview">
@@ -162,10 +162,10 @@ export default function VoiceRecordView({ babyId }: { babyId: number }) {
             : <p>{parsed.transcript}</p>}
         </div>
         <div className="care-actions">
-          <button className="care-primary" disabled={editing || !parsed.transcript.trim() || parsed.items.some(item => !item.label.trim())} onClick={onSave}>저장하기</button>
+          <button className="care-primary" disabled={saving || editing || !parsed.transcript.trim() || parsed.items.some(item => !item.label.trim())} onClick={onSave}>{saving ? "저장 중…" : "저장하기"}</button>
           <div className="care-action-pair">
-            <button onClick={editTranscript}>{editing ? "수정 완료" : "직접 수정하기"}</button>
-            <button onClick={() => { setDraft(null); setApiError(null); setToast(null); setStep("idle"); }}>다시 녹음하기</button>
+            <button disabled={saving} onClick={editTranscript}>{editing ? "수정 완료" : "직접 수정하기"}</button>
+            <button disabled={saving} onClick={() => { setDraft(null); setApiError(null); setToast(null); setStep("idle"); }}>다시 녹음하기</button>
           </div>
         </div>
       </>}
@@ -178,7 +178,7 @@ export default function VoiceRecordView({ babyId }: { babyId: number }) {
   return (
     <section
       aria-label="음성 육아 기록"
-      aria-busy={false}
+      aria-busy={babyId === null}
       data-ios-voice-idle={isIosIdle || undefined}
       className={`babi-screen babi-screen--voice babi-screen--voice-home babi-screen--voice-${step}`}
     >
@@ -211,6 +211,7 @@ export default function VoiceRecordView({ babyId }: { babyId: number }) {
               step === "recording" ? "is-recording" : ""
             }`}
             onClick={onMic}
+            disabled={babyId === null}
             aria-label={
               step === "recording" ? "녹음 종료" : "음성 녹음"
             }
@@ -218,7 +219,7 @@ export default function VoiceRecordView({ babyId }: { babyId: number }) {
           >
             <MicIcon />
           </button>
-          <p className="babi-voice-hint">눌러서 말하기</p>
+          <p className="babi-voice-hint" role="status">{babyId === null ? (showPreparing ? "준비 중…" : " ") : "눌러서 말하기"}</p>
         </div>
       )}
     </section>

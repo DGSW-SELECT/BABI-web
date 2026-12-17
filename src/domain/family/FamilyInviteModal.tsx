@@ -4,6 +4,8 @@ import Modal from "../../shared/components/Modal";
 import { useSession } from "../auth/useSession";
 import { getInvitationCode, reissueInvitationCode } from "./family-api";
 import { sendBabyInvitation } from "./familyApi";
+import { ACCESS_DENIED_MESSAGE, ACTION_DENIED_MESSAGE } from "../../global/api/sessionClient";
+import PermissionDenied from "../../shared/components/PermissionDenied";
 
 export default function FamilyInviteModal({ babyId, onClose, onInvited }: {
   babyId: number;
@@ -17,6 +19,8 @@ export default function FamilyInviteModal({ babyId, onClose, onInvited }: {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const sending = useRef(false);
+  const canReissue = Boolean(code) || error === "초대 코드가 만료되었습니다. 소유자가 재발급해야 합니다."
+    || error === "초대 코드의 사용 횟수를 모두 사용했습니다. 소유자가 재발급해야 합니다.";
   const title = page === "code" ? "초대 코드 공유" : page === "email" ? "이메일로 초대" : "멤버 초대";
 
   useEffect(() => {
@@ -54,7 +58,7 @@ export default function FamilyInviteModal({ babyId, onClose, onInvited }: {
         <img src="/redesign/auth-back.svg" width="20" height="20" alt="" />
       </button>
     )}>
-    {page === "menu" ? <div className="invite-options">
+    {error === ACCESS_DENIED_MESSAGE ? <PermissionDenied onClose={onClose} /> : <>{page === "menu" ? <div className="invite-options">
       <button type="button" onClick={() => change("code")}><strong>초대 코드 공유</strong><small>코드를 복사하거나 가족에게 공유해요</small></button>
       <button type="button" onClick={() => change("email")}><strong>이메일로 초대</strong><small>이메일 주소로 초대장을 보내요</small></button>
     </div> : page === "code" ? <div className="invite-code">
@@ -62,7 +66,7 @@ export default function FamilyInviteModal({ babyId, onClose, onInvited }: {
       {!code && !error && token ? <LoadingSkeleton variant="inline" label="초대 코드 로딩 중" />
         : <strong className="invite-code-value">{code || "—"}</strong>}
       <div className="invite-code-actions"><button disabled={!code || pending} type="button" onClick={() => void copy()}>복사</button><button disabled={!code || pending} type="button" className="babi-primary" onClick={() => void share()}>공유</button></div>
-      <button type="button" disabled={pending || !token || !code} className="mt-4 text-sm text-[#667b99] underline disabled:opacity-60" onClick={async () => {
+      <button type="button" disabled={pending || !token || !canReissue} className="mt-4 text-sm text-[#667b99] underline disabled:opacity-60" onClick={async () => {
         if (!token || pending) return;
         setPending(true); setError("");
         try { const result = await reissueInvitationCode(token, babyId); setCode(result.code); }
@@ -81,6 +85,6 @@ export default function FamilyInviteModal({ babyId, onClose, onInvited }: {
       <input aria-label="초대할 이메일 주소" type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.currentTarget.value)} placeholder="이메일 주소를 입력해 주세요" />
       <button type="submit" className="babi-primary" disabled={pending || !email.trim()}>{pending ? "보내는 중…" : "초대 보내기"}</button>
     </form>}
-    {error && <p role="alert" className="app-empty text-red-700">{error}</p>}
+    {error && error !== ACTION_DENIED_MESSAGE && <p role="alert" className="app-empty text-red-700">{error}</p>}</>}
   </Modal>;
 }

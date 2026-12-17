@@ -2,6 +2,8 @@ import "../../shared/components/LoadingSkeleton.css";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLocation } from "react-router";
 import CareToast from "../../shared/components/CareToast";
+import PermissionDenied from "../../shared/components/PermissionDenied";
+import { ACCESS_DENIED_MESSAGE, ACTION_DENIED_MESSAGE } from "../../global/api/sessionClient";
 import Modal from "../../shared/components/Modal";
 import VoiceInputModal from "../voice-record/VoiceInputModal";
 import RecordForm from "./RecordForm";
@@ -124,6 +126,8 @@ export default function CareRecordPage({
     return <h2>{label}</h2>;
   }
 
+  if (!adding && listError === ACCESS_DENIED_MESSAGE) return <main className="record-app pt-12"><PermissionDenied /></main>;
+
   return (
     <div className="record-app relative w-full" data-adding={adding || undefined}>
       {voiceSaved > 0 && !voiceInputId && <CareToast key={`voice-${voiceSaved}`} message="음성 내용을 저장했어요" tone="success" />}
@@ -150,7 +154,7 @@ export default function CareRecordPage({
         <p className="sr-only">
           {babyName ?? "아기 선택"}의 공동 기록 · 모든 보호자의 기록을 함께 조회합니다.
         </p>
-        {saveError && !deleting && (
+        {saveError && saveError !== ACTION_DENIED_MESSAGE && !deleting && (
           <p role="alert" className="record-save-error">
             {saveError}
           </p>
@@ -374,7 +378,7 @@ export default function CareRecordPage({
       {babyId && voiceInputId !== null && <VoiceInputModal babyId={babyId} voiceInputId={voiceInputId} onClose={() => setVoiceInputId(null)} onSaved={() => { setVoiceInputId(null); setVoiceSaved(count => count + 1); }} />}
       {deleting && <Modal title="기록 삭제" closeDisabled={pending} onClose={() => { setDeleting(null); setSaveError(""); }}>
         <p className="text-sm leading-6 text-[#526687]">{deleting.category} 기록을 삭제할까요?</p>
-        {saveError && <p role="alert" className="mt-3 text-sm text-red-700">{saveError}</p>}
+        {saveError && saveError !== ACTION_DENIED_MESSAGE && <p role="alert" className="mt-3 text-sm text-red-700">{saveError}</p>}
         <div className="mt-5 flex gap-3">
           <button type="button" disabled={pending} onClick={() => { setDeleting(null); setSaveError(""); }} className="min-h-11 flex-1 rounded-xl border border-[#d6e1f5] bg-white text-sm font-semibold text-[#526687] disabled:opacity-50">취소</button>
           <button type="button" disabled={pending} onClick={async () => {

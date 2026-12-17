@@ -1,3 +1,4 @@
+import { ACTION_DENIED_MESSAGE } from '../../global/api/sessionClient'
 import { useState } from "react";
 import DateTimeSheet from "../../shared/components/DateTimeSheet";
 import { dateTimeLabel } from "../../shared/components/date-time-labels";
@@ -120,7 +121,7 @@ export default function RecordForm({ category, dateKey, pending, onSave, initial
       {category !== "수면" && dateField("날짜 · 시간", "at")}
       <label>메모 (선택)<textarea name="memo" defaultValue={initial?.category === "수유" && initial.selection === "기타" ? initial.memo.split(" · ").slice(1).join(" · ") : initial?.memo} placeholder="특이사항을 입력해 주세요" rows={category === "수면" ? 4 : 2} /></label>
     </section>
-    {error && <p role="alert" className="record-save-error">{error}</p>}
+    {error && error !== ACTION_DENIED_MESSAGE && <p role="alert" className="record-save-error">{error}</p>}
     <button type="submit" className="babi-primary record-editor-save" disabled={pending}>{pending ? "저장 중…" : "저장하기"}</button>
     {picker && <DateTimeSheet value={picker === "start" ? start : at} withTime title="날짜 · 시간 선택" onClose={() => setPicker(null)}
       onSelect={value => { if (picker === "start") setStart(value); else setAt(value); setPicker(null); }} />}

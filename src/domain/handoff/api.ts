@@ -34,3 +34,9 @@ export function createMemo(babyId: number, content: string) {
     body: JSON.stringify({ content }),
   })
 }
+
+export type DailyReport = { reportDate: string; summary: string; status: string }
+
+export function getDailyReport(babyId: number, date: string, signal: AbortSignal) {
+  return request<DailyReport>(`/babies/${babyId}/daily-reports/${date}`, { signal })
+}
