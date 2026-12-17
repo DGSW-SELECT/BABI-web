@@ -25,6 +25,13 @@ function BabyIcon() {
   </svg>
 }
 
+function BabyAvatar({ photoUrl, fallback }: { photoUrl?: string | null; fallback: ReactNode }) {
+  const [photoFailed, setPhotoFailed] = useState(false)
+  return photoUrl && !photoFailed
+    ? <img src={photoUrl} alt="" onError={() => setPhotoFailed(true)} className="size-9 rounded-full object-cover" />
+    : fallback
+}
+
 function HeaderAction({ label, children, onClick, unread = false }: {
   label: string; children: ReactNode; onClick?: MouseEventHandler<HTMLButtonElement>; unread?: boolean
 }) {
@@ -51,13 +58,17 @@ export default function Header({ baby, babies = [baby], notifications = [], onBa
   return (
     <>
       <header className="babi-header flex shrink-0 items-center justify-between gap-3 px-8 max-[360px]:px-5">
-        {babyLoading ? <LoadingSkeleton variant="inline" label="아기 정보 로딩 중" /> : <BabySwitcher baby={baby} babies={babies} onBabyChange={onBabyChange} avatar={baby.photoUrl ? <img src={baby.photoUrl} alt="" className="size-9 rounded-full object-cover" /> : <BabyIcon />} />}
+        {babyLoading ? <LoadingSkeleton variant="inline" label="아기 정보 로딩 중" /> : <BabySwitcher baby={baby} babies={babies} onBabyChange={onBabyChange}
+          avatar={<BabyAvatar key={baby.photoUrl ?? ''} photoUrl={baby.photoUrl}
+            fallback={baby.babyId > 0 ? <img src="/ai-report-mascot.svg" alt="" className="size-9 object-contain" /> : <BabyIcon />} />} />}
         <div className="flex shrink-0 gap-[7px] max-[360px]:gap-1">
           <HeaderAction label="인수인계" onClick={onHandoff && ((event) => onHandoff(event.currentTarget))}>
             <img src="/redesign/header-handoff.svg" width="23" height="23" alt="" />
           </HeaderAction>
           <HeaderAction label="알림" unread={hasUnread} onClick={() => setPanel('notifications')}><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 16V9a7 7 0 0 1 14 0v7l2 3H3ZM9 20h6a3 3 0 0 1-6 0Z" /></svg></HeaderAction>
-          <HeaderAction label="아기 정보" onClick={babyLoading ? undefined : () => setPanel('baby')}><BabyIcon /></HeaderAction>
+          <HeaderAction label="아기 정보" onClick={babyLoading ? undefined : () => setPanel('baby')}>
+            <BabyAvatar key={babyLoading ? '' : baby.photoUrl ?? ''} photoUrl={babyLoading ? null : baby.photoUrl} fallback={<BabyIcon />} />
+          </HeaderAction>
         </div>
       </header>
       {panel === 'notifications' && <NotificationsPanel notifications={notifications} readIds={readIds}
