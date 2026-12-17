@@ -12,6 +12,11 @@
   font-family: "ONE Mobile", sans-serif;
 }
 
+.cry-result > :not(.care-skeleton),
+.cry-result .care-skeleton > * {
+  flex-shrink: 0;
+}
+
 [data-babi-layout] .cry-result h1 {
   color: inherit;
   font-size: 24px;
