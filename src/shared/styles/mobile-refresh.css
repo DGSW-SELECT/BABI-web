@@ -322,7 +322,7 @@
 .chart-latest { font-size: 12px; fill: var(--app-blue); }
 .app-empty { color: var(--app-muted); text-align: center; font-size: 13px; padding: 12px 0; }
 .mobile-handoff-brand { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; color: var(--app-blue); font-size: 13px; font-weight: 710; }
-.mobile-handoff-brand img { width: 29px; height: 24px; object-fit: contain; }
+.mobile-handoff-brand img { width: 32px; height: 32px; flex: none; object-fit: contain; }
 .mobile-handoff-page section { background: #e2eaf9; }
 .mobile-handoff-page .handoff-summary { background: #fff; color: var(--app-ink); }
 .handoff-summary-title { border-color: var(--app-border); }
