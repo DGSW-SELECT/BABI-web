@@ -51,7 +51,7 @@ export default function Header({ baby, babies = [baby], notifications = [], onBa
   return (
     <>
       <header className="babi-header flex shrink-0 items-center justify-between gap-3 px-8 max-[360px]:px-5">
-        {babyLoading ? <LoadingSkeleton variant="inline" label="아기 정보 로딩 중" /> : <BabySwitcher baby={baby} babies={babies} onBabyChange={onBabyChange} avatar={baby.photoUrl ? <img src={baby.photoUrl} alt="" className="size-9 rounded-full object-cover" /> : <BabyIcon />} />}
+        {babyLoading ? <div className="babi-baby-loading"><LoadingSkeleton variant="inline" label="아기 정보 로딩 중" /></div> : <BabySwitcher baby={baby} babies={babies} onBabyChange={onBabyChange} avatar={baby.photoUrl ? <img src={baby.photoUrl} alt="" className="size-9 rounded-full object-cover" /> : <BabyIcon />} />}
         <div className="flex shrink-0 gap-[7px] max-[360px]:gap-1">
           <HeaderAction label="인수인계" onClick={onHandoff && ((event) => onHandoff(event.currentTarget))}>
             <img src="/redesign/header-handoff.svg" width="23" height="23" alt="" />

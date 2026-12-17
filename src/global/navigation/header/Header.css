@@ -1,3 +1,12 @@
+.babi-baby-loading {
+  display: flex;
+  align-items: center;
+  width: 150px;
+  max-width: 48%;
+  min-width: 0;
+  height: 48px;
+}
+
 .babi-header {
   padding-top: max(36px, calc(env(safe-area-inset-top, 0px) + 12px));
 }

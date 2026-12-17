@@ -54,7 +54,7 @@ export default function HandoffDialog({ trigger, babyId, onClose, onDelivered, o
 
   useEffect(() => {
     if (!closing) return
-    const timer = window.setTimeout(onClose, 220)
+    const timer = window.setTimeout(onClose, 270)
     return () => window.clearTimeout(timer)
   }, [closing, onClose])
 

@@ -322,7 +322,14 @@
 .chart-latest { font-size: 12px; fill: var(--app-blue); }
 .app-empty { color: var(--app-muted); text-align: center; font-size: 13px; padding: 12px 0; }
 .mobile-handoff-brand { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; color: var(--app-blue); font-size: 13px; font-weight: 710; }
-.mobile-handoff-brand img { width: 29px; height: 24px; object-fit: contain; }
+.mobile-handoff-avatar { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: #e0e7ff; }
+.mobile-handoff-avatar img { display: block; width: 28px; height: 28px; object-fit: contain; }
+.mobile-handoff-page .mobile-chat p { position: relative; }
+.mobile-handoff-page .mobile-chat p[data-sender="babi"] { background: #fff; color: #1e2d49; border: 1px solid #e4eaf6; border-bottom-left-radius: 5px; }
+.mobile-handoff-page .mobile-chat p[data-sender="me"] { background: #e0e7ff; color: #1e2d49; border-bottom-right-radius: 5px; }
+.mobile-handoff-page .mobile-chat p::after { content: ""; position: absolute; bottom: 0; width: 8px; height: 10px; background: inherit; }
+.mobile-handoff-page .mobile-chat p[data-sender="babi"]::after { left: -5px; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.mobile-handoff-page .mobile-chat p[data-sender="me"]::after { right: -8px; width: 10px; height: 13px; background: #e0e7ff; clip-path: polygon(0 0, 0 100%, 100% 100%); }
 .mobile-handoff-page section { background: #e2eaf9; }
 .mobile-handoff-page .handoff-summary { background: #fff; color: var(--app-ink); }
 .handoff-summary-title { border-color: var(--app-border); }

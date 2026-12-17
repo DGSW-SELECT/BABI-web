@@ -4,7 +4,10 @@ import type { FormEvent } from 'react'
 import { handoffRecords } from './handoffData'
 import { ACCESS_DENIED_MESSAGE, ACTION_DENIED_MESSAGE, ApiError } from '../../global/api/sessionClient'
 import PermissionDenied from '../../shared/components/PermissionDenied'
-import { askHandoverQuestion, createBriefing, createMemo, getLatestBriefing, getLatestMemo } from './api'
+import { askHandoverQuestion, createBriefing, createMemo, getDailyReport, getLatestBriefing, getLatestMemo } from './api'
+import { listCareRecords } from '../care-record/care-record-api'
+import type { CareRecord } from '../care-record/care-record-data'
+import { reportItems } from '../ai-report/reportSummary'
 import type { HandoffMessage } from './handoffData'
 import type { HandoverBriefing } from './api'
 
@@ -23,6 +26,11 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
   const [note, setNote] = useState('')
   const [briefing, setBriefing] = useState<HandoverBriefing | null>(null)
   const [memo, setMemo] = useState('')
+  const [todayRecords, setTodayRecords] = useState<CareRecord[] | null>(null)
+  const [reportSummary, setReportSummary] = useState('')
+  const [reportError, setReportError] = useState('')
+  const [reportLoadedBabyId, setReportLoadedBabyId] = useState<number>()
+  const reportLoading = isSending && babyId !== undefined && reportLoadedBabyId !== babyId
   const visibleMemo = memo.trim() === '[테스트] 인수인계 메모 전달 확인입니다.' ? '' : memo
   const [error, setError] = useState('')
   const [pendingQuestion, setPendingQuestion] = useState('')
@@ -32,7 +40,7 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
   const briefingCreated = useRef(false)
   const [messages, setMessages] = useState<HandoffMessage[]>([])
   const [loadedBabyId, setLoadedBabyId] = useState<number>();
-  const loading = babyId !== undefined && loadedBabyId !== babyId;
+  const loading = !isSending && babyId !== undefined && loadedBabyId !== babyId;
   const summaryLines = briefing?.summary.split(/\r?\n/).filter(Boolean) ?? []
   const cardSummaryLines = summaryLines.map((line) => line.replace(/^\s*(?:[-+*•]\s+)?/, ''))
 
@@ -51,7 +59,7 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
   }, [messages.length, pendingQuestion, questionError, loading])
 
   useEffect(() => {
-    if (babyId === undefined) return
+    if (isSending || babyId === undefined) return
     const controller = new AbortController()
     let inFlight = false
     async function refresh() {
@@ -88,6 +96,26 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', refreshIfVisible)
     }
+  }, [babyId, isSending])
+
+  useEffect(() => {
+    if (!isSending || babyId === undefined) return
+    const controller = new AbortController()
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
+    void Promise.allSettled([
+      listCareRecords(babyId, today, controller.signal),
+      getDailyReport(babyId, today, controller.signal),
+    ]).then(([recordsResult, reportResult]) => {
+      if (controller.signal.aborted) return
+      if (recordsResult.status === 'fulfilled') setTodayRecords(recordsResult.value)
+      else setReportError(recordsResult.reason instanceof Error ? recordsResult.reason.message : '오늘의 돌봄 기록을 불러오지 못했어요.')
+      if (reportResult.status === 'fulfilled' && reportResult.value?.status === 'COMPLETED') setReportSummary(reportResult.value.summary || '')
+      else if (reportResult.status === 'rejected' && !(reportResult.reason instanceof ApiError && reportResult.reason.status === 404)) {
+        setReportError(previous => previous || '일일 리포트 요약을 불러오지 못했어요.')
+      }
+      setReportLoadedBabyId(babyId)
+    })
+    return () => controller.abort()
   }, [babyId, isSending])
 
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
@@ -188,12 +216,27 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
         <h1 ref={titleRef} tabIndex={-1} className="text-[22px] font-medium outline-none">{isSending ? "인계 작성" : "인수 내용 확인"}</h1>
       </header>
       <div ref={chatRef} data-input-scroll-container className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-4 pb-5 max-[360px]:px-4">
-        <div className="mobile-handoff-brand"><img src="/ai-report-mascot.svg" alt="" /> BABI</div>
+        <div className="mobile-handoff-brand"><span className="mobile-handoff-avatar"><img src="/redesign/handoff-babi-a-v2.png" alt="" /></span><span>BABI</span></div>
         {loading ? <LoadingSkeleton variant="list" label="인수인계 정보 로딩 중" /> : <>
         {isSending ? conversation : <div className="space-y-5">
           <ChatMessage message={{ sender: 'babi', texts: [briefing || visibleMemo ? '남겨주신 돌봄 내용을 정리했어요.' : '아직 전달받은 돌봄 내용이 없어요.'] }} />
           {!hasStructuredSummary && summaryLines.length > 0 && <ChatMessage message={{ sender: 'babi', texts: summaryLines.map((line) => line.replace(/^오늘\s*\((\d{4}-\d{2}-\d{2})\)/, briefing?.briefingDate || '$1')) }} />}
         </div>}
+        {isSending && <section aria-label="오늘의 육아 리포트" className="handoff-summary mt-5 p-4">
+          <h2 className="handoff-summary-title mb-3 border-b pb-3 text-[15px] font-bold">오늘의 육아 리포트</h2>
+          {reportLoading ? <p role="status" className="text-sm text-[#526685]">오늘의 기록을 불러오고 있어요…</p> : <>
+            {todayRecords && <div className="grid grid-cols-2 gap-2">
+              {reportItems(todayRecords, '오늘 기록이 없어요.').map(item => <article key={item.type} className="min-w-0 rounded-2xl bg-[#f3f6fc] px-3 py-3">
+                <h3 className="text-sm font-semibold text-[#1e2d49]">{item.name}</h3>
+                <p className="mt-2 text-sm font-semibold text-[#1e2d49]">{item.value === '—' && item.records.length ? `${item.records.length}회` : item.value}</p>
+                <p className="mt-1 text-sm leading-6 text-[#526685]">{item.description}</p>
+              </article>)}
+            </div>}
+            {reportSummary && <div className="mt-3 text-sm leading-6 text-[#526685]"><h3 className="font-semibold text-[#1e2d49]">오늘 생성된 리포트 요약</h3><p className="mt-1 whitespace-pre-wrap break-keep">{reportSummary}</p></div>}
+            {reportError && <p role="alert" className="mt-3 text-sm text-[#526685]">{reportError}</p>}
+            <p className="mt-3 text-xs leading-5 text-[#526685]">전달할 때 최신 돌봄 기록으로 인계 내용이 생성돼요.</p>
+          </>}
+        </section>}
         {(isSending || hasStructuredSummary) && <section aria-label={isSending ? '다음 보호자에게 남길 내용' : '전달받은 돌봄 요약'} className="handoff-summary mt-5 p-4">
           <h2 className="handoff-summary-title mb-3 border-b pb-3 text-[15px] font-bold">
             {isSending ? '전달할 내용' : briefing?.briefingDate === new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }) ? '오늘 육아 내용' : briefing?.briefingDate ? briefing.briefingDate + ' 육아 내용' : '육아 내용'}
