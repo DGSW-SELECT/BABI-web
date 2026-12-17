@@ -23,7 +23,6 @@ import AuthView from "./domain/auth/AuthView";
 import WelcomeView, { SplashView } from "./domain/auth/WelcomeView";
 import GrowthPage, { GrowthPageSkeleton } from "./domain/growth/GrowthPage";
 import CareRecordPage from "./domain/care-record/CareRecordPage";
-import VoiceRecordSkeleton from "./domain/voice-record/VoiceRecordSkeleton";
 import VoiceRecordView from "./domain/voice-record/VoiceRecordView";
 import ActivityRecommendView from "./domain/activity-recommend/ActivityRecommendView";
 import CryAnalysisView from "./domain/cry-analysis/CryAnalysisView";
@@ -325,9 +324,8 @@ function AppLayout() {
       >
         <Routes>
           <Route path="/" element={<Navigate to="/voice-record" replace />} />
-          <Route path="/voice-record" element={activeBabyId && !myPageLoading
-            ? <VoiceRecordView key={activeBabyId} babyId={activeBabyId} />
-            : myPageLoading ? <VoiceRecordSkeleton />
+          <Route path="/voice-record" element={activeBabyId || myPageLoading
+            ? <VoiceRecordView key={activeBabyId ?? "loading"} babyId={myPageLoading ? null : activeBabyId ?? null} />
             : myPageError === ACCESS_DENIED_MESSAGE ? <main className="care-view"><PermissionDenied /></main> : <main className="care-view justify-center text-center">
                   <h1>{myPageError ? "아기 정보를 확인할 수 없어요" : "아기를 먼저 등록해주세요"}</h1>
                   {myPageError && <p role="alert" className="care-subtitle">{myPageError}</p>}

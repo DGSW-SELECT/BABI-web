@@ -181,17 +181,9 @@
 
 .care-result-icon .care-result-art { width: 80%; height: auto; padding: 0; background: none; border-radius: 0; object-fit: contain; }
 
-/* Keep loading placeholders aligned with the voice home and confirmation layouts. */
-.voice-home-skeleton-title { width: min(68%, 225px); height: clamp(24px, 7.7vw, 31px); margin-inline: auto; }
-.voice-home-skeleton-subtitle { width: min(64%, 210px); height: 14px; margin: 8px auto 0; }
-.voice-home-skeleton-mic { width: clamp(86px, 16.6dvh, 145px); aspect-ratio: 1; border-radius: 50%; }
-.voice-home-skeleton-hint { width: 90px; height: 15px; margin-top: 13px; }
-.care-view--voice-result .care-skeleton .care-card { min-height: 230px; }
-.care-view--voice-result .care-skeleton-actions { padding-top: 21px; }
-.care-view--voice-result .care-placeholder--title { width: 56%; }
-.care-view--voice-result .care-placeholder--row:last-child { width: 70%; }
-.care-view--voice-result .care-skeleton-line { padding-bottom: 14px; border-bottom: 1px solid #e1e6f1; }
-.care-view--voice-result .care-placeholder--circle { width: 40px; height: 40px; }
-@media (max-width: 480px) {
-  .voice-home-skeleton-mic { width: clamp(86px, 16.6dvh, 155px); }
-}
+/* Analysis feedback keeps the screen calm while the recording is processed. */
+.voice-analysis-loading { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; color: #586987; }
+.voice-analysis-spinner { width: 32px; height: 32px; border: 3px solid #dce5f5; border-top-color: #405caa; border-radius: 50%; animation: voice-analysis-spin 800ms linear infinite; }
+.babi-screen--voice-home .babi-voice-mic:disabled { opacity: .6; cursor: default; }
+@keyframes voice-analysis-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .voice-analysis-spinner { animation: none; } }
