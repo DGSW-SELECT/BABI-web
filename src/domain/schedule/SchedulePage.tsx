@@ -93,7 +93,14 @@ export default function SchedulePage({ schedules, canAdd, records, vaccinations,
         <section aria-label="선택한 날짜 기록" className="mobile-calendar-separated">
           <div className="mobile-calendar-title">
             <DateField label="달력 날짜 선택" value={selectedDate} onChange={date => selectDate(new Date(`${date}T12:00:00`))} displayValue={new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", weekday: "long" }).format(new Date(`${selectedDate}T12:00:00`))} hideChevron className="mobile-calendar-day-title" />
-            {canAdd && <button type="button" aria-label="일정 추가" onClick={() => navigate('/schedule/new')} className="flex size-9 items-center justify-center rounded-full bg-[#4263b5] text-2xl text-white shadow-md focus-visible:outline-2 focus-visible:outline-offset-2">+</button>}
+            {canAdd && (
+              <button type="button" aria-label="일정 추가" onClick={() => navigate('/schedule/new')}
+                className="grid size-9 place-items-center rounded-full bg-[#4263b5] text-white shadow-md focus-visible:outline-2 focus-visible:outline-offset-2">
+                <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M8 2v12M2 8h12" />
+                </svg>
+              </button>
+            )}
           </div>
           <div className="space-y-2.5">
             {status}
