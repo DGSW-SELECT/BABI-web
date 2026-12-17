@@ -537,7 +537,31 @@ input, textarea, select, [contenteditable="true"] { resize: none; }
   font-size: 15px;
 }
 
-[data-home-mode] .babi-screen--voice-idle { touch-action: pan-y pinch-zoom; }
+[data-home-mode] .babi-screen--voice-idle {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  row-gap: 0;
+  align-items: stretch;
+  padding-bottom: calc(var(--voice-controls-inset) + 27px);
+  overflow: clip;
+  overscroll-behavior: none;
+  touch-action: pinch-zoom;
+}
+
+[data-home-mode] .babi-screen--voice-idle .voice-home-intro {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  padding-bottom: 8px;
+}
+
+[data-home-mode] .babi-screen--voice-idle .voice-home-example { min-height: 0; }
+
+[data-home-mode] .babi-screen--voice-idle > .babi-voice-controls {
+  position: relative;
+  inset: auto;
+  margin: 0;
+}
 
 .transfer-owner-field { position: relative; display: block; margin-top: 8px; }
 .transfer-owner-sheet .transfer-owner-select { appearance: none; display: block; width: 100%; min-height: 52px; padding: 0 46px 0 16px; border: 1px solid #d6e1f5; border-radius: 14px; background: #f5f8ff; color: var(--app-ink); font-size: 15px; font-weight: 500; cursor: pointer; }

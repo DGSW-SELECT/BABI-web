@@ -37,7 +37,7 @@ export default function ScheduleForm({ date, onSave, onClose }: {
     } finally { setPending(false) }
   }
 
-  return <main className="mobile-form flex h-full min-h-0 flex-col overflow-hidden">
+  return <main className="mobile-form flex h-full min-h-0 flex-col overflow-hidden" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
     <header className="relative flex shrink-0 items-center justify-center">
       <button type="button" onClick={onClose} disabled={pending} aria-label="일정 추가 닫기" className="absolute left-3 flex size-11 items-center justify-center">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19" /></svg>
