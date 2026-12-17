@@ -1,0 +1,104 @@
+[data-babi-layout]:has(.cry-result) {
+  background: linear-gradient(180deg, #f3f7ff, #fefcff 55%, #f1edfa);
+}
+
+[data-babi-layout]:has(.cry-result) .babi-voice-tabs {
+  display: none;
+}
+
+[data-babi-layout] [data-home-mode] .cry-result {
+  padding: clamp(42px, 10dvh, 88px) clamp(18px, 8.2vw, 33px) clamp(18px, 5.8dvh, 50px);
+  color: #1e2b47;
+  font-family: "ONE Mobile", sans-serif;
+}
+
+[data-babi-layout] .cry-result h1 {
+  color: inherit;
+  font-size: 24px;
+  line-height: 26px;
+}
+
+[data-babi-layout] .cry-result .care-card {
+  margin-top: 20px;
+  padding: 22px clamp(16px, 6vw, 24px);
+  border-radius: 24px;
+  box-shadow: 0 7px 18px #4263b526, inset 0 -5px 12px #dde3f452;
+}
+
+.cry-result .care-item-preview {
+  min-height: 81px;
+}
+
+.cry-result .care-result-icon {
+  width: clamp(48px, 16.5vw, 66px);
+  background: #e1f0ff;
+}
+
+.cry-result [data-cry-type="tired"] { background: #fff1ce; }
+.cry-result [data-cry-type="discomfort"] { background: #e3f2e6; }
+.cry-result :is([data-cry-type="pain"], [data-cry-type="belly_pain"]) { background: #fbe7df; }
+
+.cry-result .care-item-preview .care-result-icon img {
+  width: 82%;
+  height: 82%;
+  object-fit: contain;
+  background: none;
+  border-radius: 0;
+  padding: 0;
+}
+
+.cry-result .care-item-preview small {
+  display: block;
+  margin-bottom: 4px;
+  color: #556482;
+  font-size: 12px;
+}
+
+.cry-result .care-item-preview h2 {
+  font-size: clamp(16px, 5vw, 20px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+[data-babi-layout] .cry-result .care-card h3 {
+  margin: 11px 0 14px;
+  font-size: 12px;
+}
+
+.cry-result .care-scores {
+  gap: 15px;
+  margin-bottom: 8px;
+}
+
+.cry-result .care-scores li {
+  grid-template-columns: 55px minmax(0, 1fr) 36px;
+  gap: 8px;
+  color: #6c778c;
+}
+
+[data-babi-layout] .cry-result .care-scores li div {
+  height: 12px;
+  background: #ecf0f9;
+}
+
+.cry-result .care-scores i {
+  height: 100%;
+  background: #b9c2d2;
+}
+
+.cry-result .care-scores b { font-weight: inherit; }
+.cry-result .care-scores .is-top { color: #4263b5; }
+.cry-result .care-scores .is-top i { background: #4263b5; }
+
+[data-babi-layout] .cry-result .cry-reference {
+  margin-top: 6px;
+  padding: 0;
+  text-align: center;
+}
+
+.cry-result .care-actions button { min-height: 54px; flex-shrink: 0; }
+
+@media (max-height: 760px) {
+  [data-babi-layout] [data-home-mode] .cry-result { padding-top: 34px; }
+  .cry-result .care-scores { gap: 10px; }
+}
