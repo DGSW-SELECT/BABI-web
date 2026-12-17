@@ -176,7 +176,7 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
         {input}
         <button type="button" aria-pressed={visiblePasswords[name]} aria-label={visiblePasswords[name] ? `${label} 숨기기` : `${label} 보기`}
           onClick={() => setVisiblePasswords((previous) => ({ ...previous, [name]: !previous[name] }))}>
-          <img src="/redesign/auth-eye.svg" width="18" height="18" alt="" />
+          <img src={visiblePasswords[name] ? "/redesign/auth-eye-off.svg" : "/redesign/auth-eye.svg"} width="18" height="18" alt="" />
         </button>
       </div>
     );
