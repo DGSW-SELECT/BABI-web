@@ -16,16 +16,14 @@ const FooterItem = ({ label, icon, active, onClick }: FooterItemProps) => (
   <button
     type="button"
     onClick={onClick}
+    aria-label={label}
     aria-current={active ? "page" : undefined}
     aria-pressed={active}
-    className={`flex h-14 min-w-0 flex-1 appearance-none flex-col items-center justify-center gap-1 rounded-2xl border-0 text-[#7895bb] outline-none [-webkit-tap-highlight-color:transparent] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7895bb] ${
+    className={`flex h-14 min-w-0 flex-1 appearance-none items-center justify-center rounded-2xl border-0 text-[#7895bb] outline-none [-webkit-tap-highlight-color:transparent] transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#7895bb] ${
       active ? "bg-[#eff6ff]" : "hover:bg-[#f3f8ff] active:bg-[#e8f3ff]"
     }`}
   >
     {icon({ filled: active })}
-    <span className="whitespace-nowrap text-[11px] font-bold leading-none tracking-[-0.08em]">
-      {label}
-    </span>
   </button>
 );
 
