@@ -180,3 +180,18 @@
 }
 
 .care-result-icon .care-result-art { width: 80%; height: auto; padding: 0; background: none; border-radius: 0; object-fit: contain; }
+
+/* Keep loading placeholders aligned with the voice home and confirmation layouts. */
+.voice-home-skeleton-title { width: min(78%, 255px); height: 31px; }
+.voice-home-skeleton-subtitle { width: min(66%, 220px); height: 14px; margin-top: 8px; }
+.voice-home-skeleton-art { position: absolute; inset: 8% auto 8% 1%; width: 50%; border-radius: 40%; }
+.voice-home-skeleton-examples { position: absolute; top: 42%; right: 0; width: 56%; display: grid; gap: 6px; }
+.voice-home-skeleton-examples > div { height: 32px; border-radius: 13px; }
+.voice-home-skeleton-mic { width: clamp(86px, 16.6dvh, 145px); aspect-ratio: 1; border-radius: 50%; }
+.voice-home-skeleton-hint { width: 90px; height: 15px; margin-top: 13px; }
+.care-view--voice-result .care-skeleton .care-card { min-height: 230px; }
+.care-view--voice-result .care-skeleton-line { padding-bottom: 14px; border-bottom: 1px solid #e1e6f1; }
+.care-view--voice-result .care-placeholder--circle { width: 40px; height: 40px; }
+@media (max-width: 480px) {
+  .voice-home-skeleton-mic { width: clamp(86px, 16.6dvh, 155px); }
+}

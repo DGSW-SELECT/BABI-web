@@ -137,7 +137,7 @@ export default function VoiceRecordView({ babyId }: { babyId: number }) {
   const icon = firstItem && itemLabels[firstItem.type.toLowerCase()]?.[1];
 
   if (!showMic) {
-    return <section className="care-view relative" aria-label="음성 육아 기록" aria-busy={step === "analyzing" || saving}>
+    return <section className="care-view care-view--voice-result relative" aria-label="음성 육아 기록" aria-busy={step === "analyzing" || saving}>
       {step === "confirm" && !saving && notification && <CareToast key={notification} message={notification} tone={tone} />}
       {step === "analyzing" || saving ? <CareSkeleton /> : parsed && <>
         <h1>이 내용이 맞나요?</h1>

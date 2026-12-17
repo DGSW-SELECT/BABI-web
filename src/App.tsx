@@ -23,7 +23,7 @@ import AuthView from "./domain/auth/AuthView";
 import WelcomeView, { SplashView } from "./domain/auth/WelcomeView";
 import GrowthPage, { GrowthPageSkeleton } from "./domain/growth/GrowthPage";
 import CareRecordPage from "./domain/care-record/CareRecordPage";
-import CareSkeleton from "./shared/components/CareSkeleton";
+import VoiceRecordSkeleton from "./domain/voice-record/VoiceRecordSkeleton";
 import VoiceRecordView from "./domain/voice-record/VoiceRecordView";
 import ActivityRecommendView from "./domain/activity-recommend/ActivityRecommendView";
 import CryAnalysisView from "./domain/cry-analysis/CryAnalysisView";
@@ -327,12 +327,11 @@ function AppLayout() {
           <Route path="/" element={<Navigate to="/voice-record" replace />} />
           <Route path="/voice-record" element={activeBabyId && !myPageLoading
             ? <VoiceRecordView key={activeBabyId} babyId={activeBabyId} />
-            : myPageError === ACCESS_DENIED_MESSAGE ? <main className="care-view"><PermissionDenied /></main> : <main aria-busy={myPageLoading} className="care-view justify-center text-center">
-                {myPageLoading ? <CareSkeleton /> : <>
+            : myPageLoading ? <VoiceRecordSkeleton />
+            : myPageError === ACCESS_DENIED_MESSAGE ? <main className="care-view"><PermissionDenied /></main> : <main className="care-view justify-center text-center">
                   <h1>{myPageError ? "아기 정보를 확인할 수 없어요" : "아기를 먼저 등록해주세요"}</h1>
                   {myPageError && <p role="alert" className="care-subtitle">{myPageError}</p>}
                   <Link to="/family" className="mt-5 underline">아기와 가족 그룹 확인</Link>
-                </>}
               </main>} />
           <Route path="/activity-recommend" element={<ActivityRecommendView />} />
           <Route path="/cry-analysis" element={<CryAnalysisView key={activeBabyId} babyId={activeBabyId} />} />
