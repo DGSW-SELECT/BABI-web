@@ -184,9 +184,9 @@ function AppLayout() {
     if (photoUrl) {
       const photo = await (await fetch(photoUrl)).blob();
       await uploadBabyPhoto(babyId, photo);
-      savedPhotoUrl = await getBabyPhoto(babyId)
-        .then(photo => photo ? readPhotoUrl(photo) : photoUrl)
-        .catch(() => photoUrl);
+      const savedPhoto = await getBabyPhoto(babyId);
+      if (!savedPhoto) throw new Error("사진 저장을 확인하지 못했어요. 다시 시도해주세요.");
+      savedPhotoUrl = await readPhotoUrl(savedPhoto);
     } else {
       await deleteBabyPhoto(babyId);
     }

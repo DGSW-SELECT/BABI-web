@@ -243,7 +243,7 @@ function BabyInfoPanel({ baby, onClose }: { baby: HeaderBaby; onClose: () => voi
           <img src={baby.photoUrl} alt={`${baby.name} 사진`} onError={() => setPhotoFailed(true)} className="size-24 rounded-full border-4 border-white object-cover" />
         ) : (
           <div className="flex size-24 flex-col items-center justify-center gap-1 rounded-full border-4 border-white bg-[#dceaf2] text-[#728e9e]">
-            <svg width="36" height="36" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true"><path d="M14 5c-1-2 1-4 3-4-1 2-1 3 0 4a8 8 0 0 1 4 9c2 0 2 4 0 4-1 3-4 5-7 5s-6-2-7-5c-2 0-2-4 0-4a8 8 0 0 1 7-9Zm-7 18h14l2 4H5Z" /></svg>
+            <img src="/ai-report-mascot.svg" alt="" className="size-12 object-contain" />
             <span className="text-[10px]">{photoFailed ? '사진을 불러올 수 없어요' : '등록된 사진 없음'}</span>
           </div>
         )}
