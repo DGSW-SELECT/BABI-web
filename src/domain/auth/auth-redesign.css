@@ -237,10 +237,28 @@ html[data-auth-transition="back"]::view-transition-new(babi-auth-page) {
   overflow-wrap: anywhere;
 }
 
-/* Keep the same logo visible as it moves from the splash to the welcome screen. */
-html[data-splash-transition] .auth-redesign--welcome { view-transition-name: none; }
-html[data-splash-transition] .auth-redesign-brand img { view-transition-name: babi-splash-logo; }
-html[data-splash-transition]::view-transition-group(babi-splash-logo) {
-  animation-duration: 600ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+/* The welcome screen itself provides both the splash and its final layout. */
+.auth-redesign--welcome-entry .auth-redesign-brand img {
+  animation: babi-logo-appear 600ms ease-out both, babi-logo-rise 600ms 1200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.auth-redesign--welcome-entry .auth-redesign-brand p,
+.auth-redesign--welcome-entry .auth-redesign-links {
+  animation: babi-welcome-reveal 500ms 1400ms ease-out both;
+}
+@keyframes babi-logo-appear {
+  from { opacity: 0; scale: .95; }
+  to { opacity: 1; scale: 1; }
+}
+@keyframes babi-logo-rise {
+  from { transform: translateY(calc(50dvh - clamp(125px, 28dvh, 244px) - min(11.57vw, 46.51px))); }
+  to { transform: translateY(0); }
+}
+@keyframes babi-welcome-reveal {
+  from { opacity: 0; transform: translateY(20px); visibility: hidden; }
+  to { opacity: 1; transform: translateY(0); visibility: visible; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-redesign--welcome-entry .auth-redesign-brand img,
+  .auth-redesign--welcome-entry .auth-redesign-brand p,
+  .auth-redesign--welcome-entry .auth-redesign-links { animation: none; }
 }

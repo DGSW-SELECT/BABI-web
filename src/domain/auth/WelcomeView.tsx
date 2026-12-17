@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { flushSync } from "react-dom";
 import type { MouseEvent } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { ButtonLink } from "../../shared/components/Button";
 import { transitionAuthPage } from "./authTransition";
 import "./auth-redesign.css";
@@ -19,27 +18,12 @@ export function SplashView() {
   return <main className="auth-redesign auth-redesign--splash"><Brand /></main>;
 }
 
-export default function WelcomeView() {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const skipSplash = location.state?.skipSplash === true;
-  const [showSplash, setShowSplash] = useState(!skipSplash);
+let welcomeShown = false;
 
-  useEffect(() => {
-    if (skipSplash) return;
-    const timer = window.setTimeout(() => {
-      if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        setShowSplash(false);
-        return;
-      }
-      document.documentElement.dataset.splashTransition = "true";
-      const transition = document.startViewTransition(() => flushSync(() => setShowSplash(false)));
-      void transition.finished.finally(() => {
-        delete document.documentElement.dataset.splashTransition;
-      }).catch(() => undefined);
-    }, 900);
-    return () => window.clearTimeout(timer);
-  }, [skipSplash]);
+export default function WelcomeView() {
+  const navigate = useNavigate();
+  const [animateEntry] = useState(() => !welcomeShown);
+  useEffect(() => { welcomeShown = true; }, []);
 
   function openAuth(event: MouseEvent<HTMLAnchorElement>) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
@@ -48,10 +32,8 @@ export default function WelcomeView() {
     transitionAuthPage(() => navigate(path));
   }
 
-  if (showSplash && !skipSplash) return <SplashView />;
-
   return (
-    <main className="auth-redesign auth-redesign--welcome">
+    <main className={`auth-redesign auth-redesign--welcome${animateEntry ? " auth-redesign--welcome-entry" : ""}`}>
       <Brand tagline />
       <div className="auth-redesign-links">
         <ButtonLink to="/login" onClick={openAuth}>로그인</ButtonLink>
