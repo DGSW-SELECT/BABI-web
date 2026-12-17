@@ -59,6 +59,7 @@
 }
 
 @keyframes babi-sheet-leave {
+  from { transform: translateY(var(--sheet-drag-offset, 0px)); }
   to { transform: translateY(100%); }
 }
 
@@ -97,6 +98,40 @@
   animation: babi-sheet-enter 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.babi-modal-sheet[open],
+.babi-sheet[open] {
+  transform: translateY(var(--sheet-drag-offset, 0px));
+  transition: transform 180ms ease-out;
+}
+
+.babi-modal-sheet[open][data-sheet-dragging],
+.babi-sheet[open][data-sheet-dragging] {
+  animation: none;
+  transition: none;
+}
+
+.babi-sheet-handle {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 24px;
+  margin-inline: auto;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.babi-sheet-handle::before {
+  content: '';
+  width: 36px;
+  height: 4px;
+  border-radius: 4px;
+  background: #ccd6eb;
+}
+
+.babi-sheet-handle[data-disabled] { cursor: default; }
+[data-sheet-dragging] .babi-sheet-handle { cursor: grabbing; }
+
 .babi-sheet[open]::backdrop {
   animation: babi-backdrop-enter 240ms ease-out both;
 }
@@ -112,4 +147,5 @@
   .babi-modal-sheet[open],
   .babi-sheet[open],
   .babi-sheet[open]::backdrop { animation: none; }
+  .babi-modal-sheet[open], .babi-sheet[open] { transition: none; }
 }
