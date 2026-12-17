@@ -31,6 +31,8 @@ const cases = [
   ['../../domain/family/familyApi.ts', 'sendBabyInvitation', [1, 'parent@example.com'], 'POST', '/babies/1/invitations', { email: 'parent@example.com' }, { babyId: 1 }, true],
   ['../../domain/family/familyApi.ts', 'transferBabyOwnership', [1, 2], 'PATCH', '/babies/1/members/owner', { newOwnerUserId: 2 }, null, true],
   ['../../domain/family/familyApi.ts', 'leaveBabyGroup', [1], 'DELETE', '/babies/1/members/me', undefined, null, true],
+  ['../../domain/schedule/scheduleApi.ts', 'updateSchedule', [1, 42, { title: '진료', scheduledDate: '2026-12-18', scheduledTime: '14:30', memo: '' }], 'PATCH', '/api/v1/babies/1/schedules/42', { title: '진료', scheduledDate: '2026-12-18', scheduledTime: '14:30', memo: '' }, { id: 42 }, true],
+  ['../../domain/schedule/scheduleApi.ts', 'deleteSchedule', [1, 42], 'DELETE', '/api/v1/babies/1/schedules/42', undefined, null, true],
   ['../../domain/handoff/api.ts', 'askHandoverQuestion', [1, '오늘 수유량은 얼마야?', new AbortController().signal], 'POST', '/babi/api/babies/1/handover-briefings/questions', { question: '오늘 수유량은 얼마야?' }, { recordDate: '2026-12-13', answer: '오늘 수유량은 180mL예요.' }, true],
 ]
 
