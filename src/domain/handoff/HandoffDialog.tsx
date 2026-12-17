@@ -88,7 +88,7 @@ export default function HandoffDialog({ trigger, babyId, onClose, onDelivered, o
       className={`fixed overflow-hidden border-0 bg-white p-0 text-[#121212] shadow-xl outline-none backdrop:bg-[#1e2d49]/55 ${mode ? 'handoff-page-dialog inset-x-0 m-0 mx-auto max-h-none w-full max-w-(--app-frame-max-width) rounded-none' : 'inset-0 m-auto w-[calc(100%_-_32px)] max-w-[310px] rounded-2xl'}`}>
       {mode ? <div className="handoff-page-panel h-full"><HandoffPage key={`${mode}:${babyId ?? ''}`} mode={mode} babyId={babyId} onClose={dismiss} onDelivered={onDelivered} /></div> : <>
         <div className="relative px-5 py-[17px] text-center text-[#1e2d49]">
-          <h2 ref={titleRef} id={titleId} tabIndex={-1} className="text-base font-bold focus-visible:outline-2 focus-visible:outline-[#399fff]">인수인계 하시겠습니까?</h2>
+          <h2 ref={titleRef} id={titleId} tabIndex={-1} className="text-base font-bold outline-none">인수인계 하시겠습니까?</h2>
           <button type="button" onClick={onClose} aria-label="인수인계 닫기"
             className="absolute top-1 right-1 flex size-8 cursor-pointer items-center justify-center rounded-full text-lg text-[#68777e] hover:bg-[#f3f6f7] focus-visible:outline-2 focus-visible:outline-[#399fff]">×</button>
         </div>

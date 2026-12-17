@@ -9,22 +9,25 @@ import { request } from "../../global/api/sessionClient";
 
 import useRecorder from "../../shared/utils/useRecorder";
 import { analyzeCry, type CryAnalysisResult } from "./api";
+import "./cry-result.css";
 
 const labels: Record<string, string> = {
   hungry: "배고픔",
-  discomfort: "불편함",
   tired: "졸림",
+  discomfort: "불편함",
+  pain: "통증",
   belly_pain: "배 불편함",
   burping: "트림",
 };
+const scoreOrder = new Map(Object.keys(labels).map((label, index) => [label, index]));
 
-
-const resultDisplay: Record<string, { phrase: string; image: string }> = {
-  hungry: { phrase: "배고파서 우는 것 같아요", image: "/cry-hungry-mascot.png" },
-  discomfort: { phrase: "불편해서 우는 것 같아요", image: "/cry-discomfort-mascot.png" },
-  tired: { phrase: "졸려서 우는 것 같아요", image: "/cry-tired-mascot.png" },
-  belly_pain: { phrase: "배가 불편할 수 있어요", image: "/cry-belly-mascot.png" },
-  burping: { phrase: "트림이 필요할 수 있어요", image: "/cry-burping-mascot.png" },
+const resultDisplay: Record<string, { phrase: string; image?: string }> = {
+  hungry: { phrase: "배고파서 우는 것 같아요", image: "/redesign/cry-results/hungry.png" },
+  discomfort: { phrase: "불편해서 우는 것 같아요", image: "/redesign/cry-results/discomfort.png" },
+  tired: { phrase: "졸려서 우는 것 같아요", image: "/redesign/cry-results/tired.png" },
+  pain: { phrase: "통증 신호일 수 있어요", image: "/redesign/cry-results/pain.png" },
+  belly_pain: { phrase: "배가 불편할 수 있어요", image: "/redesign/cry-results/pain.png" },
+  burping: { phrase: "트림이 필요할 수 있어요" },
 };
 
 export default function CryAnalysisView({ babyId }: { babyId?: number }) {
@@ -95,17 +98,20 @@ export default function CryAnalysisView({ babyId }: { babyId?: number }) {
   if (analyzing || saving || analysis) {
     const best = result[0];
     const preview = best && resultDisplay[best.label];
-    return <section aria-label="울음소리 분석" aria-busy={analyzing || saving} className="care-view relative">
-      {analyzing || saving ? <CareSkeleton result /> : best && <>
+    const orderedPredictions = [...result].sort(({ label: left }, { label: right }) =>
+      (scoreOrder.get(left) ?? scoreOrder.size) - (scoreOrder.get(right) ?? scoreOrder.size),
+    );
+    return <section aria-label="울음소리 분석" aria-busy={analyzing || saving} className="care-view cry-result relative">
+      {analyzing ? <CareSkeleton result /> : best && <>
         <h1>분석을 완료했어요!</h1>
         <div className="care-card">
           <div className="care-item-preview">
-            {preview && <span className="care-result-icon" data-cry-type={labels[best.label]}><img src={preview.image} alt="" /></span>}
+            {preview?.image && <span className="care-result-icon" data-cry-type={best.label}><img src={preview.image} alt="" /></span>}
             <div><small>가장 가능성 높은 유형</small><h2>{preview?.phrase ?? labels[best.label] ?? best.label}</h2></div>
           </div>
           <h3>유형별 분석 결과</h3>
           <ul className="care-scores" aria-label="울음소리 분석 결과">
-            {result.map(({ label, score }) => {
+            {orderedPredictions.map(({ label, score }) => {
               const percentage = Math.min(100, Math.max(0, score * 100));
               return <li key={label} className={label === best.label ? "is-top" : ""}>
                 <span>{labels[label] ?? label}</span>
