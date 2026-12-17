@@ -1,3 +1,4 @@
+import CareToast from "../../shared/components/CareToast";
 import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
 import { useEffect, useRef, useState } from "react";
 import Modal from "../../shared/components/Modal";
@@ -17,6 +18,7 @@ export default function FamilyInviteModal({ babyId, onClose, onInvited }: {
   const [code, setCode] = useState("");
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
+  const [emailToast, setEmailToast] = useState(0);
   const [pending, setPending] = useState(false);
   const sending = useRef(false);
   const canReissue = Boolean(code) || error === "초대 코드가 만료되었습니다. 소유자가 재발급해야 합니다."
@@ -79,12 +81,13 @@ export default function FamilyInviteModal({ babyId, onClose, onInvited }: {
       sending.current = true;
       setPending(true); setError("");
       try { await sendBabyInvitation(babyId, email.trim()); onInvited(); }
-      catch (reason) { setError(reason instanceof Error ? reason.message : "초대장을 보내지 못했어요."); }
+      catch (reason) { setError(reason instanceof Error ? reason.message : "초대장을 보내지 못했어요."); setEmailToast(count => count + 1); }
       finally { sending.current = false; setPending(false); }
     }}>
       <input aria-label="초대할 이메일 주소" type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.currentTarget.value)} placeholder="이메일 주소를 입력해 주세요" />
       <button type="submit" className="babi-primary" disabled={pending || !email.trim()}>{pending ? "보내는 중…" : "초대 보내기"}</button>
     </form>}
-    {error && error !== ACTION_DENIED_MESSAGE && <p role="alert" className="app-empty text-red-700">{error}</p>}</>}
+    {page === "email" && error && error !== ACTION_DENIED_MESSAGE && <CareToast key={emailToast} message={error} tone="error" />}
+    {page !== "email" && error && error !== ACTION_DENIED_MESSAGE && <p role="alert" className="app-empty text-red-700">{error}</p>}</>}
   </Modal>;
 }

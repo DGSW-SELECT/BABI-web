@@ -166,7 +166,7 @@ function BabyMembers({ baby, token }: {
   const [members, setMembers] = useState<Member[] | null>(null);
   const [addingMember, setAddingMember] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
-  const [inviteMessage, setInviteMessage] = useState("");
+  const [inviteToast, setInviteToast] = useState(0);
   const [permissionsSavedCount, setPermissionsSavedCount] = useState(0);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -191,7 +191,7 @@ function BabyMembers({ baby, token }: {
             <img src="/family/add.svg" alt="" />
             로그인하고 육아 멤버 추가하기
           </Link>}
-          {inviteMessage && <p role="status" className="mt-5 rounded-xl bg-[#edf4fb] px-3 py-2 text-xs leading-5 text-[#587797]">{inviteMessage}</p>}
+          {inviteToast > 0 && <CareToast key={inviteToast} message="초대장을 보냈어요." tone="success" />}
           {!token ? <p className="mt-5 rounded-[13px] border border-[#d7d7d7] bg-white p-4 text-sm text-[#706d6d]">로그인하면 보호자 목록을 볼 수 있어요.</p>
             : error === ACCESS_DENIED_MESSAGE ? <PermissionDenied /> : error ? <p role="alert" className="mt-5">{error} <button className="underline" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>다시 시도</button></p>
             : members === null ? <FamilyMembersSkeleton label="보호자 목록 로딩 중" />
@@ -210,7 +210,7 @@ function BabyMembers({ baby, token }: {
               </li>
             ))}
           </ul>
-          {token && members?.some((member) => member.userId === getCurrentUserId() && member.role === "OWNER") && <button data-primary type="button" onClick={() => { setInviteMessage(""); setAddingMember(true); }}
+          {token && members?.some((member) => member.userId === getCurrentUserId() && member.role === "OWNER") && <button data-primary type="button" onClick={() => { setAddingMember(true); }}
             className="mt-3 flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#7895bb] bg-white text-sm font-semibold text-[#6687ad] hover:bg-[#edf4fc] focus-visible:outline-2 focus-visible:outline-[#7895bb]">
             멤버 추가 <span aria-hidden="true">+</span>
           </button>}
@@ -219,7 +219,7 @@ function BabyMembers({ baby, token }: {
       {addingMember && babyId !== undefined && members?.some((member) => member.userId === getCurrentUserId() && member.role === "OWNER") && (
         <FamilyInviteModal
           babyId={babyId}
-          onInvited={() => { setAddingMember(false); setInviteMessage("초대장을 보냈어요."); setAttempt(previous => previous + 1); }}
+          onInvited={() => { setAddingMember(false); setInviteToast(count => count + 1); setAttempt(previous => previous + 1); }}
           onClose={() => setAddingMember(false)}
         />
       )}
