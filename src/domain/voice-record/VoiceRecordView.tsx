@@ -172,10 +172,14 @@ export default function VoiceRecordView({ babyId }: { babyId: number | null }) {
     </section>;
   }
 
+  const capacitor = (window as Window & { Capacitor?: { getPlatform?: () => string } }).Capacitor;
+  const isIosIdle = step === "idle" && capacitor?.getPlatform?.() === "ios";
+
   return (
     <section
       aria-label="음성 육아 기록"
       aria-busy={babyId === null}
+      data-ios-voice-idle={isIosIdle || undefined}
       className={`babi-screen babi-screen--voice babi-screen--voice-home babi-screen--voice-${step}`}
     >
       {step === "recording"
