@@ -1,8 +1,9 @@
 import LoadingSkeleton from "../../../shared/components/LoadingSkeleton";
-import { useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { KeyboardEvent, MouseEventHandler, ReactNode } from 'react'
 import Modal from '../../../shared/components/Modal'
 import './Header.css'
+import { getNotifications, getUnreadCount, markAllNotificationsRead, markNotificationRead } from '../../../domain/notification/notificationApi'
 
 export type HeaderBaby = {
   babyId: number
@@ -37,16 +38,24 @@ function HeaderAction({ label, children, onClick, unread = false }: {
 type HeaderProps = {
   baby: HeaderBaby
   babies?: HeaderBaby[]
-  notifications?: HeaderNotification[]
   onBabyChange?: (babyId: number) => void
   onHandoff?: (trigger: HTMLButtonElement) => void
   babyLoading?: boolean
 }
 
-export default function Header({ baby, babies = [baby], notifications = [], onBabyChange, onHandoff, babyLoading = false }: HeaderProps) {
+export default function Header({ baby, babies = [baby], onBabyChange, onHandoff, babyLoading = false }: HeaderProps) {
   const [panel, setPanel] = useState<'notifications' | 'baby' | null>(null)
-  const [readIds, setReadIds] = useState<Set<string>>(() => new Set())
-  const hasUnread = notifications.some((item) => !item.isRead && !readIds.has(item.id))
+  const [unreadState, setUnreadState] = useState({ babyId: 0, count: 0 })
+  const unreadCount = unreadState.babyId === baby.babyId && !babyLoading ? unreadState.count : 0
+  const setUnreadCount = useCallback((count: number) => setUnreadState({ babyId: baby.babyId, count }), [baby.babyId])
+  useEffect(() => {
+    if (!baby.babyId || babyLoading) return
+    const controller = new AbortController()
+    const refresh = () => { void getUnreadCount(baby.babyId, controller.signal).then(result => setUnreadCount(result.unreadCount)).catch(() => {}) }
+    refresh()
+    const timer = window.setInterval(refresh, 60000)
+    return () => { controller.abort(); window.clearInterval(timer) }
+  }, [baby.babyId, babyLoading, setUnreadCount])
 
   return (
     <>
@@ -56,13 +65,11 @@ export default function Header({ baby, babies = [baby], notifications = [], onBa
           <HeaderAction label="인수인계" onClick={onHandoff && ((event) => onHandoff(event.currentTarget))}>
             <img src="/redesign/header-handoff.svg" width="23" height="23" alt="" />
           </HeaderAction>
-          <HeaderAction label="알림" unread={hasUnread} onClick={() => setPanel('notifications')}><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 16V9a7 7 0 0 1 14 0v7l2 3H3ZM9 20h6a3 3 0 0 1-6 0Z" /></svg></HeaderAction>
+          <HeaderAction label="알림" unread={unreadCount > 0} onClick={() => setPanel('notifications')}><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 16V9a7 7 0 0 1 14 0v7l2 3H3ZM9 20h6a3 3 0 0 1-6 0Z" /></svg></HeaderAction>
           <HeaderAction label="아기 정보" onClick={babyLoading ? undefined : () => setPanel('baby')}><BabyIcon /></HeaderAction>
         </div>
       </header>
-      {panel === 'notifications' && <NotificationsPanel notifications={notifications} readIds={readIds}
-        onReadAll={() => setReadIds(new Set(notifications.map((item) => item.id)))}
-        onRead={(id) => setReadIds((previous) => new Set([...previous, id]))} onClose={() => setPanel(null)} />}
+      {panel === 'notifications' && <NotificationsPanel key={baby.babyId} babyId={babyLoading ? 0 : baby.babyId} onCountChange={setUnreadCount} onClose={() => setPanel(null)} />}
       {panel === 'baby' && <BabyInfoPanel key={`${baby.babyId}-${baby.photoUrl}`} baby={baby} onClose={() => setPanel(null)} />}
     </>
   )
@@ -169,35 +176,87 @@ function BabySwitcher({ baby, babies, avatar, onBabyChange }: BabySwitcherProps)
   )
 }
 
-function NotificationsPanel({ notifications, readIds, onReadAll, onRead, onClose }: {
-  notifications: HeaderNotification[]
-  readIds: ReadonlySet<string>
-  onReadAll: () => void
-  onRead: (id: string) => void
+function NotificationsPanel({ babyId, onCountChange, onClose }: {
+  babyId: number
+  onCountChange: (count: number) => void
   onClose: () => void
 }) {
-  const unread = notifications.filter((item) => !item.isRead && !readIds.has(item.id)).length
+  const [notifications, setNotifications] = useState<HeaderNotification[]>([])
+  const [page, setPage] = useState(0)
+  const [hasNext, setHasNext] = useState(false)
+  const [unread, setUnread] = useState(0)
+  const [loading, setLoading] = useState(Boolean(babyId))
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [revision, setRevision] = useState(0)
+  const active = useRef(true)
+
+  useEffect(() => {
+    active.current = true
+    return () => { active.current = false }
+  }, [])
+  useEffect(() => {
+    if (!babyId) return
+    const controller = new AbortController()
+    getNotifications(babyId, 0, controller.signal).then(result => {
+      setNotifications(result.notifications)
+      setUnread(result.unreadCount)
+      onCountChange(result.unreadCount)
+      setPage(result.page)
+      setHasNext(result.hasNext)
+      setError('')
+    }).catch((error: unknown) => { if (!controller.signal.aborted) setError(error instanceof Error ? error.message : '알림을 불러오지 못했어요. 다시 시도해주세요.') })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [babyId, onCountChange, revision])
+
+  async function loadMore() {
+    setLoading(true)
+    setError('')
+    try {
+      const result = await getNotifications(babyId, page + 1)
+      if (!active.current) return
+      setNotifications(previous => [...previous, ...result.notifications.filter(item => !previous.some(existing => existing.id === item.id))])
+      setPage(result.page)
+      setHasNext(result.hasNext)
+      setUnread(result.unreadCount)
+      onCountChange(result.unreadCount)
+    } catch { if (active.current) setError('알림을 불러오지 못했어요. 다시 시도해주세요.') }
+    finally { if (active.current) setLoading(false) }
+  }
+
+  async function read(id?: string) {
+    if (saving) return
+    setSaving(true)
+    setError('')
+    try {
+      const result = id === undefined ? await markAllNotificationsRead(babyId) : await markNotificationRead(babyId, id)
+      if (!active.current) return
+      setNotifications(previous => previous.map(item => id === undefined || item.id === id ? { ...item, isRead: true } : item))
+      setUnread(result.unreadCount)
+      onCountChange(result.unreadCount)
+    } catch { if (active.current) setError('읽음 처리에 실패했어요. 다시 시도해주세요.') }
+    finally { if (active.current) setSaving(false) }
+  }
+
   return (
     <Modal title="알림" variant="page" onClose={onClose}>
       <div className="mb-3 flex items-center justify-end text-xs">
-        <button type="button" disabled={unread === 0} onClick={onReadAll} className="min-h-9 cursor-pointer rounded-lg px-2 text-[#399fff] hover:bg-[#f0f7ff] focus:outline-none focus-visible:bg-[#e4f0fa] disabled:cursor-default disabled:text-[#a6b0b5]">모두 읽음</button>
+        <button type="button" disabled={unread === 0 || saving} onClick={() => void read()} className="min-h-9 cursor-pointer rounded-lg px-2 text-[#399fff] hover:bg-[#f0f7ff] focus:outline-none focus-visible:bg-[#e4f0fa] disabled:cursor-default disabled:text-[#a6b0b5]">모두 읽음</button>
       </div>
-      {notifications.length === 0 ? <p className="py-10 text-center text-sm text-[#87969d]">아직 받은 알림이 없어요.</p> :
-        <ul className="space-y-3">
-          {notifications.map((item) => {
-            const isRead = item.isRead || readIds.has(item.id)
-            return <li key={item.id}>
-              <button type="button" onClick={() => onRead(item.id)} aria-label={`${item.title}${isRead ? ' (읽음)' : ' (읽지 않음)'}`}
-                className={`w-full cursor-pointer rounded-2xl border p-4 text-left focus:outline-none focus-visible:bg-[#eef5fa] ${isRead ? 'border-[#edf0f2] bg-[#fafbfc]' : 'border-[#d9eafa] bg-[#f4f9ff]'}`}>
-                <span className="flex items-start gap-2 text-sm leading-6 font-semibold">
-                  {!isRead && <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-[#399fff]" />}{item.title}
-                </span>
-                <span className="mt-2 block text-xs leading-6 whitespace-pre-wrap wrap-anywhere text-[#72828b]">{item.body}</span>
-                <span className="mt-3 block text-[11px] text-[#a0abb1]">{item.timeLabel}</span>
-              </button>
-            </li>
-          })}
-        </ul>}
+      {!babyId ? <p className="py-10 text-center text-sm text-[#87969d]">아기를 먼저 선택해주세요.</p> : <>
+        {error && <div role="alert" className="py-3 text-center text-sm text-[#c25a5a]">{error} <button type="button" onClick={() => { setLoading(true); setRevision(value => value + 1) }} className="underline">다시 시도</button></div>}
+        {loading && notifications.length === 0 ? <LoadingSkeleton variant="list" label="알림 로딩 중" /> : !error && notifications.length === 0 ? <p className="py-10 text-center text-sm text-[#87969d]">아직 받은 알림이 없어요.</p> :
+          <ul className="space-y-3">{notifications.map(item => <li key={item.id}>
+            <button type="button" disabled={saving} onClick={() => { if (!item.isRead) void read(item.id) }} aria-label={`${item.title}${item.isRead ? ' (읽음)' : ' (읽지 않음)'}`}
+              className={`w-full cursor-pointer rounded-2xl border p-4 text-left focus:outline-none focus-visible:bg-[#eef5fa] ${item.isRead ? 'border-[#edf0f2] bg-[#fafbfc]' : 'border-[#d9eafa] bg-[#f4f9ff]'}`}>
+              <span className="flex items-start gap-2 text-sm leading-6 font-semibold">{!item.isRead && <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-[#399fff]" />}{item.title}</span>
+              <span className="mt-2 block text-xs leading-6 whitespace-pre-wrap wrap-anywhere text-[#72828b]">{item.body}</span>
+              <span className="mt-3 block text-[11px] text-[#a0abb1]">{item.timeLabel}</span>
+            </button>
+          </li>)}</ul>}
+        {hasNext && <button type="button" disabled={loading || saving} onClick={() => void loadMore()} className="mt-4 w-full rounded-xl py-3 text-sm text-[#399fff]">{loading ? '불러오는 중...' : '더 보기'}</button>}
+      </>}
     </Modal>
   )
 }

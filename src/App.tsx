@@ -335,7 +335,6 @@ function AppLayout() {
           babies={babies}
           onBabyChange={selectBaby}
           babyLoading={myPageLoading}
-          notifications={[]}
           onHandoff={setHandoffTrigger}
         />
       </div>
