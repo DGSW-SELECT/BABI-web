@@ -233,7 +233,7 @@ function ProfileDialog({ initial, onClose, onSave }: { initial: DeviceProfile; o
   const [loading, setLoading] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const saving = useRef(false)
-  return <Modal title="프로필 수정" variant="sheet" onClose={() => { if (!saving.current) onClose() }}>
+  return <Modal title="프로필 수정" variant="sheet" closeDisabled={loading} onClose={() => { if (!saving.current) onClose() }}>
     <form className="space-y-4" onSubmit={async event => {
       event.preventDefault()
       if (!name.trim() || loading || saving.current) return
@@ -308,7 +308,7 @@ function BabyDialog({ baby, onClose, onSave }: { baby?: BabyProfileInput; onClos
     finally { busy.current = false; setPending(false) }
   }
   function close() { if (!busy.current && !photoBusy.current) onClose() }
-  return <Modal title={baby ? '아기 정보 수정' : '아기 등록'} variant="sheet" onClose={close}>
+  return <Modal title={baby ? '아기 정보 수정' : '아기 등록'} variant="sheet" closeDisabled={pending || photoPending} onClose={close}>
     <form onSubmit={save} className="space-y-4">
       <fieldset disabled={pending || photoPending} className="space-y-4">
         {baby ? <div className="flex flex-col items-center gap-3 pb-2">

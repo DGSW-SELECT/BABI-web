@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { listSchedules } from './scheduleApi'
 import type { Baby } from '../family/familyApi'
 import { listGrowthRecords } from '../growth/growthApi'
 import { listVaccinations } from '../vaccination/vaccinationApi'
@@ -34,8 +35,20 @@ function useCalendarList<T>(scope: string | null, fetchList: (signal: AbortSigna
   }
 }
 
-export default function useCalendarRecords(baby: Baby | undefined, date: string, enabled: boolean, readVaccinations: boolean, readGrowth: boolean) {
+export default function useCalendarRecords(baby: Baby | undefined, date: string, enabled: boolean, readVaccinations: boolean, readGrowth: boolean, readSchedules: boolean) {
   const babyId = baby?.babyId
+  const { from, to, monthStart, selectedMonthEnd } = calendarRange(date, baby?.birthDate)
+  const fetchGrowth = useCallback((signal: AbortSignal) => listGrowthRecords(babyId!, signal), [babyId])
+  const fetchVaccinations = useCallback((signal: AbortSignal) => listVaccinations(babyId!, from, to, signal), [babyId, from, to])
+
+  const growth = useCalendarList(enabled && readGrowth && babyId ? String(babyId) : null, fetchGrowth)
+  const vaccinations = useCalendarList(enabled && readVaccinations && babyId ? `${babyId}:${from}:${to}` : null, fetchVaccinations)
+  const fetchSchedules = useCallback((signal: AbortSignal) => listSchedules(babyId!, monthStart, selectedMonthEnd, signal), [babyId, monthStart, selectedMonthEnd])
+  const schedules = useCalendarList(enabled && readSchedules && babyId ? `${babyId}:${monthStart}:${selectedMonthEnd}` : null, fetchSchedules)
+  return { growth, vaccinations, schedules }
+}
+
+function calendarRange(date: string, birthDate?: string) {
   const today = new Date()
   const nextYear = new Date(today.getFullYear() + 1, today.getMonth(), today.getDate())
   const [year, month] = date.split('-').map(Number)
@@ -43,11 +56,7 @@ export default function useCalendarRecords(baby: Baby | undefined, date: string,
   const nextYearDate = getDateKey(nextYear)
   const to = selectedMonthEnd > nextYearDate ? selectedMonthEnd : nextYearDate
   const fallback = getDateKey(new Date(today.getFullYear() - 1, today.getMonth(), today.getDate()))
-  const from = baby?.birthDate && isValidScheduleDate(baby.birthDate) ? baby.birthDate : fallback
-  const fetchGrowth = useCallback((signal: AbortSignal) => listGrowthRecords(babyId!, signal), [babyId])
-  const fetchVaccinations = useCallback((signal: AbortSignal) => listVaccinations(babyId!, from, to, signal), [babyId, from, to])
-
-  const growth = useCalendarList(enabled && readGrowth && babyId ? String(babyId) : null, fetchGrowth)
-  const vaccinations = useCalendarList(enabled && readVaccinations && babyId ? `${babyId}:${from}:${to}` : null, fetchVaccinations)
-  return { growth, vaccinations }
+  const from = birthDate && isValidScheduleDate(birthDate) ? birthDate : fallback
+  const monthStart = getDateKey(new Date(year, month - 1, 1))
+  return { from, to, monthStart, selectedMonthEnd }
 }

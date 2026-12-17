@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import DialogCloseButton from './DialogCloseButton'
+import SheetHandle from './SheetHandle'
 import './Modal.css'
 
 type ModalProps = {
@@ -71,6 +73,7 @@ export default function Modal({ title, subtitle, children, onClose, icon, classN
       className={`babi-modal babi-modal-${variant} ${className ?? ""} fixed inset-0 m-auto w-[calc(100%_-_32px)] max-w-[370px] overflow-hidden rounded-[28px] border-0 bg-white p-0 text-[#172027] shadow-[0_18px_70px_rgba(15,40,58,0.24)] outline-none backdrop:bg-[#172c3d]/35`}>
       <div className="flex max-h-[min(88dvh,760px)] flex-col">
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-[#f1f4f6] px-5 pt-5 pb-4">
+          {variant === "sheet" && <SheetHandle disabled={isClosing || closeDisabled} onDismiss={requestClose} />}
           <div className="flex min-w-0 items-center gap-3">
             {icon}
             <div className="min-w-0">
@@ -79,10 +82,7 @@ export default function Modal({ title, subtitle, children, onClose, icon, classN
             </div>
           </div>
           {leadingAction}
-          <button type="button" disabled={isClosing || closeDisabled} onClick={requestClose} aria-label={`${title} 닫기`}
-            className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[#f3f6f7] text-[#68777e] transition-colors hover:bg-[#e9eef0] focus:outline-none focus-visible:bg-[#dce7ec] disabled:cursor-default">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
-          </button>
+          <DialogCloseButton title={title} disabled={isClosing || closeDisabled} onClose={requestClose} />
         </header>
         <div tabIndex={0} role="region" aria-label={`${title} 내용`} className="min-h-0 overflow-y-auto overscroll-contain px-5 pt-4 pb-5 outline-none">{children}</div>
       </div>

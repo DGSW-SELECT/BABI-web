@@ -1,4 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import DialogCloseButton from "./DialogCloseButton";
+import SheetHandle from "./SheetHandle";
 import { recordDateKey } from "../../domain/care-record/record-date";
 
 const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
@@ -70,9 +72,10 @@ export default function DateTimeSheet({ value, title, withTime = false, max, onS
     onCancel={(event) => { event.preventDefault(); dismiss(onClose); }}
     onClick={(event) => { if (event.target === event.currentTarget) dismiss(onClose); }}>
     <section className="babi-sheet-content">
-      <div className="babi-sheet-handle" aria-hidden="true" />
+      <SheetHandle disabled={closing} onDismiss={() => dismiss(onClose)} />
       <header className="babi-sheet-heading">
         <h2 id={id}>{title}</h2>
+        <DialogCloseButton title={title} disabled={closing} onClose={() => dismiss(onClose)} />
       </header>
       <div className="date-sheet-month">
         <button type="button" aria-label="이전 달" onClick={() => setMonth(new Date(year, monthIndex - 1, 1))}><Chevron direction="left" /></button>

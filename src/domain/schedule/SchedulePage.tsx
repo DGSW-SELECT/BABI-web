@@ -7,9 +7,12 @@ import '../../shared/components/LoadingSkeleton.css'
 import type { GrowthRecord } from '../growth/growthData'
 import { getDayLabel, getVaccinationDate, getVaccinationTitle } from '../vaccination/vaccinationData'
 import type { VaccinationRecord } from '../vaccination/vaccinationData'
+import { formatScheduleTime, type GeneralSchedule } from './scheduleApi'
 import { getDateKey, getMonthDays } from './scheduleData'
 
 type SchedulePageProps = {
+  schedules: GeneralSchedule[]
+  canAdd: boolean
   records: GrowthRecord[]
   vaccinations: VaccinationRecord[]
   selectedDate: string
@@ -19,14 +22,15 @@ type SchedulePageProps = {
   showEmpty: boolean
 }
 
-export default function SchedulePage({ records, vaccinations, selectedDate, onSelectDate, loading, status, showEmpty }: SchedulePageProps) {
+export default function SchedulePage({ schedules, canAdd, records, vaccinations, selectedDate, onSelectDate, loading, status, showEmpty }: SchedulePageProps) {
   const navigate = useNavigate()
   const [month, setMonth] = useState(() => new Date(`${selectedDate.slice(0, 7)}-01T12:00:00`))
   const today = getDateKey()
   const days = getMonthDays(month)
+  const daySchedules = schedules.filter(item => item.scheduledDate === selectedDate).sort((a, b) => a.scheduledTime.localeCompare(b.scheduledTime))
   const dayRecords = records.filter((item) => item.date === selectedDate)
   const dayVaccinations = vaccinations.filter(item => getVaccinationDate(item) === selectedDate)
-  const hasItems = dayRecords.length + dayVaccinations.length > 0
+  const hasItems = daySchedules.length + dayRecords.length + dayVaccinations.length > 0
 
   function selectDate(date: Date) {
     onSelectDate(getDateKey(date))
@@ -67,15 +71,17 @@ export default function SchedulePage({ records, vaccinations, selectedDate, onSe
               const key = getDateKey(date)
               const inMonth = date.getMonth() === month.getMonth()
               if (!inMonth) return <span aria-hidden="true" key={key} />
+              const hasSchedule = schedules.some(item => item.scheduledDate === key)
               const hasGrowth = records.some((item) => item.date === key)
               const hasVaccination = vaccinations.some(item => getVaccinationDate(item) === key)
-              const marks = [hasGrowth && '성장 기록', hasVaccination && '예방 접종'].filter(Boolean).join(', ')
+              const marks = [hasSchedule && '일정', hasGrowth && '성장 기록', hasVaccination && '예방 접종'].filter(Boolean).join(', ')
               return (
                 <button key={key} type="button" aria-label={`${key}${key === today ? ' 오늘' : ''}${marks ? ` · ${marks}` : ''}`}
                   aria-pressed={selectedDate === key} aria-current={key === today ? 'date' : undefined} onClick={() => selectDate(date)}
                   className={`flex min-h-9 cursor-pointer flex-col items-center justify-center rounded-xl text-base focus-visible:outline-2 focus-visible:outline-[#4d9fff] ${date.getDay() === 0 ? 'text-[#b9515c]' : date.getDay() === 6 ? 'text-[#5877a8]' : 'text-[#1d2947]'}`}>
                   <span className={`flex size-7 items-center justify-center rounded-full ${selectedDate === key ? 'bg-[#dceaff] font-semibold text-[#315e9a]' : key === today ? 'font-semibold underline decoration-[#4d9fff] underline-offset-4' : ''}`}>{date.getDate()}</span>
                   <span aria-hidden="true" className="mt-0.5 flex h-1.5 gap-0.5">
+                    {hasSchedule && <span className="size-1 rounded-full bg-[#4263b5]" />}
                     {hasGrowth && <span className="size-1 rounded-full bg-[#63c980]" />}
                     {hasVaccination && <span className="size-1 rounded-full bg-[#aa83ff]" />}
                   </span>
@@ -87,10 +93,14 @@ export default function SchedulePage({ records, vaccinations, selectedDate, onSe
         <section aria-label="선택한 날짜 기록" className="mobile-calendar-separated">
           <div className="mobile-calendar-title">
             <DateField label="달력 날짜 선택" value={selectedDate} onChange={date => selectDate(new Date(`${date}T12:00:00`))} displayValue={new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", weekday: "long" }).format(new Date(`${selectedDate}T12:00:00`))} hideChevron className="mobile-calendar-day-title" />
+            {canAdd && <button type="button" aria-label="일정 추가" onClick={() => navigate('/schedule/new')} className="flex size-9 items-center justify-center rounded-full bg-[#4263b5] text-2xl text-white shadow-md focus-visible:outline-2 focus-visible:outline-offset-2">+</button>}
           </div>
           <div className="space-y-2.5">
             {status}
             {loading && <DayRecordsSkeleton />}
+            {!loading && daySchedules.map(item => <article key={item.id} className="mobile-calendar-row mobile-calendar-event" data-event="schedule">
+              <span className="mobile-calendar-event-dot" /><span className="min-w-0 flex-1"><small>일정</small><strong className="break-words">{item.title}</strong>{item.memo && <small className="whitespace-pre-wrap break-words">{item.memo}</small>}</span><small>{formatScheduleTime(item.scheduledTime)}</small>
+            </article>)}
             {!loading && dayRecords.map((item) => <DayCard key={`growth-${item.id}`} type="growth" title="성장 기록"
               description={[item.height !== undefined && `키 ${item.height}cm`, item.weight !== undefined && `몸무게 ${item.weight}kg`].filter(Boolean).join(' · ')}
               value="기록 보기" onClick={() => navigate(`/growth/${item.id}/edit`)} />)}
