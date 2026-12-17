@@ -10,6 +10,7 @@ import { classifyEditedTranscript } from "./classifyEditedTranscript";
 import CareToast from "../../shared/components/CareToast";
 import type { ParsedVoiceRecord } from "./types";
 import useLiveVoiceTranscript from "./useLiveVoiceTranscript";
+import useAndroidLiveTranscript, { supportsAndroidCaption } from "./useAndroidLiveTranscript";
 
 type VoiceToast = { message: string; retry?: boolean };
 
@@ -43,7 +44,9 @@ export default function VoiceRecordView({ babyId }: { babyId: number | null }) {
     return () => window.clearTimeout(timer);
   }, [babyId]);
 
-  const { transcript: liveTranscript, prepare, startListening, stopListening } = useLiveVoiceTranscript();
+  const browserCaption = useLiveVoiceTranscript();
+  const androidCaption = useAndroidLiveTranscript();
+  const { transcript: liveTranscript, prepare, startListening, stopListening } = supportsAndroidCaption() ? androidCaption : browserCaption;
 
   const handleStop = useCallback(async (blob: Blob) => {
     stopListening();
