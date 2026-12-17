@@ -10,7 +10,7 @@ import { classifyEditedTranscript } from "./classifyEditedTranscript";
 import CareToast from "../../shared/components/CareToast";
 import type { ParsedVoiceRecord } from "./types";
 import useLiveVoiceTranscript from "./useLiveVoiceTranscript";
-import useAndroidLiveTranscript, { supportsAndroidCaption } from "./useAndroidLiveTranscript";
+import useNativeLiveTranscript, { usesNativeCaption } from "./useNativeLiveTranscript";
 
 type VoiceToast = { message: string; retry?: boolean };
 
@@ -45,8 +45,10 @@ export default function VoiceRecordView({ babyId }: { babyId: number | null }) {
   }, [babyId]);
 
   const browserCaption = useLiveVoiceTranscript();
-  const androidCaption = useAndroidLiveTranscript();
-  const { transcript: liveTranscript, prepare, startListening, stopListening } = supportsAndroidCaption() ? androidCaption : browserCaption;
+  const nativeCaption = useNativeLiveTranscript();
+  const useNative = usesNativeCaption();
+  const { transcript: liveTranscript, prepare, startListening, stopListening } = useNative ? nativeCaption : browserCaption;
+  const captionMessage = useNative ? nativeCaption.captionMessage : "";
 
   const handleStop = useCallback(async (blob: Blob) => {
     stopListening();
@@ -202,8 +204,8 @@ export default function VoiceRecordView({ babyId }: { babyId: number | null }) {
         </div>
       )}
 
-      {step === "recording" && liveTranscript && (
-        <p className="babi-voice-caption" aria-live="polite"><span>{`“${liveTranscript}”`}</span></p>
+      {step === "recording" && (liveTranscript || captionMessage) && (
+        <p className="babi-voice-caption" aria-live="polite"><span>{liveTranscript ? `“${liveTranscript}”` : captionMessage}</span></p>
       )}
 
       {showMic && (
