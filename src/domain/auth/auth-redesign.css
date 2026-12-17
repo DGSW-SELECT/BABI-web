@@ -22,7 +22,7 @@
 .auth-redesign {
   position: relative;
   width: 100%;
-  max-width: 402px;
+  max-width: var(--app-frame-max-width);
   height: 100dvh;
   margin-inline: auto;
   overflow-y: auto;

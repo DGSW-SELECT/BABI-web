@@ -85,7 +85,7 @@
   margin: 0 auto;
   padding: 0;
   width: 100%;
-  max-width: 402px;
+  max-width: var(--app-frame-max-width);
   height: 100dvh;
   max-height: none;
   border: 0;
