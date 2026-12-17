@@ -216,7 +216,7 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
         <h1 ref={titleRef} tabIndex={-1} className="text-[22px] font-medium outline-none">{isSending ? "인계 작성" : "인수 내용 확인"}</h1>
       </header>
       <div ref={chatRef} data-input-scroll-container className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-4 pb-5 max-[360px]:px-4">
-        <div className="mobile-handoff-brand"><img src="/redesign/handoff-babi-a-v2.png" alt="" /> BABI</div>
+        <div className="mobile-handoff-brand"><span className="mobile-handoff-avatar"><img src="/redesign/handoff-babi-a-v2.png" alt="" /></span><span>BABI</span></div>
         {loading ? <LoadingSkeleton variant="list" label="인수인계 정보 로딩 중" /> : <>
         {isSending ? conversation : <div className="space-y-5">
           <ChatMessage message={{ sender: 'babi', texts: [briefing || visibleMemo ? '남겨주신 돌봄 내용을 정리했어요.' : '아직 전달받은 돌봄 내용이 없어요.'] }} />
