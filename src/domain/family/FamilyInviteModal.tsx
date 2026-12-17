@@ -19,6 +19,8 @@ export default function FamilyInviteModal({ babyId, onClose, onInvited }: {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const sending = useRef(false);
+  const canReissue = Boolean(code) || error === "초대 코드가 만료되었습니다. 소유자가 재발급해야 합니다."
+    || error === "초대 코드의 사용 횟수를 모두 사용했습니다. 소유자가 재발급해야 합니다.";
   const title = page === "code" ? "초대 코드 공유" : page === "email" ? "이메일로 초대" : "멤버 초대";
 
   useEffect(() => {
@@ -64,7 +66,7 @@ export default function FamilyInviteModal({ babyId, onClose, onInvited }: {
       {!code && !error && token ? <LoadingSkeleton variant="inline" label="초대 코드 로딩 중" />
         : <strong className="invite-code-value">{code || "—"}</strong>}
       <div className="invite-code-actions"><button disabled={!code || pending} type="button" onClick={() => void copy()}>복사</button><button disabled={!code || pending} type="button" className="babi-primary" onClick={() => void share()}>공유</button></div>
-      <button type="button" disabled={pending || !token || !code} className="mt-4 text-sm text-[#667b99] underline disabled:opacity-60" onClick={async () => {
+      <button type="button" disabled={pending || !token || !canReissue} className="mt-4 text-sm text-[#667b99] underline disabled:opacity-60" onClick={async () => {
         if (!token || pending) return;
         setPending(true); setError("");
         try { const result = await reissueInvitationCode(token, babyId); setCode(result.code); }
