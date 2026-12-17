@@ -21,17 +21,22 @@
   filter: drop-shadow(0 5px 6px #304d921b);
   clip-path: inset(0 -16px -20px);
 }
-[data-babi-layout] [data-app-header] { z-index: 20; }
+[data-babi-layout] > [data-app-header], .mobile-page-heading { z-index: 20; }
+[data-babi-layout] [data-app-header] .babi-header, .mobile-page-heading {
+  --cloud-header-top: max(49px, calc(env(safe-area-inset-top, 0px) + 12px));
+  --cloud-header-min-height: 104px;
+  min-height: max(var(--cloud-header-min-height), calc(var(--cloud-header-top) + 60px));
+  padding: var(--cloud-header-top) 30px 12px;
+}
 [data-babi-layout] [data-app-header] .babi-header {
-  padding: max(49px, calc(env(safe-area-inset-top, 0px) + 12px)) 30px 12px;
-  height: auto; min-height: 104px; gap: 10px; background: transparent;
+  height: auto; gap: 10px; background: transparent;
 }
 [data-babi-layout] [data-app-header] .babi-header-action { background: transparent; color: #23365a; }
 [data-babi-layout] [data-app-header] .babi-header-action svg { width: 21px; height: 21px; }
 [data-babi-layout] [data-app-header] .babi-baby-trigger, [data-babi-layout] [data-app-header] .babi-baby-avatar { background: transparent; color: #23365a; }
 [data-babi-layout] [data-app-header] .babi-baby-trigger span:last-of-type { color: #23365a; }
 .babi-baby-menu button[aria-selected="true"] { background: #edf3ff; }
-.mobile-page-heading { padding: max(52px, calc(env(safe-area-inset-top, 0px) + 15px)) 24px 13px; text-align: center; }
+.mobile-page-heading { display: grid; flex-shrink: 0; place-items: center; text-align: center; }
 .mobile-page-heading h1, .mobile-form > header h1, .mobile-handoff-page > header h1 { font-size: 22px; letter-spacing: -.04em; font-weight: 750; }
 [data-app-footer] { height: calc(90px + env(safe-area-inset-bottom, 0px)); z-index: 10; }
 [data-babi-layout]:has(.record-add) [data-app-footer] { display: none; }
@@ -290,7 +295,10 @@
   background: transparent;
 }
 @media (max-height: 760px) {
-  [data-babi-layout] [data-app-header] .babi-header { padding-top: max(24px, env(safe-area-inset-top)); min-height: 74px; }
+  [data-babi-layout] [data-app-header] .babi-header, .mobile-page-heading {
+    --cloud-header-top: max(24px, env(safe-area-inset-top, 0px));
+    --cloud-header-min-height: 74px;
+  }
   .record-add .record-header { min-height: 75px; padding-top: max(26px, env(safe-area-inset-top)); }
   .record-editor-value { min-height: 244px; padding-top: 16px; padding-bottom: 16px; }
   .record-editor-memo { min-height: 188px; }
