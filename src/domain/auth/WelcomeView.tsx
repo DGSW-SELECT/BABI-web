@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import type { MouseEvent } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
+import { ButtonLink } from "../../shared/components/Button";
 import { transitionAuthPage } from "./authTransition";
 import "./auth-redesign.css";
 
@@ -25,7 +27,17 @@ export default function WelcomeView() {
 
   useEffect(() => {
     if (skipSplash) return;
-    const timer = window.setTimeout(() => setShowSplash(false), 900);
+    const timer = window.setTimeout(() => {
+      if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        setShowSplash(false);
+        return;
+      }
+      document.documentElement.dataset.splashTransition = "true";
+      const transition = document.startViewTransition(() => flushSync(() => setShowSplash(false)));
+      void transition.finished.finally(() => {
+        delete document.documentElement.dataset.splashTransition;
+      }).catch(() => undefined);
+    }, 900);
     return () => window.clearTimeout(timer);
   }, [skipSplash]);
 
@@ -42,8 +54,8 @@ export default function WelcomeView() {
     <main className="auth-redesign auth-redesign--welcome">
       <Brand tagline />
       <div className="auth-redesign-links">
-        <Link className="auth-redesign-button" to="/login" onClick={openAuth}>로그인</Link>
-        <Link className="auth-redesign-button auth-redesign-button--secondary" to="/signup" onClick={openAuth}>회원가입</Link>
+        <ButtonLink to="/login" onClick={openAuth}>로그인</ButtonLink>
+        <ButtonLink variant="secondary" to="/signup" onClick={openAuth}>회원가입</ButtonLink>
       </div>
     </main>
   );

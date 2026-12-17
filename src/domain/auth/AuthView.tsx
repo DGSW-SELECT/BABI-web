@@ -26,6 +26,7 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
   const [fields, setFields] = useState<Fields>({ nickname: "", email: "", password: "", passwordConfirm: "" });
   const [policy, setPolicy] = useState<keyof typeof authPolicies | null>(null);
   const [step, setStep] = useState(0);
+  const [stepDirection, setStepDirection] = useState<"forward" | "back">("forward");
   const [accepted, setAccepted] = useState({ terms: false, privacy: false });
   const [pending, setPending] = useState(false);
   const [visiblePasswords, setVisiblePasswords] = useState({ password: false, passwordConfirm: false });
@@ -42,7 +43,7 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
   const validPassword = /^[!-~]{8,20}$/.test(fields.password);
   const verifiedEmail = Boolean(verificationToken && verificationEmail === fields.email.trim());
   const canProceed = signup
-    ? [acceptedAll, Boolean(fields.email.trim()), Boolean(verifiedEmail || (code.length === 6 && remaining > 0)), validPassword && passwordsMatch, Boolean(fields.nickname.trim() && verifiedEmail && acceptedAll && validPassword && passwordsMatch)][step]
+    ? [acceptedAll, /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email.trim()), Boolean(verifiedEmail || (code.length === 6 && remaining > 0)), validPassword && passwordsMatch, Boolean(fields.nickname.trim() && verifiedEmail && acceptedAll && validPassword && passwordsMatch)][step]
     : Boolean(fields.email.trim() && fields.password);
 
   useEffect(() => {
@@ -75,6 +76,11 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
     }
   }
 
+  function changeStep(nextStep: number, direction: "forward" | "back" = "forward") {
+    setStepDirection(direction);
+    setStep(nextStep);
+  }
+
   function sendCode() {
     return run(async () => {
       const email = fields.email.trim();
@@ -84,7 +90,7 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
       setCode("");
       setRemaining(120);
       setExpiresAt(Date.now() + 120_000);
-      transitionAuthPage(() => setStep(2));
+      changeStep(2);
     });
   }
 
@@ -95,7 +101,7 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
         throw new Error("이메일 인증을 완료하지 못했어요. 인증번호를 확인해주세요.");
       }
       setVerificationToken(result.verificationToken);
-      transitionAuthPage(() => setStep(3));
+      changeStep(3);
     });
   }
 
@@ -117,7 +123,7 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
       } else if (step === 2 && !verifiedEmail) {
         void verifyCode();
       } else {
-        transitionAuthPage(() => setStep(step + 1));
+        changeStep(step + 1);
       }
       return;
     }
@@ -140,7 +146,7 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
     if (busy.current) return;
     if (signup && step > 0) {
       setError("");
-      transitionAuthPage(() => setStep(step - 1), "back");
+      changeStep(step - 1, "back");
     } else {
       transitionAuthPage(() => navigate(`/${location.search}`, { state: { ...location.state, skipSplash: true } }), "back");
     }
@@ -198,7 +204,7 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
   }
 
   return (
-    <main key={step} className={`auth-redesign auth-redesign--steps ${signup ? "" : "auth-redesign--login"}`}>
+    <main className={`auth-redesign auth-redesign--steps ${signup ? "" : "auth-redesign--login"}`}>
       <header className="auth-step-header">
         <button type="button" className="auth-step-back" aria-label="뒤로가기" disabled={pending} onClick={back}>
           <img src="/redesign/auth-back.svg" alt="" />
@@ -206,10 +212,12 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
         {signup && <div className="auth-step-progress" role="progressbar" aria-label="회원가입 진행 단계" aria-valuemin={1} aria-valuemax={5} aria-valuenow={step + 1}>
           {signupTitles.map((title, index) => <span key={title} data-complete={index <= step} />)}
         </div>}
-        <h1>{signup ? signupTitles[step] : "이메일과 비밀번호로\n로그인해 주세요"}</h1>
       </header>
       <form onSubmit={submit} aria-label={signup ? "회원가입" : "로그인"} className="auth-step-form">
-        <fieldset key={signup ? step : "login"} disabled={pending} className="auth-redesign-fields">
+        <div className="auth-step-content">
+          <div key={signup ? step : "login"} className={`auth-step-slide auth-step-slide--${stepDirection}`}>
+            <h1>{signup ? signupTitles[step] : "이메일과 비밀번호로\n로그인해 주세요"}</h1>
+        <fieldset disabled={pending} className="auth-redesign-fields">
           {!signup && <>
             {field("email", "이메일", "이메일", "email")}
             {field("password", "비밀번호", "비밀번호", "password")}
@@ -251,6 +259,8 @@ export default function AuthView({ onLogin }: { onLogin: (email: string, passwor
         </fieldset>
         {showSignupSuccess && <p role="status" className="auth-redesign-note">{signupSuccessNotice}</p>}
         {error && <p role="alert" className="auth-redesign-note auth-redesign-note--error">{error}</p>}
+          </div>
+        </div>
         <div className="auth-step-actions">
           {!signup && <p className="auth-redesign-switch">처음이신가요?<button type="button" disabled={pending} onClick={() => changeScreen(true)}>회원가입</button></p>}
           <button type="submit" disabled={pending || !canProceed} className="auth-redesign-button auth-redesign-submit">
