@@ -183,12 +183,11 @@ export default function VoiceRecordView({ babyId }: { babyId: number | null }) {
       aria-label="음성 육아 기록"
       aria-busy={babyId === null}
       data-ios-voice-idle={isIosIdle || undefined}
+      data-voice-record-home
       className={`babi-screen babi-screen--voice babi-screen--voice-home babi-screen--voice-${step}`}
     >
-      {step === "recording"
-        ? <CareToast key="recording" message="듣는 중…" persistent />
-        : notification && <CareToast key={notification} message={notification} tone={tone} />}
-      {step === "idle" && (
+      {step === "idle" && notification && <CareToast key={notification} message={notification} tone={tone} />}
+      {showMic && (
         <div className="voice-home-intro">
           <h1>음성 기록을 시작해요</h1>
           <p>바쁜 육아 중에도 빠르고 편하게 기록해요!</p>
@@ -222,7 +221,7 @@ export default function VoiceRecordView({ babyId }: { babyId: number | null }) {
           >
             <MicIcon />
           </button>
-          <p className="babi-voice-hint" role="status">{babyId === null ? (showPreparing ? "준비 중…" : " ") : "눌러서 말하기"}</p>
+          <p className="babi-voice-hint" role="status">{babyId === null ? (showPreparing ? "준비 중…" : " ") : step === "recording" ? "듣는 중…" : "눌러서 말하기"}</p>
         </div>
       )}
     </section>

@@ -214,3 +214,39 @@
 .babi-screen--voice-home .babi-voice-mic:disabled { opacity: .6; cursor: default; }
 @keyframes voice-analysis-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .voice-analysis-spinner { animation: none; } }
+
+/* 음성 기록 중 자막과 조작부만 오버레이 위에 표시한다. */
+#root > div:has([data-voice-record-home].babi-screen--voice-recording)::after {
+  background: rgb(24 35 55 / 56%);
+}
+[data-voice-record-home].babi-screen--voice-recording .babi-voice-caption {
+  top: 43%;
+  left: 16px;
+  right: 16px;
+  max-height: 25%;
+  align-items: center;
+  justify-content: flex-start;
+  overflow: auto;
+  color: #1d2d4d;
+  font-size: clamp(15px, 4vw, 19px);
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: center;
+}
+[data-voice-record-home].babi-screen--voice-recording .babi-voice-caption span {
+  max-width: min(100%, 310px);
+  padding: 10px 15px;
+  border-radius: 16px 16px 16px 4px;
+  background: #f8f9fc;
+  box-shadow: 0 4px 14px rgb(29 45 77 / 12%);
+}
+[data-voice-record-home] .babi-voice-mic.is-recording {
+  animation: babi-blue-voice-glow 1.8s ease-in-out infinite;
+}
+@keyframes babi-blue-voice-glow {
+  0%, 100% { box-shadow: inset 0 6px 11px #95b1e7cc, 0 0 12px 5px rgb(151 222 255 / 42%); }
+  50% { box-shadow: inset 0 6px 11px #95b1e7cc, 0 0 20px 8px rgb(151 222 255 / 62%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-voice-record-home] .babi-voice-mic.is-recording { animation: none; }
+}
