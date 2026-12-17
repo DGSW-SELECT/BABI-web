@@ -36,6 +36,8 @@ import type { VaccinationRecord } from "./domain/vaccination/vaccinationData";
 import { createVaccination, deleteVaccination, setVaccinationCompleted, updateVaccination } from "./domain/vaccination/vaccinationApi";
 import type { VaccinationDraft } from "./domain/vaccination/vaccinationApi";
 import SchedulePage from "./domain/schedule/SchedulePage";
+import ScheduleForm from "./domain/schedule/ScheduleForm";
+import { createSchedule, type ScheduleDraft } from "./domain/schedule/scheduleApi";
 import { getDateKey } from "./domain/schedule/scheduleData";
 import useCalendarRecords from "./domain/schedule/useCalendarRecords";
 import CalendarTabs from "./global/navigation/CalendarTabs";
@@ -101,6 +103,7 @@ function AppLayout() {
   const { token, userId } = useSession();
   const [selectedDate, setSelectedDate] = useState(getDateKey);
   const [handoffTrigger, setHandoffTrigger] = useState<HTMLButtonElement | null>(null);
+  const [scheduleToast, setScheduleToast] = useState(0);
   const [handoffToast, setHandoffToast] = useState(0);
   const [permissionToast, setPermissionToast] = useState(0);
   const [permissionToastTarget, setPermissionToastTarget] = useState<Element | null>(null);
@@ -210,10 +213,11 @@ function AppLayout() {
   const activeBabyId = userId === null ? undefined : activeBaby?.babyId;
   const calendarSection = pathname.split("/")[1];
   const onCalendar = calendarSection === "schedule";
-  const { growth, vaccinations } = useCalendarRecords(
+  const { growth, vaccinations, schedules } = useCalendarRecords(
     activeBaby, selectedDate, userId !== null && !myPageLoading,
     onCalendar || calendarSection === "vaccination",
     onCalendar || calendarSection === "growth",
+    onCalendar,
   );
   const { height, offsetTop, hideFooter, finishEditing } =
     useInputViewport(containerRef);
@@ -238,6 +242,20 @@ function AppLayout() {
     if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
     if (dx < 0 && pathname === "/voice-record") navigate("/cry-analysis", { replace: true });
     if (dx > 0 && pathname === "/cry-analysis") navigate("/voice-record", { replace: true });
+  }
+
+  function closeScheduleForm() {
+    finishEditing();
+    navigate("/schedule", { replace: true });
+  }
+
+  async function saveSchedule(draft: ScheduleDraft) {
+    if (!activeBabyId || myPageLoading) throw new Error("아기를 먼저 선택해주세요.");
+    await createSchedule(activeBabyId, draft);
+    setSelectedDate(draft.scheduledDate);
+    schedules.refresh();
+    setScheduleToast(value => value + 1);
+    closeScheduleForm();
   }
 
   function closeGrowthForm() {
@@ -284,6 +302,7 @@ function AppLayout() {
   }
 
   const anchoredToasts = <>
+    {scheduleToast > 0 && <CareToast inline key={scheduleToast} message="일정이 등록됐어요" tone="success" onExpire={() => setScheduleToast(value => value === scheduleToast ? 0 : value)} />}
     {handoffToast > 0 && <CareToast inline key={handoffToast} message="인계 내용을 전달했어요" tone="success" onExpire={() => setHandoffToast(value => value === handoffToast ? 0 : value)} />}
     {permissionToast > 0 && <CareToast inline target={permissionToastTarget} key={`permission-${permissionToast}`} message={ACTION_DENIED_MESSAGE} tone="error" onExpire={() => setPermissionToast(value => value === permissionToast ? 0 : value)} />}
   </>;
@@ -346,21 +365,28 @@ function AppLayout() {
             path="/schedule"
             element={
               <SchedulePage
+                schedules={schedules.items}
+                canAdd={Boolean(activeBabyId) && !myPageLoading}
                 records={growth.items}
                 vaccinations={vaccinations.items}
                 selectedDate={selectedDate}
                 onSelectDate={setSelectedDate}
-                loading={myPageLoading || growth.loading || vaccinations.loading}
-                showEmpty={Boolean(activeBabyId) && !growth.error && !vaccinations.error}
+                loading={myPageLoading || growth.loading || vaccinations.loading || schedules.loading}
+                showEmpty={Boolean(activeBabyId) && !growth.error && !vaccinations.error && !schedules.error}
                 status={<>
                   {!myPageLoading && !activeBabyId && <p className="app-empty">{myPageError || "아기를 먼저 등록해주세요."}</p>}
+                  <CalendarLoadError label="일정" error={schedules.error === ACCESS_DENIED_MESSAGE && growth.error === ACCESS_DENIED_MESSAGE ? "" : schedules.error} onRetry={schedules.refresh} />
                   <CalendarLoadError label="성장 기록" error={growth.error} onRetry={growth.refresh} />
                   <CalendarLoadError label="예방접종" error={vaccinations.error === ACCESS_DENIED_MESSAGE && growth.error === ACCESS_DENIED_MESSAGE ? "" : vaccinations.error} onRetry={vaccinations.refresh} />
                 </>}
               />
             }
           />
-          <Route path="/schedule/new" element={<Navigate to="/schedule" replace />} />
+          <Route path="/schedule/new" element={
+            <CalendarGate babyId={activeBabyId} babyLoading={myPageLoading} babyError={myPageError} label="일정">
+              <ScheduleForm key={activeBabyId} date={selectedDate} onSave={saveSchedule} onClose={closeScheduleForm} />
+            </CalendarGate>
+          } />
           <Route path="/growth" element={
             <CalendarGate babyId={activeBabyId} babyLoading={myPageLoading} babyError={myPageError} label="성장 기록" data={growth}>
               <GrowthPage key={activeBabyId} babyId={activeBabyId!} records={growth.items} />
