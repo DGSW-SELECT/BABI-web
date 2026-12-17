@@ -8,7 +8,7 @@ import "./auth-redesign.css";
 export function Brand({ tagline = false }: { tagline?: boolean }) {
   return (
     <div className="auth-redesign-brand">
-      <img src="/redesign/wordmark.webp" alt="BABI" width="720" height="245" />
+      <img src="/redesign/babi-auth-logo.png" alt="BABI" width="738" height="247" />
       {tagline && <p>AI 공동육아비서</p>}
     </div>
   );
