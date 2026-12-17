@@ -21,6 +21,16 @@ export function createSchedule(babyId: number, draft: ScheduleDraft) {
   })
 }
 
+export function updateSchedule(babyId: number, id: number, draft: ScheduleDraft) {
+  return request<GeneralSchedule>(`/api/v1/babies/${babyId}/schedules/${id}`, {
+    method: 'PATCH', body: JSON.stringify(draft), retryAuth: false,
+  })
+}
+
+export function deleteSchedule(babyId: number, id: number) {
+  return request<void>(`/api/v1/babies/${babyId}/schedules/${id}`, { method: 'DELETE', retryAuth: false })
+}
+
 export function formatScheduleTime(time: string) {
   const [hour, minute] = time.split(':').map(Number)
   return `${hour < 12 ? '오전' : '오후'} ${hour % 12 || 12}:${String(minute).padStart(2, '0')}`

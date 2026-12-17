@@ -37,7 +37,7 @@ import { createVaccination, deleteVaccination, setVaccinationCompleted, updateVa
 import type { VaccinationDraft } from "./domain/vaccination/vaccinationApi";
 import SchedulePage from "./domain/schedule/SchedulePage";
 import ScheduleForm from "./domain/schedule/ScheduleForm";
-import { createSchedule, type ScheduleDraft } from "./domain/schedule/scheduleApi";
+import { createSchedule, updateSchedule, deleteSchedule, type ScheduleDraft } from "./domain/schedule/scheduleApi";
 import { getDateKey } from "./domain/schedule/scheduleData";
 import useCalendarRecords from "./domain/schedule/useCalendarRecords";
 import CalendarTabs from "./global/navigation/CalendarTabs";
@@ -258,6 +258,19 @@ function AppLayout() {
     closeScheduleForm();
   }
 
+  async function editSchedule(id: number, draft: ScheduleDraft) {
+    if (!activeBabyId || myPageLoading) throw new Error("아기를 먼저 선택해주세요.");
+    await updateSchedule(activeBabyId, id, draft);
+    setSelectedDate(draft.scheduledDate);
+    schedules.refresh();
+  }
+
+  async function removeSchedule(id: number) {
+    if (!activeBabyId || myPageLoading) throw new Error("아기를 먼저 선택해주세요.");
+    await deleteSchedule(activeBabyId, id);
+    schedules.refresh();
+  }
+
   function closeGrowthForm() {
     finishEditing();
     navigate("/growth", { replace: true });
@@ -322,7 +335,6 @@ function AppLayout() {
           babies={babies}
           onBabyChange={selectBaby}
           babyLoading={myPageLoading}
-          notifications={[]}
           onHandoff={setHandoffTrigger}
         />
       </div>
@@ -366,6 +378,8 @@ function AppLayout() {
             element={
               <SchedulePage
                 schedules={schedules.items}
+                onUpdate={editSchedule}
+                onDelete={removeSchedule}
                 canAdd={Boolean(activeBabyId) && !myPageLoading}
                 records={growth.items}
                 vaccinations={vaccinations.items}

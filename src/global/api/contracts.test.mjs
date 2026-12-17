@@ -23,6 +23,10 @@ const cases = [
   ['../../domain/auth/authApi.ts', 'logout', [], 'POST', '/auth/logout', undefined, null, true],
   ['../../domain/auth/authApi.ts', 'getCsrf', [], 'GET', '/auth/csrf', undefined, { token: 'csrf' }, false],
   ['../../domain/auth/authApi.ts', 'withdrawAccount', ['password!'], 'DELETE', '/auth/account', { password: 'password!' }, null, true],
+  ['../../domain/notification/notificationApi.ts', 'getNotifications', [1, 2], 'GET', '/api/v1/babies/1/notifications?page=2&size=20', undefined, { notifications: [], unreadCount: 3, page: 2, size: 20, hasNext: false }, true],
+  ['../../domain/notification/notificationApi.ts', 'getUnreadCount', [1], 'GET', '/api/v1/babies/1/notifications/unread-count', undefined, { unreadCount: 3 }, true],
+  ['../../domain/notification/notificationApi.ts', 'markNotificationRead', [1, '42'], 'PATCH', '/api/v1/babies/1/notifications/42/read', undefined, { unreadCount: 2 }, true],
+  ['../../domain/notification/notificationApi.ts', 'markAllNotificationsRead', [1], 'PATCH', '/api/v1/babies/1/notifications/read-all', undefined, { unreadCount: 0 }, true],
   ['../../domain/family/familyApi.ts', 'getBabies', [], 'GET', '/babies', undefined, [{ babyId: 1 }], true],
   ['../../domain/family/familyApi.ts', 'createBaby', [{ name: '아기', birthDate: '2025-09-01' }], 'POST', '/babies', { name: '아기', birthDate: '2025-09-01' }, { babyId: 1 }, true],
   ['../../domain/family/familyApi.ts', 'getBaby', [1], 'GET', '/babies/1', undefined, { babyId: 1 }, true],
@@ -31,6 +35,8 @@ const cases = [
   ['../../domain/family/familyApi.ts', 'sendBabyInvitation', [1, 'parent@example.com'], 'POST', '/babies/1/invitations', { email: 'parent@example.com' }, { babyId: 1 }, true],
   ['../../domain/family/familyApi.ts', 'transferBabyOwnership', [1, 2], 'PATCH', '/babies/1/members/owner', { newOwnerUserId: 2 }, null, true],
   ['../../domain/family/familyApi.ts', 'leaveBabyGroup', [1], 'DELETE', '/babies/1/members/me', undefined, null, true],
+  ['../../domain/schedule/scheduleApi.ts', 'updateSchedule', [1, 42, { title: '진료', scheduledDate: '2026-12-18', scheduledTime: '14:30', memo: '' }], 'PATCH', '/api/v1/babies/1/schedules/42', { title: '진료', scheduledDate: '2026-12-18', scheduledTime: '14:30', memo: '' }, { id: 42 }, true],
+  ['../../domain/schedule/scheduleApi.ts', 'deleteSchedule', [1, 42], 'DELETE', '/api/v1/babies/1/schedules/42', undefined, null, true],
   ['../../domain/handoff/api.ts', 'askHandoverQuestion', [1, '오늘 수유량은 얼마야?', new AbortController().signal], 'POST', '/babi/api/babies/1/handover-briefings/questions', { question: '오늘 수유량은 얼마야?' }, { recordDate: '2026-12-13', answer: '오늘 수유량은 180mL예요.' }, true],
 ]
 

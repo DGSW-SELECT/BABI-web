@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import ScheduleDetail from './ScheduleDetail'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import CalendarTabs from '../../global/navigation/CalendarTabs'
@@ -19,12 +20,16 @@ type SchedulePageProps = {
   onSelectDate: (date: string) => void
   loading: boolean
   status: ReactNode
+  onUpdate: (id: number, draft: import('./scheduleApi').ScheduleDraft) => Promise<void>
+  onDelete: (id: number) => Promise<void>
   showEmpty: boolean
 }
 
-export default function SchedulePage({ schedules, canAdd, records, vaccinations, selectedDate, onSelectDate, loading, status, showEmpty }: SchedulePageProps) {
+export default function SchedulePage({ schedules, canAdd, records, vaccinations, selectedDate, onSelectDate, loading, status, showEmpty, onUpdate, onDelete }: SchedulePageProps) {
   const navigate = useNavigate()
   const [month, setMonth] = useState(() => new Date(`${selectedDate.slice(0, 7)}-01T12:00:00`))
+  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const selectedSchedule = schedules.find(item => item.id === selectedId)
   const today = getDateKey()
   const days = getMonthDays(month)
   const daySchedules = schedules.filter(item => item.scheduledDate === selectedDate).sort((a, b) => a.scheduledTime.localeCompare(b.scheduledTime))
@@ -105,9 +110,9 @@ export default function SchedulePage({ schedules, canAdd, records, vaccinations,
           <div className="space-y-2.5">
             {status}
             {loading && <DayRecordsSkeleton />}
-            {!loading && daySchedules.map(item => <article key={item.id} className="mobile-calendar-row mobile-calendar-event" data-event="schedule">
+            {!loading && daySchedules.map(item => <button type="button" key={item.id} onClick={() => setSelectedId(item.id)} className="mobile-calendar-row mobile-calendar-event w-full text-left" data-event="schedule">
               <span className="mobile-calendar-event-dot" /><span className="min-w-0 flex-1"><small>일정</small><strong className="break-words">{item.title}</strong>{item.memo && <small className="whitespace-pre-wrap break-words">{item.memo}</small>}</span><small>{formatScheduleTime(item.scheduledTime)}</small>
-            </article>)}
+            </button>)}
             {!loading && dayRecords.map((item) => <DayCard key={`growth-${item.id}`} type="growth" title="성장 기록"
               description={[item.height !== undefined && `키 ${item.height}cm`, item.weight !== undefined && `몸무게 ${item.weight}kg`].filter(Boolean).join(' · ')}
               value="기록 보기" onClick={() => navigate(`/growth/${item.id}/edit`)} />)}
@@ -118,6 +123,9 @@ export default function SchedulePage({ schedules, canAdd, records, vaccinations,
         </section>
 
       </div>
+      {selectedSchedule && <ScheduleDetail key={selectedSchedule.id} schedule={selectedSchedule} canEdit={canAdd}
+        onClose={() => setSelectedId(null)} onSave={draft => onUpdate(selectedSchedule.id, draft)}
+        onDelete={() => onDelete(selectedSchedule.id)} />}
     </main>
   )
 }
