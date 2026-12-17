@@ -131,7 +131,7 @@
 }
 .auth-step-progress { display: flex; gap: 6px; margin-top: 18px; }
 .auth-step-progress span { position: relative; flex: 1; height: 5px; overflow: hidden; border-radius: 999px; background: #dce5f5; }
-.auth-step-progress span::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #4263b5; transform: scaleX(0); transform-origin: left; transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1); }
+.auth-step-progress span::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #4263b5; transform: scaleX(0); transform-origin: left; transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1); }
 .auth-step-progress span[data-complete="true"]::after { transform: scaleX(1); }
 .auth-step-slide h1 {
   margin-top: 39px;
@@ -141,7 +141,7 @@
 .auth-step-header { flex: none; }
 .auth-step-form { display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column; }
 .auth-step-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; }
-.auth-step-slide { animation: auth-step-enter 360ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.auth-step-slide { animation: auth-step-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .auth-step-slide--back { animation-name: auth-step-enter-back; }
 .auth-step-slide .auth-redesign-fields { margin-top: 40px; }
 .auth-redesign--login .auth-step-slide .auth-redesign-fields { margin-top: 64px; }
@@ -206,7 +206,7 @@
 
 html[data-auth-transition]::view-transition-group(babi-auth-page) {
   overflow: clip;
-  animation-duration: 280ms;
+  animation-duration: 340ms;
 }
 
 html[data-auth-transition]::view-transition-old(root),
@@ -217,13 +217,13 @@ html[data-auth-transition]::view-transition-old(babi-auth-page) {
 }
 
 html[data-auth-transition]::view-transition-new(babi-auth-page) {
-  animation: babi-page-forward 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: babi-page-forward 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
   mix-blend-mode: normal;
 }
 
 html[data-auth-transition="back"]::view-transition-old(babi-auth-page) {
   z-index: 1;
-  animation: babi-page-leave 240ms ease-out both;
+  animation: babi-page-leave 300ms ease-out both;
 }
 
 html[data-auth-transition="back"]::view-transition-new(babi-auth-page) {
