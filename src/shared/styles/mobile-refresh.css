@@ -34,7 +34,11 @@
 .mobile-page-heading h1, .mobile-form > header h1, .mobile-handoff-page > header h1 { font-size: 22px; letter-spacing: -.04em; font-weight: 750; }
 [data-app-footer] { height: calc(90px + env(safe-area-inset-bottom, 0px)); z-index: 10; }
 [data-babi-layout]:has(.record-add) [data-app-footer] { display: none; }
-.mobile-footer { position: absolute; inset-inline: 16px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 5; border-radius: 25px; padding: 8px 11px; background: #fff; box-shadow: var(--app-shadow); }
+.mobile-footer { position: absolute; inset-inline: 4%; bottom: max(12px, env(safe-area-inset-bottom, 0px)); z-index: 5; border-radius: 25px; padding: 8px 10px; background: #fff; box-shadow: var(--app-shadow); }
+@media (max-width: 480px) {
+  [data-babi-layout] { max-width: none; }
+  .mobile-footer { bottom: max(clamp(12px, 2.15dvh, 20px), env(safe-area-inset-bottom, 0px)); }
+}
 .mobile-footer nav { height: 54px; }
 .mobile-footer button { height: 50px; font-weight: 650; }
 

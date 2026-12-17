@@ -25,9 +25,6 @@
 [data-redesign-home] .babi-header-action:hover,
 [data-redesign-home] .babi-header-action:focus-visible { background: #e5edfc; }
 [data-redesign-home] footer {
-  inset-inline: 4%;
-  bottom: max(12px, env(safe-area-inset-bottom, 0px));
-  padding: 8px 10px;
   border: 0;
   border-radius: 25px;
   box-shadow: 0 7px 17px #52618420;
@@ -154,12 +151,10 @@
 
 /* Match the native-size design while leaving room for the device's status area. */
 @media (max-width: 480px) {
-  [data-redesign-home] { max-width: none; }
   [data-redesign-home] .babi-header {
     padding-top: max(clamp(47px, 8.15dvh, 76px), calc(env(safe-area-inset-top, 0px) + 12px));
     padding-bottom: clamp(8px, 1.6dvh, 15px);
   }
-  [data-redesign-home] footer { bottom: max(clamp(12px, 2.15dvh, 20px), env(safe-area-inset-bottom, 0px)); }
   .voice-home-intro { padding-top: clamp(28px, 8.75dvh, 82px); }
   .voice-home-intro h1 { font-size: clamp(24px, 7.7vw, 34px); }
   .voice-home-example { width: min(88%, 330px); height: clamp(95px, 22dvh, 205px); }
