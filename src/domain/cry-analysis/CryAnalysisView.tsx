@@ -21,13 +21,13 @@ const labels: Record<string, string> = {
 };
 const scoreOrder = new Map(Object.keys(labels).map((label, index) => [label, index]));
 
-const resultDisplay: Record<string, { phrase: string; image?: string }> = {
+const resultDisplay: Record<string, { phrase: string; image: string }> = {
   hungry: { phrase: "배고파서 우는 것 같아요", image: "/redesign/cry-results/hungry.png" },
   discomfort: { phrase: "불편해서 우는 것 같아요", image: "/redesign/cry-results/discomfort.png" },
   tired: { phrase: "졸려서 우는 것 같아요", image: "/redesign/cry-results/tired.png" },
   pain: { phrase: "통증 신호일 수 있어요", image: "/redesign/cry-results/pain.png" },
-  belly_pain: { phrase: "배가 불편할 수 있어요", image: "/redesign/cry-results/pain.png" },
-  burping: { phrase: "트림이 필요할 수 있어요" },
+  belly_pain: { phrase: "배가 불편할 수 있어요", image: "/redesign/cry-results/belly-pain.png" },
+  burping: { phrase: "트림이 필요할 수 있어요", image: "/redesign/cry-results/burping.png" },
 };
 
 export default function CryAnalysisView({ babyId }: { babyId?: number }) {
@@ -106,7 +106,7 @@ export default function CryAnalysisView({ babyId }: { babyId?: number }) {
         <h1>분석을 완료했어요!</h1>
         <div className="care-card">
           <div className="care-item-preview">
-            {preview?.image && <span className="care-result-icon" data-cry-type={best.label}><img src={preview.image} alt="" /></span>}
+            {preview && <span className="care-result-icon" data-cry-type={best.label}><img src={preview.image} alt="" /></span>}
             <div><small>가장 가능성 높은 유형</small><h2>{preview?.phrase ?? labels[best.label] ?? best.label}</h2></div>
           </div>
           <h3>유형별 분석 결과</h3>

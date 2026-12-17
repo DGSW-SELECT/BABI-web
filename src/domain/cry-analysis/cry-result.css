@@ -36,7 +36,9 @@
 
 .cry-result [data-cry-type="tired"] { background: #fff1ce; }
 .cry-result [data-cry-type="discomfort"] { background: #e3f2e6; }
-.cry-result :is([data-cry-type="pain"], [data-cry-type="belly_pain"]) { background: #fbe7df; }
+.cry-result [data-cry-type="pain"] { background: #fbe7df; }
+.cry-result [data-cry-type="belly_pain"] { background: #fff0dc; }
+.cry-result [data-cry-type="burping"] { background: #e3edf9; }
 
 .cry-result .care-item-preview .care-result-icon img {
   width: 82%;
