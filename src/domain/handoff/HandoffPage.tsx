@@ -1,4 +1,5 @@
 import LoadingSkeleton from "../../shared/components/LoadingSkeleton";
+import Modal from "../../shared/components/Modal";
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { handoffRecords } from './handoffData'
@@ -22,6 +23,7 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
   const isSending = mode === 'send'
   const titleRef = useRef<HTMLHeadingElement>(null)
   const chatRef = useRef<HTMLDivElement>(null)
+  const [selectedRecord, setSelectedRecord] = useState<{ name: string; summary: string; records?: CareRecord[] } | null>(null)
   const [input, setInput] = useState('')
   const [note, setNote] = useState('')
   const [briefing, setBriefing] = useState<HandoverBriefing | null>(null)
@@ -226,11 +228,11 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
           <h2 className="handoff-summary-title mb-3 border-b pb-3 text-[15px] font-bold">오늘의 육아 리포트</h2>
           {reportLoading ? <p role="status" className="text-sm text-[#526685]">오늘의 기록을 불러오고 있어요…</p> : <>
             {todayRecords && <div className="grid grid-cols-2 gap-2">
-              {reportItems(todayRecords, '오늘 기록이 없어요.').map(item => <article key={item.type} className="min-w-0 rounded-2xl bg-[#f3f6fc] px-3 py-3">
+              {reportItems(todayRecords, '오늘 기록이 없어요.').map(item => <button type="button" key={item.type} aria-haspopup="dialog" aria-label={`${item.name} 상세 정보`} onClick={() => setSelectedRecord({ name: item.name, summary: [item.value === '—' && item.records.length ? `${item.records.length}회` : item.value, item.description].join(' · '), records: todayRecords.filter(record => record.category === item.name) })} className="min-w-0 cursor-pointer rounded-2xl bg-[#f3f6fc] px-3 py-3 text-left focus-visible:outline-2 focus-visible:outline-[#8d8aff]">
                 <h3 className="text-sm font-semibold text-[#1e2d49]">{item.name}</h3>
                 <p className="mt-2 text-sm font-semibold text-[#1e2d49]">{item.value === '—' && item.records.length ? `${item.records.length}회` : item.value}</p>
                 <p className="mt-1 text-sm leading-6 text-[#526685]">{item.description}</p>
-              </article>)}
+              </button>)}
             </div>}
             {reportSummary && <div className="mt-3 text-sm leading-6 text-[#526685]"><h3 className="font-semibold text-[#1e2d49]">오늘 생성된 리포트 요약</h3><p className="mt-1 whitespace-pre-wrap break-keep">{reportSummary}</p></div>}
             {reportError && <p role="alert" className="mt-3 text-sm text-[#526685]">{reportError}</p>}
@@ -245,10 +247,13 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
             <p>{note || '다음 보호자에게 전할 특이사항을 입력해주세요.'}</p>
           </div> : <>
             <div className="grid grid-cols-2 gap-2">
-              {handoffRecords.map((record) => <article key={record.type} className="min-w-0 rounded-2xl bg-[#f3f6fc] px-3 py-3">
-                <h3 className="text-sm font-semibold text-[#1e2d49]">{record.name}</h3>
-                <p className="mt-2 break-keep wrap-anywhere whitespace-pre-line text-sm leading-6 text-[#526685]">{cardSummaryLines.find((line) => line.startsWith(record.name + ':') || line.startsWith(record.name + '：'))?.slice(record.name.length + 1).trim().replaceAll(', ', '\n') || '요약에 항목 없음'}</p>
-              </article>)}
+              {handoffRecords.map((record) => {
+                const summary = cardSummaryLines.find((line) => line.startsWith(record.name + ':') || line.startsWith(record.name + '：'))?.slice(record.name.length + 1).trim().replaceAll(', ', '\n') || '요약에 항목 없음'
+                return <button type="button" key={record.type} aria-haspopup="dialog" aria-label={`${record.name} 상세 정보`} onClick={() => setSelectedRecord({ name: record.name, summary })} className="min-w-0 cursor-pointer rounded-2xl bg-[#f3f6fc] px-3 py-3 text-left focus-visible:outline-2 focus-visible:outline-[#8d8aff]">
+                  <span className="text-sm font-semibold text-[#1e2d49]">{record.name}</span>
+                  <span className="mt-2 block break-keep wrap-anywhere whitespace-pre-line text-sm leading-6 text-[#526685]">{summary}</span>
+                </button>
+              })}
             </div>
           </>}
         </section>}
@@ -261,6 +266,27 @@ export default function HandoffPage({ mode, babyId, onClose, onDelivered }: Hand
         </>}
         {!isSending && conversation}
       </div>
+      {selectedRecord && <Modal variant="sheet" title={`${selectedRecord.name} 상세 정보`} subtitle={isSending ? '오늘의 돌봄 기록' : briefing?.briefingDate ? `${briefing.briefingDate} 인수 내용` : '전달받은 돌봄 요약'} onClose={() => setSelectedRecord(null)}>
+        <div className="rounded-2xl bg-[#f3f6fc] px-4 py-4">
+          <p className="text-xs font-medium text-[#7183a1]">{isSending ? '오늘의 요약' : '전달받은 요약'}</p>
+          <p className="mt-2 whitespace-pre-line break-keep wrap-anywhere text-[15px] leading-6 font-semibold text-[#1e2d49]">{selectedRecord.summary}</p>
+        </div>
+        {selectedRecord.records && <div className="mt-6" role="group" aria-label={`${selectedRecord.name} 기록 목록`}>
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-[15px] font-bold text-[#1e2d49]">기록 내역</h3>
+            <span className="text-xs text-[#7183a1]">{selectedRecord.records.length}건</span>
+          </div>
+          {selectedRecord.records.length ? <ul className="mt-3 divide-y divide-[#e6edf7]">{selectedRecord.records.map(record => <li key={record.id} className="flex gap-3 py-4 first:pt-1">
+            <img src={`/record-assets/${record.icon}-3d.png`} alt="" className="size-10 shrink-0 object-contain" />
+            <div className="min-w-0 flex-1 text-sm">
+              <div className="flex items-baseline justify-between gap-3"><span className="font-semibold text-[#1e2d49]">{record.title || record.category}</span><span className="shrink-0 text-xs text-[#7183a1]">{record.time}</span></div>
+              {record.value && <p className="mt-1 whitespace-pre-wrap break-words font-medium text-[#1e2d49]">{record.value}</p>}
+              {record.note && <p className="mt-1 whitespace-pre-wrap break-words leading-5 text-[#7183a1]">{record.note}</p>}
+            </div>
+          </li>)}</ul> : <p className="py-7 text-center text-sm text-[#7183a1]">오늘 남긴 기록이 없어요.</p>}
+        </div>}
+        {!selectedRecord.records && <p className="mt-4 text-xs leading-5 text-[#7183a1]">전달받은 요약 내용을 보여드려요.</p>}
+      </Modal>}
       <div className="mobile-handoff-toolbar shrink-0 border-t border-[#e5e7eb] px-6 pt-3 pb-[max(16px,env(safe-area-inset-bottom))] max-[360px]:px-4">
         <form onSubmit={sendMessage} className="flex min-h-14 items-center gap-2 rounded-xl border border-[#b9b7ff] bg-[#eef0fb] py-1 pl-4 pr-1 focus-within:outline-2 focus-within:outline-[#8d8aff]">
           <textarea value={input} rows={1} maxLength={isSending ? undefined : 300} aria-label={isSending ? '추가할 내용' : '인수인계 질문'}
